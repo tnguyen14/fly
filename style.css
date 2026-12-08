@@ -517,7 +517,14 @@ html.auth-redirect body {
   text-align: left;
   border-bottom: 1px solid var(--line);
 }
+/* Headers wrap onto a second line (e.g. "Fare class / purchased"), so a
+   long label doesn't make its column wider than the values under it. */
 .trips th {
+  white-space: normal;
+  vertical-align: bottom;
+  min-width: 4ch;
+  font-size: 12px;
+  line-height: 1.25;
   font-weight: 600;
   color: var(--muted);
   background: var(--bg);

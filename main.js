@@ -92,14 +92,26 @@ async function getJson(token, path) {
   return res.json();
 }
 
+// Fields not shown in the tables. Flown is implied by the group a trip is in.
+const HIDDEN_FIELDS = new Set(["Flown"]);
+
+// Show sheet dates (M/D/YYYY) as MM/DD/YY, e.g. 1/1/2027 -> 01/01/27.
+function formatCell(value) {
+  const s = String(value ?? "");
+  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/\d{2}(\d{2})$/);
+  return m ? `${m[1].padStart(2, "0")}/${m[2].padStart(2, "0")}/${m[3]}` : s;
+}
+
 // One table per group, with a column for every field the sheet returns.
 function tripTable(title, trips) {
-  const fields = [...new Set(trips.flatMap((t) => Object.keys(t)))];
+  const fields = [...new Set(trips.flatMap((t) => Object.keys(t)))].filter(
+    (f) => !HIDDEN_FIELDS.has(f),
+  );
   const head = fields.map((f) => `<th>${esc(f)}</th>`).join("");
   const rows = trips
     .map(
       (t) =>
-        `<tr>${fields.map((f) => `<td>${esc(t[f] ?? "")}</td>`).join("")}</tr>`,
+        `<tr>${fields.map((f) => `<td>${esc(formatCell(t[f]))}</td>`).join("")}</tr>`,
     )
     .join("");
   return `
