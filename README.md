@@ -3,12 +3,12 @@
 Flight tools, published with GitHub Pages at
 [tridnguyen.com/fly](https://tridnguyen.com/fly/):
 
+- [Flights](https://tridnguyen.com/fly/flights/) (`flights/`): for signed-in
+  users only. Empty for now.
 - [Airport codes](https://tridnguyen.com/fly/) (the root page): search by IATA
   code (`BOS`), ICAO code (`KBOS`), or part of an airport or city name.
 - [Route miles](https://tridnguyen.com/fly/miles/) (`miles/`): miles between
   airport pairs.
-- [Flights](https://tridnguyen.com/fly/flights/) (`flights/`): for signed-in
-  users only. Empty for now.
 
 Searches are kept in the query string, so a view can be linked:
 `https://tridnguyen.com/fly/?q=BOS`. Shared code (fonts, styles, airport data)
