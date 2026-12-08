@@ -102,28 +102,30 @@ function formatCell(value) {
   return m ? `${m[1].padStart(2, "0")}/${m[2].padStart(2, "0")}/${m[3]}` : s;
 }
 
-// One table per group, with a column for every field the sheet returns.
-function tripTable(title, trips) {
-  const fields = [...new Set(trips.flatMap((t) => Object.keys(t)))].filter(
-    (f) => !HIDDEN_FIELDS.has(f),
-  );
+// One table for all trips, so columns line up across groups. Each group
+// (Upcoming, then each year) starts with a label row.
+function tripsTable(groups) {
+  const fields = [
+    ...new Set(groups.flatMap(([, trips]) => trips.flatMap(Object.keys))),
+  ].filter((f) => !HIDDEN_FIELDS.has(f));
   const head = fields.map((f) => `<th>${esc(f)}</th>`).join("");
-  const rows = trips
-    .map(
-      (t) =>
-        `<tr>${fields.map((f) => `<td>${esc(formatCell(t[f]))}</td>`).join("")}</tr>`,
-    )
+  const body = groups
+    .map(([title, trips]) => {
+      const label = `<tr class="group"><th colspan="${fields.length}">${esc(title)} <span class="count">${trips.length}</span></th></tr>`;
+      const rows = trips.map(
+        (t) =>
+          `<tr>${fields.map((f) => `<td>${esc(formatCell(t[f]))}</td>`).join("")}</tr>`,
+      );
+      return `<tbody>${label}${rows.join("")}</tbody>`;
+    })
     .join("");
   return `
-    <section class="trips">
-      <h2>${esc(title)} <span class="count">${trips.length}</span></h2>
-      <div class="table-scroll">
-        <table>
-          <thead><tr>${head}</tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-      </div>
-    </section>`;
+    <div class="table-scroll trips">
+      <table>
+        <thead><tr>${head}</tr></thead>
+        ${body}
+      </table>
+    </div>`;
 }
 
 function renderFlights(pending, completed) {
@@ -133,7 +135,7 @@ function renderFlights(pending, completed) {
     .sort((a, b) => b - a)
     .forEach((year) => groups.push([year, completed[year]]));
   $("flights").innerHTML = groups.length
-    ? groups.map(([title, trips]) => tripTable(title, trips)).join("")
+    ? tripsTable(groups)
     : `<p class="sub">No flights yet.</p>`;
   $("rawJson").textContent = JSON.stringify({ pending, completed }, null, 2);
   $("rawData").hidden = false;

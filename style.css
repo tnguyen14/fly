@@ -55,6 +55,10 @@ body {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   padding-block: max(20px, env(safe-area-inset-top, 0px)) 40px;
 }
+/* Pages with wide tables (Flights) use more of the screen. */
+.wrap.wide {
+  max-width: 1440px;
+}
 h1 {
   font-size: 20px;
   font-weight: 600;
@@ -489,15 +493,6 @@ html.auth-redirect body {
   margin: 16px 0;
   color: var(--muted);
 }
-.trips h2 {
-  font-size: 15px;
-  margin: 0 0 8px;
-  color: var(--fg);
-}
-.trips .count {
-  color: var(--muted);
-  font-weight: 400;
-}
 .table-scroll {
   overflow-x: auto;
   background: var(--surface);
@@ -529,7 +524,19 @@ html.auth-redirect body {
   color: var(--muted);
   background: var(--bg);
 }
-.trips tbody tr:last-child td {
+.trips tr.group th {
+  padding-top: 14px;
+  font-size: 14px;
+  color: var(--fg);
+  background: var(--surface);
+  text-align: left;
+  white-space: nowrap;
+}
+.trips .count {
+  color: var(--muted);
+  font-weight: 400;
+}
+.trips tbody:last-child tr:last-child td {
   border-bottom: 0;
 }
 
