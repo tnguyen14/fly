@@ -75,7 +75,7 @@ function search(raw) {
 
 function code(iata) {
   const a = byIata.get(iata);
-  return `<a class="code" href="../?q=${esc(iata)}" title="${esc(a[2])}">${esc(iata)}</a>`;
+  return `<a class="code" href="../airports/?q=${esc(iata)}" title="${esc(a[2])}">${esc(iata)}</a>`;
 }
 
 function place(iata) {
