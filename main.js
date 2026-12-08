@@ -1,5 +1,10 @@
 import { $, esc } from "./lib/common.js";
-import { handleAuthRedirect, initAuth, isAuthRedirect } from "./lib/auth.js";
+import {
+  SHEETS_API,
+  handleAuthRedirect,
+  initAuth,
+  isAuthRedirect,
+} from "./lib/auth.js";
 
 // Shown only to signed-in users. This hides the section in the browser; any
 // data it shows later must come from an API that checks the sign-in token,
@@ -77,6 +82,36 @@ async function copyToken() {
   setTimeout(() => ($btn.textContent = "Copy"), 2000);
 }
 
+// Temporary view: show the raw trips from the Flights spreadsheet's Trips tab
+// while the real flights UI is built. The sheets API splits them into pending
+// (not yet flown) and completed (grouped by year).
+async function getJson(token, path) {
+  const res = await fetch(`${SHEETS_API}${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error(`${path} returned ${res.status}`);
+  return res.json();
+}
+
+async function loadFlights(auth) {
+  const $flights = $("flights");
+  $flights.textContent = "Loading flights…";
+  try {
+    const token = await auth.getToken();
+    const [pending, completed] = await Promise.all([
+      getJson(token, "/flights/pending"),
+      getJson(token, "/flights/completed"),
+    ]);
+    const $pre = document.createElement("pre");
+    $pre.className = "raw-json";
+    $pre.textContent = JSON.stringify({ pending, completed }, null, 2);
+    $flights.replaceChildren($pre);
+  } catch (e) {
+    console.error("Couldn't load flights", e);
+    $flights.textContent = `Couldn't load flights: ${e.message || e}`;
+  }
+}
+
 async function start() {
   let auth;
   try {
@@ -99,6 +134,7 @@ async function start() {
   $("copyToken").onclick = copyToken;
   $("newToken").onclick = () => loadToken(auth, true);
   loadToken(auth);
+  loadFlights(auth);
 }
 
 // This page is also the Auth0 callback and logout URL for every section.
