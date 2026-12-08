@@ -435,13 +435,9 @@ html.auth-redirect body {
 }
 
 /* API token */
-.token {
+.token[open] {
   display: grid;
   gap: 8px;
-  padding: 14px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
 }
 .token-head {
   display: flex;
@@ -449,10 +445,6 @@ html.auth-redirect body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-}
-.token h2 {
-  font-size: 15px;
-  margin: 0;
 }
 .token-actions {
   display: flex;
@@ -488,19 +480,72 @@ html.auth-redirect body {
   cursor: default;
 }
 
-/* Temporary raw view of the flights data */
+/* Flights */
 #flights {
-  margin-top: 16px;
+  display: grid;
+  /* minmax(0, …) keeps wide tables scrolling inside the page. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  margin: 16px 0;
   color: var(--muted);
+}
+.trips h2 {
+  font-size: 15px;
+  margin: 0 0 8px;
+  color: var(--fg);
+}
+.trips .count {
+  color: var(--muted);
+  font-weight: 400;
+}
+.table-scroll {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.trips table {
+  min-width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  color: var(--fg);
+  white-space: nowrap;
+}
+.trips th,
+.trips td {
+  padding: 6px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.trips th {
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--bg);
+}
+.trips tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Collapsible panels (raw JSON, API token) */
+.panel {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.panel summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+}
+.panel[open]:not(.token) summary {
+  margin-bottom: 10px;
 }
 .raw-json {
   margin: 0;
-  padding: 14px;
   max-height: 70vh;
   overflow: auto;
   font: 500 12px/1.5 var(--mono);
   color: var(--fg);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
 }

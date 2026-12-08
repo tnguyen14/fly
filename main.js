@@ -82,15 +82,49 @@ async function copyToken() {
   setTimeout(() => ($btn.textContent = "Copy"), 2000);
 }
 
-// Temporary view: show the raw trips from the Flights spreadsheet's Trips tab
-// while the real flights UI is built. The sheets API splits them into pending
-// (not yet flown) and completed (grouped by year).
+// Trips from the Flights spreadsheet's Trips tab. The sheets API splits them
+// into pending (not yet flown, a list) and completed (flown, grouped by year).
 async function getJson(token, path) {
   const res = await fetch(`${SHEETS_API}${path}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) throw new Error(`${path} returned ${res.status}`);
   return res.json();
+}
+
+// One table per group, with a column for every field the sheet returns.
+function tripTable(title, trips) {
+  const fields = [...new Set(trips.flatMap((t) => Object.keys(t)))];
+  const head = fields.map((f) => `<th>${esc(f)}</th>`).join("");
+  const rows = trips
+    .map(
+      (t) =>
+        `<tr>${fields.map((f) => `<td>${esc(t[f] ?? "")}</td>`).join("")}</tr>`,
+    )
+    .join("");
+  return `
+    <section class="trips">
+      <h2>${esc(title)} <span class="count">${trips.length}</span></h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>${head}</tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </section>`;
+}
+
+function renderFlights(pending, completed) {
+  const groups = [];
+  if (pending.length) groups.push(["Upcoming", pending]);
+  Object.keys(completed)
+    .sort((a, b) => b - a)
+    .forEach((year) => groups.push([year, completed[year]]));
+  $("flights").innerHTML = groups.length
+    ? groups.map(([title, trips]) => tripTable(title, trips)).join("")
+    : `<p class="sub">No flights yet.</p>`;
+  $("rawJson").textContent = JSON.stringify({ pending, completed }, null, 2);
+  $("rawData").hidden = false;
 }
 
 async function loadFlights(auth) {
@@ -102,10 +136,7 @@ async function loadFlights(auth) {
       getJson(token, "/flights/pending"),
       getJson(token, "/flights/completed"),
     ]);
-    const $pre = document.createElement("pre");
-    $pre.className = "raw-json";
-    $pre.textContent = JSON.stringify({ pending, completed }, null, 2);
-    $flights.replaceChildren($pre);
+    renderFlights(pending, completed);
   } catch (e) {
     console.error("Couldn't load flights", e);
     $flights.textContent = `Couldn't load flights: ${e.message || e}`;

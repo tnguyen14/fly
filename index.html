@@ -29,9 +29,15 @@
           <span>Signed in as <b id="who"></b></span>
           <button class="btn" type="button" id="signOut">Sign out</button>
         </p>
-        <section class="token" id="token">
+        <div id="flights"></div>
+        <details class="panel" id="rawData" hidden>
+          <summary>Raw JSON</summary>
+          <pre class="raw-json" id="rawJson"></pre>
+        </details>
+        <details class="panel token" id="token">
+          <summary>API token</summary>
           <div class="token-head">
-            <h2>API token</h2>
+            <p class="token-note" id="tokenInfo">Getting token…</p>
             <div class="token-actions">
               <button class="btn" type="button" id="copyToken" disabled>
                 Copy
@@ -41,7 +47,6 @@
               </button>
             </div>
           </div>
-          <p class="token-note" id="tokenInfo">Getting token…</p>
           <textarea
             id="tokenText"
             readonly
@@ -53,8 +58,7 @@
             Send it as <code>Authorization: Bearer &lt;token&gt;</code>. Anyone
             with it can read the spreadsheets you can, until it expires.
           </p>
-        </section>
-        <div id="flights"></div>
+        </details>
       </div>
     </div>
     <script type="module" src="./main.js"></script>
