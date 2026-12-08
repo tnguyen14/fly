@@ -264,11 +264,23 @@ li.empty {
   right: 0;
   top: calc(100% + 6px);
   z-index: 10;
-  padding: 6px;
+  padding: 8px 12px;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 8px;
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+}
+/* A button that looks like a plain link. */
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 13px var(--sans);
+  color: var(--accent);
+  cursor: pointer;
+}
+.link:hover {
+  text-decoration: underline;
 }
 .nav a {
   color: var(--muted);

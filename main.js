@@ -102,8 +102,6 @@ function formatCell(value) {
   return m ? `${m[1].padStart(2, "0")}/${m[2].padStart(2, "0")}/${m[3]}` : s;
 }
 
-// One table for all trips, so columns line up across groups. Each group
-// (Upcoming, then each year) starts with a label row.
 function tripsTable(groups) {
   const fields = [
     ...new Set(groups.flatMap(([, trips]) => trips.flatMap(Object.keys))),
