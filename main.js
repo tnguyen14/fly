@@ -170,11 +170,15 @@ async function start() {
   $status.hidden = true;
   $("signIn").onclick = () => auth.login();
   $("signOut").onclick = () => auth.logout();
+  $("account").hidden = false;
   if (!auth.user) {
+    $("signIn").hidden = false;
     $("signedOut").hidden = false;
     return;
   }
   $("who").textContent = auth.user.name || auth.user.email || "you";
+  $("whoLine").hidden = false;
+  $("signOut").hidden = false;
   $("signedIn").hidden = false;
   $("copyToken").onclick = copyToken;
   $("newToken").onclick = () => loadToken(auth, true);

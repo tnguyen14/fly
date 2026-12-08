@@ -220,6 +220,22 @@ li.empty {
   margin-bottom: 18px;
   font-size: 14px;
 }
+/* Nav on the left, sign-in on the right (Flights page). */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 18px;
+}
+.topbar .nav {
+  margin-bottom: 0;
+}
+/* Stay on the right even when it wraps below the nav on phones. */
+.topbar .account {
+  margin-left: auto;
+}
 .nav a {
   color: var(--muted);
   text-decoration: none;
@@ -401,7 +417,7 @@ html.auth-redirect body {
   gap: 8px 12px;
   color: var(--muted);
   font-size: 13px;
-  margin: 0 0 16px;
+  margin: 0;
 }
 .account b {
   color: var(--fg);
