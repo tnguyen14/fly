@@ -487,3 +487,20 @@ html.auth-redirect body {
   opacity: 0.5;
   cursor: default;
 }
+
+/* Temporary raw view of the flights data */
+#flights {
+  margin-top: 16px;
+  color: var(--muted);
+}
+.raw-json {
+  margin: 0;
+  padding: 14px;
+  max-height: 70vh;
+  overflow: auto;
+  font: 500 12px/1.5 var(--mono);
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
