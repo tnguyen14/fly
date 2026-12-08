@@ -7,16 +7,6 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <title>Flights · fly</title>
-    <script>
-      // Airport search used to be the home page, so old links like
-      // /fly/?q=BOS go to the airports page.
-      (() => {
-        const q = new URLSearchParams(location.search);
-        if (q.has("q") && !q.has("state")) {
-          location.replace("airports/" + location.search + location.hash);
-        }
-      })();
-    </script>
   </head>
   <body>
     <div class="wrap">

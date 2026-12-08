@@ -11,9 +11,8 @@ Flight tools, published with GitHub Pages at
   airport pairs.
 
 Searches are kept in the query string, so a view can be linked:
-`https://tridnguyen.com/fly/airports/?q=BOS`. Old links to the home page with
-`?q=` and to `/fly/flights/` redirect to the new pages. Shared code (fonts,
-styles, airport data) is in `lib/common.js`.
+`https://tridnguyen.com/fly/airports/?q=BOS`. Shared code (fonts, styles,
+airport data) is in `lib/common.js`.
 
 ## Data
 
