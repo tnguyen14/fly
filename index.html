@@ -18,13 +18,15 @@
           <a href="./miles/">Miles</a>
         </nav>
         <div class="account" id="account" hidden>
-          <span id="whoLine" hidden>Signed in as <b id="who"></b></span>
           <button class="btn primary" type="button" id="signIn" hidden>
             Sign in
           </button>
-          <button class="btn" type="button" id="signOut" hidden>
-            Sign out
-          </button>
+          <details class="menu" id="accountMenu" hidden>
+            <summary><span id="who"></span></summary>
+            <div class="menu-pop">
+              <button class="btn" type="button" id="signOut">Sign out</button>
+            </div>
+          </details>
         </div>
       </header>
       <h1>Flights</h1>

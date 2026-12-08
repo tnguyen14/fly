@@ -223,7 +223,7 @@ li.empty {
 /* Nav on the left, sign-in on the right (Flights page). */
 .topbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
@@ -232,9 +232,43 @@ li.empty {
 .topbar .nav {
   margin-bottom: 0;
 }
-/* Stay on the right even when it wraps below the nav on phones. */
 .topbar .account {
   margin-left: auto;
+}
+/* Account menu: the name, with Sign out in a small dropdown. */
+.menu {
+  position: relative;
+}
+.menu summary {
+  list-style: none;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+  white-space: nowrap;
+  max-width: 40vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+.menu summary::after {
+  content: " ▾";
+  color: var(--muted);
+  font-size: 11px;
+}
+.menu-pop {
+  white-space: nowrap;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 10;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
 }
 .nav a {
   color: var(--muted);

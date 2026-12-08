@@ -177,8 +177,12 @@ async function start() {
     return;
   }
   $("who").textContent = auth.user.name || auth.user.email || "you";
-  $("whoLine").hidden = false;
-  $("signOut").hidden = false;
+  const $menu = $("accountMenu");
+  $menu.hidden = false;
+  // Close the account menu on a click anywhere else.
+  document.addEventListener("click", (e) => {
+    if (!$menu.contains(e.target)) $menu.open = false;
+  });
   $("signedIn").hidden = false;
   $("copyToken").onclick = copyToken;
   $("newToken").onclick = () => loadToken(auth, true);
