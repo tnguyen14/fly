@@ -92,26 +92,38 @@ async function getJson(token, path) {
   return res.json();
 }
 
-// One table per group, with a column for every field the sheet returns.
-function tripTable(title, trips) {
-  const fields = [...new Set(trips.flatMap((t) => Object.keys(t)))];
+// Fields not shown in the tables. Flown is implied by the group a trip is in.
+const HIDDEN_FIELDS = new Set(["Flown"]);
+
+// Show sheet dates (M/D/YYYY) as MM/DD/YY, e.g. 1/1/2027 -> 01/01/27.
+function formatCell(value) {
+  const s = String(value ?? "");
+  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/\d{2}(\d{2})$/);
+  return m ? `${m[1].padStart(2, "0")}/${m[2].padStart(2, "0")}/${m[3]}` : s;
+}
+
+function tripsTable(groups) {
+  const fields = [
+    ...new Set(groups.flatMap(([, trips]) => trips.flatMap(Object.keys))),
+  ].filter((f) => !HIDDEN_FIELDS.has(f));
   const head = fields.map((f) => `<th>${esc(f)}</th>`).join("");
-  const rows = trips
-    .map(
-      (t) =>
-        `<tr>${fields.map((f) => `<td>${esc(t[f] ?? "")}</td>`).join("")}</tr>`,
-    )
+  const body = groups
+    .map(([title, trips]) => {
+      const label = `<tr class="group"><th colspan="${fields.length}">${esc(title)} <span class="count">${trips.length}</span></th></tr>`;
+      const rows = trips.map(
+        (t) =>
+          `<tr>${fields.map((f) => `<td>${esc(formatCell(t[f]))}</td>`).join("")}</tr>`,
+      );
+      return `<tbody>${label}${rows.join("")}</tbody>`;
+    })
     .join("");
   return `
-    <section class="trips">
-      <h2>${esc(title)} <span class="count">${trips.length}</span></h2>
-      <div class="table-scroll">
-        <table>
-          <thead><tr>${head}</tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-      </div>
-    </section>`;
+    <div class="table-scroll trips">
+      <table>
+        <thead><tr>${head}</tr></thead>
+        ${body}
+      </table>
+    </div>`;
 }
 
 function renderFlights(pending, completed) {
@@ -121,7 +133,7 @@ function renderFlights(pending, completed) {
     .sort((a, b) => b - a)
     .forEach((year) => groups.push([year, completed[year]]));
   $("flights").innerHTML = groups.length
-    ? groups.map(([title, trips]) => tripTable(title, trips)).join("")
+    ? tripsTable(groups)
     : `<p class="sub">No flights yet.</p>`;
   $("rawJson").textContent = JSON.stringify({ pending, completed }, null, 2);
   $("rawData").hidden = false;
@@ -156,11 +168,19 @@ async function start() {
   $status.hidden = true;
   $("signIn").onclick = () => auth.login();
   $("signOut").onclick = () => auth.logout();
+  $("account").hidden = false;
   if (!auth.user) {
+    $("signIn").hidden = false;
     $("signedOut").hidden = false;
     return;
   }
   $("who").textContent = auth.user.name || auth.user.email || "you";
+  const $menu = $("accountMenu");
+  $menu.hidden = false;
+  // Close the account menu on a click anywhere else.
+  document.addEventListener("click", (e) => {
+    if (!$menu.contains(e.target)) $menu.open = false;
+  });
   $("signedIn").hidden = false;
   $("copyToken").onclick = copyToken;
   $("newToken").onclick = () => loadToken(auth, true);

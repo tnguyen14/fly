@@ -58,6 +58,10 @@ body {
   padding-right: max(1rem, env(safe-area-inset-right, 0px));
   padding-block: max(1.25rem, env(safe-area-inset-top, 0px)) 2.5rem;
 }
+/* Pages with wide tables (Flights) use more of the screen. */
+.wrap.wide {
+  max-width: 90rem;
+}
 h1 {
   font-size: 1.25rem;
   font-weight: 600;
@@ -218,6 +222,68 @@ li.empty {
   gap: 0.25rem 1.125rem;
   margin-bottom: 1.125rem;
   font-size: 0.875rem;
+}
+/* Nav on the left, sign-in on the right (Flights page). */
+.topbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1.125rem;
+}
+.topbar .nav {
+  margin-bottom: 0;
+}
+.topbar .account {
+  margin-left: auto;
+}
+/* Account menu: the name, with Sign out in a small dropdown. */
+.menu {
+  position: relative;
+}
+.menu summary {
+  list-style: none;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--fg);
+  white-space: nowrap;
+  max-width: 40vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+.menu summary::after {
+  content: " ▾";
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+.menu-pop {
+  white-space: nowrap;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.375rem);
+  z-index: 10;
+  padding: 0.5rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+}
+/* A button that looks like a plain link. */
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 0.8125rem var(--sans);
+  color: var(--accent);
+  cursor: pointer;
+}
+.link:hover {
+  text-decoration: underline;
 }
 .nav a {
   color: var(--muted);
@@ -400,7 +466,7 @@ html.auth-redirect body {
   gap: 0.5rem 0.75rem;
   color: var(--muted);
   font-size: 0.8125rem;
-  margin: 0 0 1rem;
+  margin: 0;
 }
 .account b {
   color: var(--fg);
@@ -492,15 +558,6 @@ html.auth-redirect body {
   margin: 1rem 0;
   color: var(--muted);
 }
-.trips h2 {
-  font-size: 0.9375rem;
-  margin: 0 0 0.5rem;
-  color: var(--fg);
-}
-.trips .count {
-  color: var(--muted);
-  font-weight: 400;
-}
 .table-scroll {
   overflow-x: auto;
   background: var(--surface);
@@ -520,12 +577,31 @@ html.auth-redirect body {
   text-align: left;
   border-bottom: 1px solid var(--line);
 }
+/* Headers wrap onto a second line (e.g. "Fare class / purchased"), so a
+   long label doesn't make its column wider than the values under it. */
 .trips th {
+  white-space: normal;
+  vertical-align: bottom;
+  min-width: 4ch;
+  font-size: 0.75rem;
+  line-height: 1.25;
   font-weight: 600;
   color: var(--muted);
   background: var(--bg);
 }
-.trips tbody tr:last-child td {
+.trips tr.group th {
+  padding-top: 0.875rem;
+  font-size: 0.875rem;
+  color: var(--fg);
+  background: var(--surface);
+  text-align: left;
+  white-space: nowrap;
+}
+.trips .count {
+  color: var(--muted);
+  font-weight: 400;
+}
+.trips tbody:last-child tr:last-child td {
   border-bottom: 0;
 }
 
