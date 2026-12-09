@@ -593,13 +593,18 @@ html.auth-redirect body {
 .trips tr.alt-week td {
   background: color-mix(in srgb, var(--accent) 12%, var(--surface));
 }
+/* Group label rows (Upcoming, each year) use the departures-board colors. */
 .trips tr.group th {
-  padding-top: 0.875rem;
+  padding-block: 0.5rem;
   font-size: 0.875rem;
-  color: var(--fg);
-  background: var(--surface);
+  color: var(--board-fg);
+  background: var(--board);
   text-align: left;
   white-space: nowrap;
+}
+.trips tr.group .count {
+  color: var(--board-fg);
+  opacity: 0.7;
 }
 .trips .count {
   color: var(--muted);
