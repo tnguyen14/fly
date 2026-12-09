@@ -102,6 +102,27 @@ function formatCell(value) {
   return m ? `${m[1].padStart(2, "0")}/${m[2].padStart(2, "0")}/${m[3]}` : s;
 }
 
+// Shorter labels for long values; the full value shows on hover.
+const SHORT_VALUES = { "Premium Economy": "Prem. Econ" };
+
+function cell(value) {
+  const text = formatCell(value);
+  const short = SHORT_VALUES[text];
+  return short
+    ? `<td title="${esc(text)}">${esc(short)}</td>`
+    : `<td>${esc(text)}</td>`;
+}
+
+// Monday of the trip's week (weeks run Monday to Sunday), as a key that is
+// the same for every trip in that week. Null if Date isn't M/D/YYYY.
+function weekKey(trip) {
+  const m = String(trip.Date ?? "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!m) return null;
+  const day = new Date(Date.UTC(m[3], m[1] - 1, m[2]));
+  day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
+  return day.toISOString().slice(0, 10);
+}
+
 function tripsTable(groups) {
   const fields = [
     ...new Set(groups.flatMap(([, trips]) => trips.flatMap(Object.keys))),
@@ -110,10 +131,16 @@ function tripsTable(groups) {
   const body = groups
     .map(([title, trips]) => {
       const label = `<tr class="group"><th colspan="${fields.length}">${esc(title)} <span class="count">${trips.length}</span></th></tr>`;
-      const rows = trips.map(
-        (t) =>
-          `<tr>${fields.map((f) => `<td>${esc(formatCell(t[f]))}</td>`).join("")}</tr>`,
-      );
+      // Alternate the background each time the week changes.
+      let week;
+      let shaded = true;
+      const rows = trips.map((t) => {
+        const key = weekKey(t);
+        if (key !== week) shaded = !shaded;
+        week = key;
+        const cls = shaded ? ' class="alt-week"' : "";
+        return `<tr${cls}>${fields.map((f) => cell(t[f])).join("")}</tr>`;
+      });
       return `<tbody>${label}${rows.join("")}</tbody>`;
     })
     .join("");

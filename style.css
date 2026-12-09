@@ -589,6 +589,10 @@ html.auth-redirect body {
   color: var(--muted);
   background: var(--bg);
 }
+/* Every other week (Monday to Sunday) gets a tinted background. */
+.trips tr.alt-week td {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
 .trips tr.group th {
   padding-top: 0.875rem;
   font-size: 0.875rem;
