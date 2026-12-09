@@ -95,11 +95,26 @@ async function getJson(token, path) {
 // Fields not shown in the tables. Flown is implied by the group a trip is in.
 const HIDDEN_FIELDS = new Set(["Flown"]);
 
+// Shorter labels for long values.
+const SHORT_VALUES = { "Premium Economy": "Prem. Econ" };
+
 // Show sheet dates (M/D/YYYY) as MM/DD/YY, e.g. 1/1/2027 -> 01/01/27.
 function formatCell(value) {
   const s = String(value ?? "");
+  if (SHORT_VALUES[s]) return SHORT_VALUES[s];
   const m = s.match(/^(\d{1,2})\/(\d{1,2})\/\d{2}(\d{2})$/);
   return m ? `${m[1].padStart(2, "0")}/${m[2].padStart(2, "0")}/${m[3]}` : s;
+}
+
+// Monday of the trip's week (weeks run Monday to Sunday) as YYYY-MM-DD, so
+// every trip in the same week gets the same key. E.g. 1/13/2027 (Wed) and
+// 1/17/2027 (Sun) both give "2027-01-11". Null if Date isn't M/D/YYYY.
+function weekKey(trip) {
+  const m = String(trip.Date ?? "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!m) return null;
+  const day = new Date(Date.UTC(m[3], m[1] - 1, m[2]));
+  day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
+  return day.toISOString().slice(0, 10);
 }
 
 function tripsTable(groups) {
@@ -110,10 +125,16 @@ function tripsTable(groups) {
   const body = groups
     .map(([title, trips]) => {
       const label = `<tr class="group"><th colspan="${fields.length}">${esc(title)} <span class="count">${trips.length}</span></th></tr>`;
-      const rows = trips.map(
-        (t) =>
-          `<tr>${fields.map((f) => `<td>${esc(formatCell(t[f]))}</td>`).join("")}</tr>`,
-      );
+      // Alternate the background each time the week changes.
+      let week;
+      let shaded = true;
+      const rows = trips.map((t) => {
+        const key = weekKey(t);
+        if (key !== week) shaded = !shaded;
+        week = key;
+        const cls = shaded ? ' class="alt-week"' : "";
+        return `<tr${cls}>${fields.map((f) => `<td>${esc(formatCell(t[f]))}</td>`).join("")}</tr>`;
+      });
       return `<tbody>${label}${rows.join("")}</tbody>`;
     })
     .join("");

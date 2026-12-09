@@ -589,11 +589,17 @@ html.auth-redirect body {
   color: var(--muted);
   background: var(--bg);
 }
+/* Every other week (Monday to Sunday) gets a tinted background. */
+.trips tr.alt-week td {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+/* Group label rows (Upcoming, each year) get a soft warm tint, distinct
+   from the blue week shading. */
 .trips tr.group th {
-  padding-top: 0.875rem;
+  padding-block: 0.5rem;
   font-size: 0.875rem;
   color: var(--fg);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--board-fg) 28%, var(--surface));
   text-align: left;
   white-space: nowrap;
 }
