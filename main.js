@@ -95,26 +95,20 @@ async function getJson(token, path) {
 // Fields not shown in the tables. Flown is implied by the group a trip is in.
 const HIDDEN_FIELDS = new Set(["Flown"]);
 
+// Shorter labels for long values.
+const SHORT_VALUES = { "Premium Economy": "Prem. Econ" };
+
 // Show sheet dates (M/D/YYYY) as MM/DD/YY, e.g. 1/1/2027 -> 01/01/27.
 function formatCell(value) {
   const s = String(value ?? "");
+  if (SHORT_VALUES[s]) return SHORT_VALUES[s];
   const m = s.match(/^(\d{1,2})\/(\d{1,2})\/\d{2}(\d{2})$/);
   return m ? `${m[1].padStart(2, "0")}/${m[2].padStart(2, "0")}/${m[3]}` : s;
 }
 
-// Shorter labels for long values; the full value shows on hover.
-const SHORT_VALUES = { "Premium Economy": "Prem. Econ" };
-
-function cell(value) {
-  const text = formatCell(value);
-  const short = SHORT_VALUES[text];
-  return short
-    ? `<td title="${esc(text)}">${esc(short)}</td>`
-    : `<td>${esc(text)}</td>`;
-}
-
-// Monday of the trip's week (weeks run Monday to Sunday), as a key that is
-// the same for every trip in that week. Null if Date isn't M/D/YYYY.
+// Monday of the trip's week (weeks run Monday to Sunday) as YYYY-MM-DD, so
+// every trip in the same week gets the same key. E.g. 1/13/2027 (Wed) and
+// 1/17/2027 (Sun) both give "2027-01-11". Null if Date isn't M/D/YYYY.
 function weekKey(trip) {
   const m = String(trip.Date ?? "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if (!m) return null;
@@ -139,7 +133,7 @@ function tripsTable(groups) {
         if (key !== week) shaded = !shaded;
         week = key;
         const cls = shaded ? ' class="alt-week"' : "";
-        return `<tr${cls}>${fields.map((f) => cell(t[f])).join("")}</tr>`;
+        return `<tr${cls}>${fields.map((f) => `<td>${esc(formatCell(t[f]))}</td>`).join("")}</tr>`;
       });
       return `<tbody>${label}${rows.join("")}</tbody>`;
     })
