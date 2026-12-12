@@ -316,10 +316,10 @@ function summaryTable(completed) {
   const open = matchMedia(SIDEBAR_QUERY).matches ? " open" : "";
   return `
     <details class="summary"${open}>
-      <summary>Flown summary</summary>
+      <summary>Summary</summary>
       <div class="table-scroll trips">
         <table>
-          <thead><tr><th></th>${SUM_FIELDS.map((f) => `<th class="num">${esc(f)}</th>`).join("")}</tr></thead>
+          <thead><tr><th>Flown</th>${SUM_FIELDS.map((f) => `<th class="num">${esc(f)}</th>`).join("")}</tr></thead>
           ${body}
         </table>
       </div>
