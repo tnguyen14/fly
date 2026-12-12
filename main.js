@@ -300,8 +300,8 @@ function byYear(trips) {
   return years;
 }
 
-// One section of the summary table: each year (newest first), then travel
-// type, then airline. `label` heads the first column (Upcoming, Flown).
+// One summary table: each year (newest first), then travel type, then
+// airline. `label` heads the first column (Upcoming, Flown).
 function summaryTable(label, tripsByYear) {
   const years = Object.keys(tripsByYear).sort((a, b) => b - a);
   if (!years.length) return "";
@@ -324,28 +324,30 @@ function summaryTable(label, tripsByYear) {
       return `<tbody>${rows.join("")}</tbody>`;
     })
     .join("");
-  // A header row starts each section, so both sections share one table and
-  // their columns line up.
-  const head = `<tbody class="section"><tr><th scope="col">${esc(label)}</th>${SUM_FIELDS.map((f) => `<th scope="col" class="num">${esc(f)}</th>`).join("")}</tr></tbody>`;
-  return head + body;
+  return `
+    <div class="table-scroll trips">
+      <table>
+        <thead><tr><th>${esc(label)}</th>${SUM_FIELDS.map((f) => `<th class="num">${esc(f)}</th>`).join("")}</tr></thead>
+        ${body}
+      </table>
+    </div>`;
 }
 
-// Upcoming trips flagged "I" in the sheet's Flag column, then flown trips.
+// Upcoming trips flagged "I" in the sheet's Flag column, and flown trips,
+// side by side (stacked on narrow screens).
 function summaries(pending, completed) {
   const flagged = pending.filter((t) => String(t.Flag ?? "").trim() === "I");
-  const sections =
+  const tables =
     summaryTable("Upcoming (I)", byYear(flagged)) +
     summaryTable("Flown", completed);
-  if (!sections) return "";
+  if (!tables) return "";
   // Beside the flights table on wide screens (open), above it on narrow
   // ones (closed), so the flights list stays the main view.
   const open = matchMedia(SIDEBAR_QUERY).matches ? " open" : "";
   return `
     <details class="summary"${open}>
       <summary>Summary</summary>
-      <div class="table-scroll trips">
-        <table>${sections}</table>
-      </div>
+      <div class="summary-tables">${tables}</div>
     </details>`;
 }
 
