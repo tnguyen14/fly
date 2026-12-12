@@ -155,12 +155,9 @@ function travelType(value) {
     : esc(value);
 }
 
-// Shorter header labels.
-const HEADER_LABELS = { "Travel type": "Type" };
-
 // Columns whose header is left blank, so the column is only as wide as its
-// values. The values (AA, DL) make the column clear on their own.
-const NO_HEADER = new Set(["Airline"]);
+// values. The values (AA, DL, 🏢, 🧳) make the column clear on their own.
+const NO_HEADER = new Set(["Airline", "Travel type"]);
 
 function cellHtml(trip, field) {
   if (PILL_FIELDS.has(field)) return pill(field, String(trip[field] ?? ""));
@@ -195,7 +192,7 @@ function tripsTable(groups) {
     .map((f) =>
       NO_HEADER.has(f)
         ? `<th class="no-header" aria-label="${esc(f)}"></th>`
-        : `<th>${esc(HEADER_LABELS[f] ?? f)}</th>`,
+        : `<th>${esc(f)}</th>`,
     )
     .join("");
   const body = groups
