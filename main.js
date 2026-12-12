@@ -1,4 +1,4 @@
-import { $, esc } from "./lib/common.js";
+import { $, airportHue, esc } from "./lib/common.js";
 import {
   SHEETS_API,
   handleAuthRedirect,
@@ -113,8 +113,17 @@ function formatTripDate(value) {
     : formatCell(value);
 }
 
-// From and To are shown together as one Route column, e.g. BOS-LGA.
-const route = (t) => [t.From, t.To].filter(Boolean).join("-");
+// From and To are shown together as one Route column: an airport pill for
+// each code, with an arrow between, e.g. [BOS] → [LGA].
+function route(t) {
+  return [t.From, t.To]
+    .filter(Boolean)
+    .map(
+      (code) =>
+        `<span class="airport-pill" style="--hue: ${airportHue(code)}">${esc(code)}</span>`,
+    )
+    .join(`<span class="route-arrow" aria-label="to">→</span>`);
+}
 
 // Day shows as colored text, a different color for each day (in style.css).
 const DAYS = new Set(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
@@ -191,6 +200,7 @@ function cabinClass(value) {
 }
 
 function cellHtml(trip, field) {
+  if (field === "Route") return route(trip);
   if (field.startsWith("Class")) return cabinClass(String(trip[field] ?? ""));
   if (PILL_FIELDS.has(field)) return pill(field, String(trip[field] ?? ""));
   if (field === "Travel type") return travelType(String(trip[field] ?? ""));
@@ -198,7 +208,6 @@ function cellHtml(trip, field) {
 }
 
 function cellValue(trip, field) {
-  if (field === "Route") return route(trip);
   if (field === "Date") return formatTripDate(trip.Date);
   return formatCell(trip[field]);
 }

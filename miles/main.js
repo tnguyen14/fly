@@ -1,4 +1,4 @@
-import { $, bindQuery, byIata, esc, norm } from "../lib/common.js";
+import { $, airportHue, bindQuery, byIata, esc, norm } from "../lib/common.js";
 import pairs from "./miles.json";
 import { drawMap } from "./map.js";
 
@@ -75,7 +75,7 @@ function search(raw) {
 
 function code(iata) {
   const a = byIata.get(iata);
-  return `<a class="code" href="../airports/?q=${esc(iata)}" title="${esc(a[2])}">${esc(iata)}</a>`;
+  return `<a class="airport-pill" style="--hue: ${airportHue(iata)}" href="../airports/?q=${esc(iata)}" title="${esc(a[2])}">${esc(iata)}</a>`;
 }
 
 function place(iata) {

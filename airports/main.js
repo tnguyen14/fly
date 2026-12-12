@@ -1,5 +1,6 @@
 import {
   $,
+  airportHue,
   airports,
   bindQuery,
   esc,
@@ -49,7 +50,7 @@ function row(a) {
   const place = [city, country].filter(Boolean).join(", ");
   const map = `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
   return `<li>
-    <div class="code">${esc(iata)}</div>
+    <div class="code airport-pill" style="--hue: ${airportHue(iata)}">${esc(iata)}</div>
     <div class="info">
       <div class="name">${esc(name)}</div>
       <div class="place">${esc(place)}</div>
