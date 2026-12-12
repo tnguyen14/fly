@@ -311,7 +311,7 @@ function summaryTable(completed) {
       return `<tbody>${rows.join("")}</tbody>`;
     })
     .join("");
-  // Beside the flights table on wide screens (open), below it on narrow
+  // Beside the flights table on wide screens (open), above it on narrow
   // ones (closed), so the flights list stays the main view.
   const open = matchMedia(SIDEBAR_QUERY).matches ? " open" : "";
   return `
@@ -333,7 +333,7 @@ function renderFlights(pending, completed) {
     .sort((a, b) => b - a)
     .forEach((year) => groups.push([year, completed[year]]));
   $("flights").innerHTML = groups.length
-    ? tripsTable(groups) + summaryTable(completed)
+    ? summaryTable(completed) + tripsTable(groups)
     : `<p class="sub">No flights yet.</p>`;
   $("rawJson").textContent = JSON.stringify({ pending, completed }, null, 2);
   $("rawData").hidden = false;
