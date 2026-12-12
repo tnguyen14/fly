@@ -93,7 +93,8 @@ async function getJson(token, path) {
 }
 
 // Fields not shown in the tables. Flown is implied by the group a trip is in.
-const HIDDEN_FIELDS = new Set(["Flown"]);
+// Advance days is left out to save room.
+const HIDDEN_FIELDS = new Set(["Flown", "Advance days"]);
 
 // Shorter labels for long values.
 const SHORT_VALUES = { "Premium Economy": "Prem. Econ" };
@@ -289,12 +290,24 @@ function sumCells(trips) {
   ).join("");
 }
 
-function summaryTable(completed) {
-  const years = Object.keys(completed).sort((a, b) => b - a);
+// Group trips by the year of their Date (M/D/YYYY), like /flights/completed.
+function byYear(trips) {
+  const years = {};
+  for (const t of trips) {
+    const year = String(t.Date ?? "").match(/\b\d{4}\b/)?.[0];
+    if (year) (years[year] ??= []).push(t);
+  }
+  return years;
+}
+
+// One section of the summary table: each year (newest first), then travel
+// type, then airline. `label` heads the first column (Upcoming, Flown).
+function summaryTable(label, tripsByYear) {
+  const years = Object.keys(tripsByYear).sort((a, b) => b - a);
   if (!years.length) return "";
   const body = years
     .map((year) => {
-      const trips = completed[year];
+      const trips = tripsByYear[year];
       const rows = [
         `<tr class="group"><th scope="rowgroup">${esc(year)} <span class="count">${trips.length}</span></th>${sumCells(trips)}</tr>`,
       ];
@@ -311,6 +324,19 @@ function summaryTable(completed) {
       return `<tbody>${rows.join("")}</tbody>`;
     })
     .join("");
+  // A header row starts each section, so both sections share one table and
+  // their columns line up.
+  const head = `<tbody class="section"><tr><th scope="col">${esc(label)}</th>${SUM_FIELDS.map((f) => `<th scope="col" class="num">${esc(f)}</th>`).join("")}</tr></tbody>`;
+  return head + body;
+}
+
+// Upcoming trips flagged "I" in the sheet's Flag column, then flown trips.
+function summaries(pending, completed) {
+  const flagged = pending.filter((t) => String(t.Flag ?? "").trim() === "I");
+  const sections =
+    summaryTable("Upcoming (I)", byYear(flagged)) +
+    summaryTable("Flown", completed);
+  if (!sections) return "";
   // Beside the flights table on wide screens (open), above it on narrow
   // ones (closed), so the flights list stays the main view.
   const open = matchMedia(SIDEBAR_QUERY).matches ? " open" : "";
@@ -318,10 +344,7 @@ function summaryTable(completed) {
     <details class="summary"${open}>
       <summary>Summary</summary>
       <div class="table-scroll trips">
-        <table>
-          <thead><tr><th>Flown</th>${SUM_FIELDS.map((f) => `<th class="num">${esc(f)}</th>`).join("")}</tr></thead>
-          ${body}
-        </table>
+        <table>${sections}</table>
       </div>
     </details>`;
 }
@@ -333,7 +356,7 @@ function renderFlights(pending, completed) {
     .sort((a, b) => b - a)
     .forEach((year) => groups.push([year, completed[year]]));
   $("flights").innerHTML = groups.length
-    ? summaryTable(completed) + tripsTable(groups)
+    ? summaries(pending, completed) + tripsTable(groups)
     : `<p class="sub">No flights yet.</p>`;
   $("rawJson").textContent = JSON.stringify({ pending, completed }, null, 2);
   $("rawData").hidden = false;
