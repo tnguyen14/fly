@@ -130,7 +130,7 @@ const DAY_HUES = {
   Sat: 185,
   Sun: 330,
 };
-const AIRLINE_HUES = { AA: 0, DL: 225, UA: 200, B6: 245, WN: 35, AS: 170 };
+const AIRLINE_HUES = { AA: 225, DL: 0, UA: 200, B6: 245, AS: 170 };
 const PILL_FIELDS = new Set(["Day", "Airline"]);
 
 function airlineHue(code) {
