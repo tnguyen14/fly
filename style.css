@@ -710,18 +710,18 @@ html.auth-redirect body {
 .summary .flown:not([open]) summary {
   margin-bottom: 0;
 }
-/* Upcoming (I) and Flown side by side, wrapping to stacked when there
-   isn't room (phones). */
+/* Upcoming (I) and Flown: stacked at full width on narrow screens, so
+   collapsing Flown doesn't change the section's width; side by side in the
+   wide-screen sidebar. */
 .summary-tables {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  flex-direction: column;
   gap: 0.75rem;
+  max-width: 36rem;
 }
 .summary-tables > .table-scroll,
 .summary-tables > .flown {
-  flex: 1 1 auto;
-  max-width: 100%;
+  min-width: 0;
 }
 .summary .flown summary {
   font-size: 0.8125rem;
@@ -757,7 +757,9 @@ html.auth-redirect body {
     overflow-y: auto;
   }
   .summary-tables {
-    flex-wrap: nowrap;
+    flex-direction: row;
+    align-items: flex-start;
+    max-width: none;
   }
   .summary .flown summary {
     display: none;
