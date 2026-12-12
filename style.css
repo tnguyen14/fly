@@ -682,7 +682,8 @@ html.auth-redirect body {
   border-bottom: 0;
 }
 
-/* Flown summary: year > travel type > airline, with sums. A collapsible
+/* Summary (upcoming flagged I, and flown): year > travel type > airline,
+   with sums. A collapsible
    section above the flights table; on wide screens, a sidebar to its right
    that stays in view while the flights scroll. */
 .summary summary {
@@ -695,8 +696,16 @@ html.auth-redirect body {
 .summary:not([open]) summary {
   margin-bottom: 0;
 }
-.summary .table-scroll {
-  width: fit-content;
+/* Upcoming (I) and Flown side by side, wrapping to stacked when there
+   isn't room (phones). */
+.summary-tables {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+.summary-tables .table-scroll {
+  flex: 1 1 auto;
   max-width: 100%;
 }
 @media (min-width: 80em) {
@@ -715,6 +724,9 @@ html.auth-redirect body {
   .summary .trips th,
   .summary .trips td {
     padding: 0.25rem 0.5rem;
+  }
+  .summary-tables {
+    flex-wrap: nowrap;
   }
 }
 .trips .num {
