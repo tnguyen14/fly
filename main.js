@@ -287,12 +287,17 @@ function groupBy(trips, field) {
   );
 }
 
+// A row's cells: the number of flights, then each sum.
 function sumCells(trips) {
   const total = sums(trips);
-  return SUM_FIELDS.map(
-    (f) =>
-      `<td class="num${total[f] ? "" : " zero"}">${esc(formatSum(f, total[f]))}</td>`,
-  ).join("");
+  const count = `<td class="num">${trips.length}</td>`;
+  return (
+    count +
+    SUM_FIELDS.map(
+      (f) =>
+        `<td class="num${total[f] ? "" : " zero"}">${esc(formatSum(f, total[f]))}</td>`,
+    ).join("")
+  );
 }
 
 // Group trips by the year of their Date (M/D/YYYY), like /flights/completed.
@@ -314,11 +319,11 @@ function summaryTable(label, tripsByYear) {
     .map((year) => {
       const trips = tripsByYear[year];
       const rows = [
-        `<tr class="group"><th scope="rowgroup">${esc(year)} <span class="count">${trips.length}</span></th>${sumCells(trips)}</tr>`,
+        `<tr class="group"><th scope="rowgroup">${esc(year)}</th>${sumCells(trips)}</tr>`,
       ];
       for (const [type, typeTrips] of groupBy(trips, "Travel type")) {
         rows.push(
-          `<tr class="type"><th scope="row">${TRAVEL_ICONS[type] ? `<span aria-hidden="true">${TRAVEL_ICONS[type]}</span>` : ""} <span class="type-name">${esc(type || "Other")}</span> <span class="count">${typeTrips.length}</span></th>${sumCells(typeTrips)}</tr>`,
+          `<tr class="type"><th scope="row">${TRAVEL_ICONS[type] ? `<span aria-hidden="true">${TRAVEL_ICONS[type]}</span>` : ""} <span class="type-name">${esc(type || "Other")}</span></th>${sumCells(typeTrips)}</tr>`,
         );
         for (const [airline, airlineTrips] of groupBy(typeTrips, "Airline")) {
           rows.push(
@@ -332,7 +337,7 @@ function summaryTable(label, tripsByYear) {
   return `
     <div class="table-scroll trips">
       <table>
-        <thead><tr><th>${esc(label)}</th>${SUM_FIELDS.map((f) => `<th class="num">${esc(f)}</th>`).join("")}</tr></thead>
+        <thead><tr><th>${esc(label)}</th><th class="num">Flights</th>${SUM_FIELDS.map((f) => `<th class="num">${esc(f)}</th>`).join("")}</tr></thead>
         ${body}
       </table>
     </div>`;
