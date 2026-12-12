@@ -106,6 +106,25 @@ function formatCell(value) {
   return m ? `${m[1].padStart(2, "0")}/${m[2].padStart(2, "0")}/${m[3]}` : s;
 }
 
+// The trip's Date as MM/DD, e.g. 1/1/2027 -> 01/01. The year is left out
+// because the table is already grouped by year. Other dates (Purchase date,
+// Credit Expiry) keep their year.
+function formatTripDate(value) {
+  const m = String(value ?? "").match(/^(\d{1,2})\/(\d{1,2})\/\d{4}$/);
+  return m
+    ? `${m[1].padStart(2, "0")}/${m[2].padStart(2, "0")}`
+    : formatCell(value);
+}
+
+// From and To are shown together as one Route column, e.g. BOS-LGA.
+const route = (t) => [t.From, t.To].filter(Boolean).join("-");
+
+function cellValue(trip, field) {
+  if (field === "Route") return route(trip);
+  if (field === "Date") return formatTripDate(trip.Date);
+  return formatCell(trip[field]);
+}
+
 // Monday of the trip's week (weeks run Monday to Sunday) as YYYY-MM-DD, so
 // every trip in the same week gets the same key. E.g. 1/13/2027 (Wed) and
 // 1/17/2027 (Sun) both give "2027-01-11". Null if Date isn't M/D/YYYY.
@@ -120,7 +139,9 @@ function weekKey(trip) {
 function tripsTable(groups) {
   const fields = [
     ...new Set(groups.flatMap(([, trips]) => trips.flatMap(Object.keys))),
-  ].filter((f) => !HIDDEN_FIELDS.has(f));
+  ]
+    .filter((f) => !HIDDEN_FIELDS.has(f) && f !== "To")
+    .map((f) => (f === "From" ? "Route" : f));
   const head = fields.map((f) => `<th>${esc(f)}</th>`).join("");
   const body = groups
     .map(([title, trips]) => {
@@ -133,7 +154,7 @@ function tripsTable(groups) {
         if (key !== week) shaded = !shaded;
         week = key;
         const cls = shaded ? ' class="alt-week"' : "";
-        return `<tr${cls}>${fields.map((f) => `<td>${esc(formatCell(t[f]))}</td>`).join("")}</tr>`;
+        return `<tr${cls}>${fields.map((f) => `<td>${esc(cellValue(t, f))}</td>`).join("")}</tr>`;
       });
       return `<tbody>${label}${rows.join("")}</tbody>`;
     })
