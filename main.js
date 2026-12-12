@@ -238,6 +238,88 @@ function tripsTable(groups) {
     </div>`;
 }
 
+// Summary of flown trips, like the pivot table in the Flights sheet: each
+// year (newest first), then each travel type, then each airline, with the
+// sum of USD, Points and Accruals. Year and travel type rows show the
+// totals for the rows under them.
+const SUM_FIELDS = ["USD", "Points", "Accruals"];
+
+// The API returns cells as shown in the sheet, e.g. "$1,234.56" or "12,500".
+// Blank or non-numeric cells count as 0.
+function toNumber(value) {
+  const n = parseFloat(String(value ?? "").replace(/[^0-9.-]/g, ""));
+  return Number.isFinite(n) ? n : 0;
+}
+
+const usd = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
+const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const formatSum = (field, n) =>
+  field === "USD" ? usd.format(n) : whole.format(n);
+
+function sums(trips) {
+  const total = Object.fromEntries(SUM_FIELDS.map((f) => [f, 0]));
+  for (const t of trips) for (const f of SUM_FIELDS) total[f] += toNumber(t[f]);
+  return total;
+}
+
+// Group trips by a field's value, sorted by that value (blanks last).
+function groupBy(trips, field) {
+  const groups = new Map();
+  for (const t of trips) {
+    const key = String(t[field] ?? "").trim();
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(t);
+  }
+  return [...groups].sort(([a], [b]) =>
+    !a ? 1 : !b ? -1 : a.localeCompare(b),
+  );
+}
+
+function sumCells(trips) {
+  const total = sums(trips);
+  return SUM_FIELDS.map(
+    (f) =>
+      `<td class="num${total[f] ? "" : " zero"}">${esc(formatSum(f, total[f]))}</td>`,
+  ).join("");
+}
+
+function summaryTable(completed) {
+  const years = Object.keys(completed).sort((a, b) => b - a);
+  if (!years.length) return "";
+  const body = years
+    .map((year) => {
+      const trips = completed[year];
+      const rows = [
+        `<tr class="group"><th scope="rowgroup">${esc(year)} <span class="count">${trips.length}</span></th>${sumCells(trips)}</tr>`,
+      ];
+      for (const [type, typeTrips] of groupBy(trips, "Travel type")) {
+        rows.push(
+          `<tr class="type"><th scope="row">${TRAVEL_ICONS[type] ? `<span aria-hidden="true">${TRAVEL_ICONS[type]}</span>` : ""} <span class="type-name">${esc(type || "Other")}</span> <span class="count">${typeTrips.length}</span></th>${sumCells(typeTrips)}</tr>`,
+        );
+        for (const [airline, airlineTrips] of groupBy(typeTrips, "Airline")) {
+          rows.push(
+            `<tr class="airline"><th scope="row">${pill("Airline", airline) || "?"} <span class="count">${airlineTrips.length}</span></th>${sumCells(airlineTrips)}</tr>`,
+          );
+        }
+      }
+      return `<tbody>${rows.join("")}</tbody>`;
+    })
+    .join("");
+  return `
+    <section class="summary">
+      <h2>Flown summary</h2>
+      <div class="table-scroll trips">
+        <table>
+          <thead><tr><th></th>${SUM_FIELDS.map((f) => `<th class="num">${esc(f)}</th>`).join("")}</tr></thead>
+          ${body}
+        </table>
+      </div>
+    </section>`;
+}
+
 function renderFlights(pending, completed) {
   const groups = [];
   if (pending.length) groups.push(["Upcoming", pending]);
@@ -245,7 +327,7 @@ function renderFlights(pending, completed) {
     .sort((a, b) => b - a)
     .forEach((year) => groups.push([year, completed[year]]));
   $("flights").innerHTML = groups.length
-    ? tripsTable(groups)
+    ? summaryTable(completed) + tripsTable(groups)
     : `<p class="sub">No flights yet.</p>`;
   $("rawJson").textContent = JSON.stringify({ pending, completed }, null, 2);
   $("rawData").hidden = false;
