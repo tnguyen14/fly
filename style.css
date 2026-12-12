@@ -18,6 +18,8 @@
   --arc: #1f5fa8;
   --dot: #e8590c;
   --warn-bg: #fff4ec;
+  /* Year and Upcoming rows in the flights and summary tables. */
+  --group-bg: color-mix(in srgb, var(--board-fg) 14%, var(--surface));
   --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   color-scheme: light;
@@ -38,6 +40,7 @@
     --arc: #7fb2ec;
     --dot: #ff922b;
     --warn-bg: #2a1a10;
+    --group-bg: color-mix(in srgb, var(--board-fg) 12%, var(--surface));
     color-scheme: dark;
   }
 }
@@ -599,7 +602,7 @@ html.auth-redirect body {
   padding-block: 0.5rem;
   font-size: 0.875rem;
   color: var(--fg);
-  background: color-mix(in srgb, var(--board-fg) 28%, var(--surface));
+  background: var(--group-bg);
   text-align: left;
   white-space: nowrap;
 }
@@ -748,7 +751,7 @@ html.auth-redirect body {
 }
 .summary tr.group td {
   font-weight: 600;
-  background: color-mix(in srgb, var(--board-fg) 28%, var(--surface));
+  background: var(--group-bg);
 }
 .summary tr.type th,
 .summary tr.type td {
