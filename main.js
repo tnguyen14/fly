@@ -119,10 +119,20 @@ function formatTripDate(value) {
 // From and To are shown together as one Route column, e.g. BOS-LGA.
 const route = (t) => [t.From, t.To].filter(Boolean).join("-");
 
-// Day and Airline show as colored pills. Days are shades of one blue, light
-// on Monday to dark on Sunday. Each airline gets its own hue, picked from its
-// code when it isn't listed, so it stays the same everywhere.
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+// Day shows as colored text: Mon-Thu muted, Fri and Sun (the busy travel
+// days) amber, Sat purple. Colors are in style.css.
+const DAY_CLASS = {
+  Mon: "weekday",
+  Tue: "weekday",
+  Wed: "weekday",
+  Thu: "weekday",
+  Fri: "peak",
+  Sat: "sat",
+  Sun: "peak",
+};
+
+// Airline shows as a colored pill. Each airline gets its own hue, picked from
+// its code when it isn't listed, so it stays the same everywhere.
 const AIRLINE_HUES = { AA: 0, DL: 225, UA: 200, B6: 245, WN: 35, AS: 170 };
 const PILL_FIELDS = new Set(["Day", "Airline"]);
 
@@ -136,9 +146,8 @@ function airlineHue(code) {
 function pill(field, value) {
   if (!value) return "";
   if (field === "Day") {
-    const step = DAYS.indexOf(value);
-    if (step < 0) return esc(value);
-    return `<span class="pill day" style="--step: ${step}">${esc(value)}</span>`;
+    const cls = DAY_CLASS[value];
+    return cls ? `<span class="day ${cls}">${esc(value)}</span>` : esc(value);
   }
   return `<span class="pill" style="--hue: ${airlineHue(value)}">${esc(value)}</span>`;
 }

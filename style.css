@@ -603,8 +603,7 @@ html.auth-redirect body {
   text-align: left;
   white-space: nowrap;
 }
-/* Day and Airline pills. --hue (airlines) and --step (days) are set per
-   value in main.js. */
+/* Day and Airline pills. --hue is set per airline in main.js. */
 .trips .pill {
   display: inline-block;
   padding: 0.0625rem 0.5rem;
@@ -621,16 +620,26 @@ html.auth-redirect body {
     background: hsl(var(--hue) 45% 24%);
   }
 }
-/* Day pills: one blue, a shade darker each day from Mon (--step 0) to
-   Sun (--step 6). */
-.trips .pill.day {
-  color: hsl(215 60% 22%);
-  background: hsl(215 70% calc(86% - var(--step) * 4.5%));
+/* Day as colored text: Mon-Thu muted, Fri and Sun amber, Sat purple. */
+.trips .day {
+  font-weight: 600;
+}
+.trips .day.weekday {
+  color: var(--muted);
+  font-weight: 500;
+}
+.trips .day.peak {
+  color: #b45309;
+}
+.trips .day.sat {
+  color: #7c3aed;
 }
 @media (prefers-color-scheme: dark) {
-  .trips .pill.day {
-    color: hsl(215 80% 90%);
-    background: hsl(215 45% calc(18% + var(--step) * 4%));
+  .trips .day.peak {
+    color: #fbbf24;
+  }
+  .trips .day.sat {
+    color: #c4b5fd;
   }
 }
 /* A blank header (Airline) shouldn't make its column wider than the pills. */
