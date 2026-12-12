@@ -252,6 +252,9 @@ const SUM_FIELDS = ["USD", "Points", "Accruals"];
 
 // Matches the media query in style.css that puts the summary in a sidebar.
 const SIDEBAR_QUERY = "(min-width: 80em)";
+// Matches the media query in style.css that puts the two summary tables
+// side by side.
+const SIDE_BY_SIDE_QUERY = "(min-width: 50em)";
 
 // The API returns cells as shown in the sheet, e.g. "$1,234.56" or "12,500".
 // Blank or non-numeric cells count as 0.
@@ -350,13 +353,15 @@ function summaries(pending, completed) {
   // Beside the flights table on wide screens (open), above it on narrow
   // ones (closed), so the flights list stays the main view.
   const open = matchMedia(SIDEBAR_QUERY).matches ? " open" : "";
-  // On narrow screens the Flown table can be collapsed on its own, since
-  // it's long. On wide screens it's always shown (its toggle is hidden).
+  // On phones (tables stacked) the Flown table can be collapsed on its own,
+  // since it's long. When the tables are side by side it's always shown
+  // (its toggle is hidden).
+  const flownOpen = matchMedia(SIDE_BY_SIDE_QUERY).matches ? " open" : "";
   const flown = summaryTable("Flown", completed);
   const tables =
     summaryTable("Upcoming (I)", byYear(flagged)) +
     (flown
-      ? `<details class="flown"${open}><summary>Flown</summary>${flown}</details>`
+      ? `<details class="flown"${flownOpen}><summary>Flown</summary>${flown}</details>`
       : "");
   if (!tables) return "";
   return `

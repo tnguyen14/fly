@@ -710,14 +710,24 @@ html.auth-redirect body {
 .summary .flown:not([open]) summary {
   margin-bottom: 0;
 }
-/* Upcoming (I) and Flown: stacked at full width on narrow screens, so
-   collapsing Flown doesn't change the section's width; side by side in the
-   wide-screen sidebar. */
+/* Upcoming (I) and Flown: two equal columns whenever there's room, one
+   column on phones. The columns don't depend on the tables' content, so
+   collapsing Flown doesn't change the layout. */
 .summary-tables {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
   gap: 0.75rem;
   max-width: 36rem;
+}
+@media (min-width: 50em) {
+  .summary-tables {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 60rem;
+  }
+  .summary .flown summary {
+    display: none;
+  }
 }
 .summary-tables > .table-scroll,
 .summary-tables > .flown {
@@ -756,13 +766,10 @@ html.auth-redirect body {
     max-height: calc(100vh - 2rem);
     overflow-y: auto;
   }
+  /* In the sidebar each table takes the width it needs. */
   .summary-tables {
-    flex-direction: row;
-    align-items: flex-start;
+    grid-template-columns: auto auto;
     max-width: none;
-  }
-  .summary .flown summary {
-    display: none;
   }
 }
 .trips .num {
