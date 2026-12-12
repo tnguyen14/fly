@@ -1,143 +1,157 @@
-# Flight credit tracking — draft proposal
-
-Status: Draft for discussion. No implementation or data migration is proposed in this PR.
+# Flight credit tracking
 
 ## Goals
 
-Preserve the existing financial ledger (purchases, cancellations, exchanges and transfers), track individual airline credits, trace their origins and redemptions, calculate outstanding balances and expiration dates, and reconcile credit inventory against accounting by airline and funding account. Avoid a third manually maintained movement table.
+Track flight transactions and airline credits, taking inspiration from the Flights spreadsheet. Record how flights are funded, how credits are created and used, how much remains on each credit, and when credits expire. Calculate accounting balances by account and reconcile them with credit inventory.
 
-## Proposed model
+## Transactions
 
-### Transactions
+One record per transaction (purchase, cancellation, exchange or transfer). A transaction can contain multiple accounting entries, representing its payment sources or other transfers of value.
 
-One row per accounting entry/payment source, with a stable internal ID.
-
-| Field | Type / meaning |
+| Field | Description |
 | --- | --- |
-| transactionId | String, primary key |
-| date | Calendar date, YYYY-MM-DD |
-| type | Purchase, Cancel, Exchange, Transfer; Expire and Adjustment proposed |
-| creditAccount | Source account, following existing ledger convention |
+| transactionId | Stable internal identifier |
+| date | Transaction date |
+| type | Purchase, Cancel, Exchange or Transfer |
+| reservation | Confirmation code, if applicable |
+| flightRef | Flight reference, if applicable |
+| eTicketNumber | Ticket number, if applicable |
+| entries | List of accounting entries |
+| notes | Optional additional information |
+
+Each entry has the following fields:
+
+| Field | Description |
+| --- | --- |
+| entryId | Stable identifier unique within the transaction |
+| creditAccount | Source account |
 | debitAccount | Destination account |
-| amount | Nonnegative exact monetary amount |
-| currency | ISO currency code, initially USD |
-| reservation | Optional confirmation code, string |
-| flightRef | Optional reference to flight |
-| eTicketNumber | Optional string, preserve leading zeros |
-| usedCreditId | Nullable FK to Flight Credits |
-| notes | Optional text |
+| amount | Monetary amount |
+| usedCreditId | Credit ID, if the entry uses an airline credit |
 
-A purchase funded by multiple credits or a card and a credit is recorded as multiple rows, as today. Each row references at most one consumed credit. A future optional booking/event ID can group related rows without changing their accounting meaning.
+The transaction amount is derived by summing its entries. A purchase paid with two credits and a card is one transaction with three entries.
 
-### Flight Credits
+An entry is referenced using a composite identifier, such as `T01:E01`, consisting of its transaction ID and local entry ID. This allows a direct lookup of the parent transaction and the specific entry without storing separate references. Entry IDs must remain stable when entries are reordered; they must not be array indexes. IDs must not contain the reference separator.
 
-One row per issued credit instrument or separately identifiable issuance, not per use.
+## Flight Credits
 
-| Field | Type / meaning |
+One record per issued airline credit. Repeated partial redemptions of the same credit do not create new records.
+
+| Field | Description |
 | --- | --- |
-| creditId | Stable internal string, primary key |
-| airline | Issuing airline code |
-| creditNumber | Airline-issued identifier, string; nullable if unknown |
-| fundingAccount | Account owning the value |
-| issuedDate | Calendar date |
-| expirationDate | Nullable calendar date, not inferred if unknown |
-| originalAmount | Exact positive monetary amount at issuance |
-| currency | ISO currency code |
-| createdFrom | FK to issuing transaction; nullable for unresolved imported origins |
-| notes | Optional text |
-| remainingAmount | Derived, not edited |
-| usedIn | Derived list of transaction IDs referencing this credit |
-| status | Derived: available, consumed, expired or needs review |
+| creditId | Stable internal identifier |
+| airline | Issuing airline |
+| creditNumber | Airline-issued identifier |
+| fundingAccount | Account to which the credit belongs |
+| issuedDate | Date the credit was issued |
+| expirationDate | Expiration date, if known |
+| originalAmount | Value at issuance |
+| createdFrom | Composite reference to the entry that generated the credit |
+| remainingAmount | Calculated balance |
+| usedIn | Calculated list of transactions that reference this credit |
+| status | Calculated: available, consumed or expired |
+| notes | Optional additional information |
 
-Created From is a stored reference; Used In is a reverse lookup, not a comma-separated field to maintain. Use internal IDs rather than airline numbers as primary keys. Airline numbers may repeat or be unavailable. Monetary calculations should use integer minor units or exact decimals, not binary floating-point arithmetic.
+Created From is a stored reference to an accounting entry. Used In is derived by finding transactions with entries whose usedCreditId matches this credit. No separate parent transaction or parent credit reference is needed: both can be obtained by resolving the entry identified by createdFrom. A cancellation entry has no usedCreditId; a residual credit's origin entry references the credit it replaced.
 
-## Relationships and balance calculation
+Credit numbers and ticket numbers are strings, preserving leading zeros. Monetary calculations use exact decimals or integer cents.
 
-- A transaction can create zero or more credits.
-- A transaction row can consume at most one credit.
-- A credit can be consumed by zero or more transaction rows.
-- For a credit-funded purchase that creates residual credits, all residuals linked to that exact payment row are assumed to come from its usedCreditId. Do not link a residual to an unrelated cash/card row.
-- A cancellation or exchange that creates fresh value without consuming an existing credit links its issued credit to the cancellation/exchange row.
+## Relationships and balances
+
+A transaction can create multiple credits and use multiple credits through its entries. A credit can be used in multiple transactions. Each entry can use at most one credit and can create zero or more credits.
 
 For each credit:
 
-    usedRows = transactions where usedCreditId == creditId
-    remaining = originalAmount
-                - sum(accounting amounts consuming this credit)
-                - sum(original amounts of residual credits created from those consuming rows)
+    uses = all entries referencing this credit via usedCreditId
+    residuals = credits whose createdFrom references any of those entries
+    remainingAmount = originalAmount
+                      - sum(uses.amount)
+                      - sum(residuals.originalAmount)
 
-The second deduction closes the original instrument when a replacement is issued, without double-counting residual value at the account level. An unchanged credit number (United-style) has no replacement row and only the redeemed amount is deducted. Expiration alone changes availability, not the recorded nominal balance; if a write-off is booked, record an Expire transaction referencing the credit and include its amount in consumption. Adjustment semantics for upward corrections need a decision before implementation.
+The residual deduction closes the original credit when the airline replaces it with a new credit. When the original identifier remains valid, there is no residual credit record and only the amount used is deducted.
 
-A negative remaining balance is a validation error, not silently clamped. A zero balance is consumed/closed. Positive balance with a known past expiration is expired; missing dates or ambiguous references are flagged for review.
+Accounting balances are calculated from the credit and debit accounts of each entry. A residual credit changes the identity of outstanding credit value, not the net accounting amount.
 
-## Worked examples (synthetic)
+## Examples
 
-### American / Delta: residual credit receives a new identifier
+All identifiers and amounts are illustrative.
 
-Transactions (USD; DL credit account shown as DL-PNC):
+### American / Delta: residual credit receives a new number
 
-| ID | Type | Credit account | Debit account | Amount | Used credit |
-| --- | --- | --- | --- | ---: | --- |
-| T1 | Cancel | PNC | DL-PNC | 250 | — |
-| T2 | Purchase | DL-PNC | PNC | 180 | C1 |
-| T3 | Purchase | DL-PNC | PNC | 70 | C2 |
-| T4 | Purchase | Card | PNC | 130 | — |
+Cancel a $250 flight, use its credit to buy a $180 flight, then use the $70 residual credit plus $130 on a card to buy a $200 flight.
 
-Flight Credits:
+| Transaction | Type | Entry | Credit account | Debit account | Amount | Used credit |
+| --- | --- | --- | --- | --- | ---: | --- |
+| T1 | Cancel | E1 | PNC | DL Credits - PNC | $250 | — |
+| T2 | Purchase | E1 | DL Credits - PNC | PNC | $180 | C1 |
+| T3 | Purchase | E1 | DL Credits - PNC | PNC | $70 | C2 |
+| T3 | Purchase | E2 | Delta Amex | PNC | $130 | — |
 
-| ID | Original | Created From | Used In (derived) | Remaining |
+T3 is one transaction record with two nested entries. The table expands entries for readability.
+
+| Credit | Original amount | Created From | Used In | Remaining |
 | --- | ---: | --- | --- | ---: |
-| C1 | 250 | T1 | T2 | 0 |
-| C2 | 70 | T2 | T3 | 0 |
+| C1 | $250 | T1:E1 | T2 | $0 |
+| C2 | $70 | T2:E1 | T3 | $0 |
 
-After T2, C1 is zero (250 - 180 - 70); C2 holds 70. After T3 both are zero. T3 and T4 together fund a 200 flight. The accounting credit balance is 250 - 180 - 70 = 0.
+After T2, C1 has a zero balance ($250 - $180 - $70), and C2 has $70. After T3, both are consumed. The accounting credit balance is $250 - $180 - $70 = $0.
+
+Following C2's createdFrom reference identifies T2, entry E1, and the original credit C1 through E1's usedCreditId.
 
 ### United: partial use retains the same credit number
 
-| Transaction | Type | Amount | Used credit |
-| --- | --- | ---: | --- |
-| U1 | Cancel | 500 | — |
-| U2 | Purchase | 100 | C3 |
-| U3 | Purchase | 150 | C3 |
-| U4 | Purchase | 80 | C3 |
+Cancel a $500 flight and use the credit across three purchases.
 
-C3 has originalAmount 500, createdFrom U1, derived usedIn [U2, U3, U4], and remainingAmount 170. No new credit is issued for partial use. Both accounting and inventory show 170.
+| Transaction | Type | Entry | Credit account | Debit account | Amount | Used credit |
+| --- | --- | --- | --- | --- | ---: | --- |
+| U1 | Cancel | E1 | PNC | UA Credits - PNC | $500 | — |
+| U2 | Purchase | E1 | UA Credits - PNC | PNC | $100 | C3 |
+| U3 | Purchase | E1 | UA Credits - PNC | PNC | $150 | C3 |
+| U4 | Purchase | E1 | UA Credits - PNC | PNC | $80 | C3 |
 
-### Multiple funding sources
+| Credit | Original amount | Created From | Used In | Remaining |
+| --- | ---: | --- | --- | ---: |
+| C3 | $500 | U1:E1 | U2, U3, U4 | $170 |
 
-A 300 purchase funded with two credits (100 and 150) and 50 on a card uses three transaction rows linked to the same booking. Each credit-funded row references its own credit. Any residual is linked to the specific row that generated it.
+The same credit is referenced each time. No additional credit records are created.
 
-## Reconciliation and validation
+### Multiple credits and a card in one transaction
 
-Compare nominal credit inventory balances by airline, funding account and currency against net accounting debits minus credits for the same credit account. Separately report available and expired-but-not-written-off balances. Existing card receivables, reimbursements and account payable formulas remain independent of inventory.
+A $300 purchase uses $100 from C4, $150 from C5, and $50 on a card. The transaction contains three entries (other transaction metadata omitted):
 
-Validate unique internal IDs, references, account/currency alignment, creation before use (allow same-day events), positive amounts, nonnegative balances, residual attribution, duplicate airline numbers requiring review, and discrepancies between accounting and inventory. Do not assume all airline policies follow the examples; represent actual issuance behavior.
+```json
+{
+  "transactionId": "T4",
+  "type": "Purchase",
+  "entries": [
+    {
+      "entryId": "E1",
+      "creditAccount": "AA Credits - PNC",
+      "debitAccount": "PNC",
+      "amount": 100,
+      "usedCreditId": "C4"
+    },
+    {
+      "entryId": "E2",
+      "creditAccount": "AA Credits - PNC",
+      "debitAccount": "PNC",
+      "amount": 150,
+      "usedCreditId": "C5"
+    },
+    {
+      "entryId": "E3",
+      "creditAccount": "Delta Amex",
+      "debitAccount": "PNC",
+      "amount": 50
+    }
+  ]
+}
+```
 
-## Migration and application integration
+If C4 originally held $120 and a new $20 residual credit C6 is issued, C6 stores `createdFrom: "T4:E1"`. C4 then has a zero balance ($120 - $100 - $20), independently of the other payment sources.
 
-1. Assign stable transaction IDs to existing ledger rows, preserving source row references for audit.
-2. Parse legacy composite credit labels into issue date, amount and expiration fields; preserve raw values for review when ambiguous.
-3. Create one credit record per issuance and link createdFrom to its issuing row. Match usedCreditId using airline number, airline, chronology and context; do not blindly join on number alone.
-4. Flag unknown origins, unmatched redemptions, possible duplicate or reused numbers, and unexplained amount differences. Do not invent data or silently correct the historical ledger.
-5. Reconcile per account and validate sample lifecycles before cutover. Keep the old sheet unchanged during migration.
-6. Consider a read-only signed-in credit inventory in fly first, followed by controlled editing through the existing authenticated Sheets API once its capabilities are confirmed.
+## Balance views
 
-The fly site is published through GitHub Pages; sign-in in browser code is not a data security boundary. Real transactions, credit numbers, reservation codes, tokens and spreadsheet identifiers must not be committed or bundled into static assets. Fetch private data only through an API that enforces authorization. Examples here are synthetic.
+The model can calculate outstanding credits by airline and funding account, individual credit balances and expiration dates, account receivables and payables, and discrepancies between accounting and credit inventory.
 
-## Open questions
-
-- Should the two tables remain in Google Sheets long-term, or become a backend data model?
-- How should manual adjustments, refunds, expired credit write-offs, and changes in funding ownership be represented?
-- Can a single airline operation combine credits into a residual whose source cannot be attributed to one payment row? If so, revisit an explicit movement/allocation table rather than encoding ambiguous lineage.
-- How should airline-specific book-by versus travel-by deadlines and unknown expiration dates be represented?
-- What API write/atomicity and concurrency guarantees are available when recording a purchase and its residual together?
-
-## Acceptance criteria for future implementation
-
-- Cancellation issues a credit and reconciles to the ledger.
-- Replacement redemption closes the original and exposes only the residual.
-- Repeated partial redemptions retain a single credit record and the correct balance.
-- Mixed-payment purchases preserve per-source accounting and credit lineage.
-- Expired credits are excluded from available inventory without hiding unreconciled nominal value.
-- Invalid references, over-redemption and ambiguous historical data are surfaced.
-- No private user data is included in the public site or repository.
+For reconciliation, compare the sum of remaining credit amounts (including expired balances still recorded in the ledger) with net accounting debits minus credits for the corresponding credit account. Available inventory excludes expired credits. Negative balances and missing references indicate data inconsistencies.
