@@ -207,6 +207,11 @@ function tripsTable(groups) {
   ]
     .filter((f) => !HIDDEN_FIELDS.has(f) && f !== "To")
     .map((f) => (f === "From" ? "Route" : f));
+  // Day goes before Date, e.g. "Fri 12/18".
+  if (fields.includes("Day") && fields.includes("Date")) {
+    fields.splice(fields.indexOf("Day"), 1);
+    fields.splice(fields.indexOf("Date"), 0, "Day");
+  }
   const head = fields
     .map((f) =>
       NO_HEADER.has(f)
