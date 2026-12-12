@@ -674,9 +674,19 @@ html.auth-redirect body {
 .trips th.no-header {
   min-width: 0;
 }
+/* Trip counts next to group labels: a small gray pill, quieter than the
+   label beside it. */
 .trips .count {
+  display: inline-block;
+  margin: 0 0 0 0.25rem;
+  padding: 0 0.4375rem;
+  border-radius: 999rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.5;
+  vertical-align: 0.0625rem;
   color: var(--muted);
-  font-weight: 400;
+  background: color-mix(in srgb, var(--muted) 14%, transparent);
 }
 .trips tbody:last-child tr:last-child > * {
   border-bottom: 0;

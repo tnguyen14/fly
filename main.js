@@ -317,7 +317,7 @@ function summaryTable(label, tripsByYear) {
         );
         for (const [airline, airlineTrips] of groupBy(typeTrips, "Airline")) {
           rows.push(
-            `<tr class="airline"><th scope="row">${pill("Airline", airline) || "?"} <span class="count">${airlineTrips.length}</span></th>${sumCells(airlineTrips)}</tr>`,
+            `<tr class="airline"><th scope="row">${pill("Airline", airline) || "?"}</th>${sumCells(airlineTrips)}</tr>`,
           );
         }
       }
