@@ -98,20 +98,31 @@ const HIDDEN_FIELDS = new Set(["Flown"]);
 // Shorter labels for long values.
 const SHORT_VALUES = { "Premium Economy": "Prem. Econ" };
 
-// Show sheet dates (M/D/YYYY) as MM/DD, e.g. 1/1/2027 -> 01/01. The year is
-// left out because the table is already grouped by year.
+// Show sheet dates (M/D/YYYY) as MM/DD/YY, e.g. 1/1/2027 -> 01/01/27.
 function formatCell(value) {
   const s = String(value ?? "");
   if (SHORT_VALUES[s]) return SHORT_VALUES[s];
-  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/\d{4}$/);
-  return m ? `${m[1].padStart(2, "0")}/${m[2].padStart(2, "0")}` : s;
+  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/\d{2}(\d{2})$/);
+  return m ? `${m[1].padStart(2, "0")}/${m[2].padStart(2, "0")}/${m[3]}` : s;
+}
+
+// The trip's Date as MM/DD, e.g. 1/1/2027 -> 01/01. The year is left out
+// because the table is already grouped by year. Other dates (Purchase date,
+// Credit Expiry) keep their year.
+function formatTripDate(value) {
+  const m = String(value ?? "").match(/^(\d{1,2})\/(\d{1,2})\/\d{4}$/);
+  return m
+    ? `${m[1].padStart(2, "0")}/${m[2].padStart(2, "0")}`
+    : formatCell(value);
 }
 
 // From and To are shown together as one Route column, e.g. BOS-LGA.
 const route = (t) => [t.From, t.To].filter(Boolean).join("-");
 
 function cellValue(trip, field) {
-  return field === "Route" ? route(trip) : formatCell(trip[field]);
+  if (field === "Route") return route(trip);
+  if (field === "Date") return formatTripDate(trip.Date);
+  return formatCell(trip[field]);
 }
 
 // Monday of the trip's week (weeks run Monday to Sunday) as YYYY-MM-DD, so
