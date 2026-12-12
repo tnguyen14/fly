@@ -678,8 +678,72 @@ html.auth-redirect body {
   color: var(--muted);
   font-weight: 400;
 }
-.trips tbody:last-child tr:last-child td {
+.trips tbody:last-child tr:last-child > * {
   border-bottom: 0;
+}
+
+/* Flown summary: year > travel type > airline, with sums. A collapsible
+   section below the flights table; on wide screens, a sidebar to its right
+   that stays in view while the flights scroll. */
+.summary summary {
+  cursor: pointer;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--fg);
+}
+.summary:not([open]) summary {
+  margin-bottom: 0;
+}
+.summary .table-scroll {
+  width: fit-content;
+  max-width: 100%;
+}
+@media (min-width: 80em) {
+  #flights:has(.summary) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+  .summary {
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+  }
+  .summary .trips th,
+  .summary .trips td {
+    padding: 0.25rem 0.5rem;
+  }
+}
+.trips .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.trips td.zero {
+  color: var(--muted);
+}
+.summary tr.group td {
+  font-weight: 600;
+  background: color-mix(in srgb, var(--board-fg) 28%, var(--surface));
+}
+.summary tr.type th,
+.summary tr.type td {
+  font-weight: 600;
+  background: var(--bg);
+}
+.summary tr.type th,
+.summary tr.airline th {
+  font-size: 0.8125rem;
+  color: var(--fg);
+  white-space: nowrap;
+}
+.summary tr.airline th {
+  padding-left: 1.75rem;
+  font-weight: 400;
+  background: none;
+}
+.summary .type-name {
+  font-weight: 600;
 }
 
 /* Collapsible panels (raw JSON, API token) */
