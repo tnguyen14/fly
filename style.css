@@ -623,15 +623,23 @@ html.auth-redirect body {
     background: hsl(var(--hue) calc(45% * var(--sat, 1)) 24%);
   }
 }
-/* Airport codes in Route: outlined, uncolored pills, so they don't compete
-   with the airline, class and day colors. */
+/* Airport codes in Route: soft tinted pills, one hue per airport (--hue,
+   set in main.js), lighter than the airline pills. */
 .trips .airport {
   display: inline-block;
   padding: 0 0.375rem;
-  border: 1px solid var(--border);
+  border: 1px solid hsl(var(--hue) 45% 80%);
   border-radius: 999rem;
   font: 500 0.75rem/1.4 var(--mono);
-  color: var(--fg);
+  color: hsl(var(--hue) 45% 30%);
+  background: hsl(var(--hue) 60% 96%);
+}
+@media (prefers-color-scheme: dark) {
+  .trips .airport {
+    border-color: hsl(var(--hue) 30% 34%);
+    color: hsl(var(--hue) 55% 82%);
+    background: hsl(var(--hue) 30% 16%);
+  }
 }
 .trips .route-arrow {
   margin: 0 0.25rem;

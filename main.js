@@ -113,12 +113,31 @@ function formatTripDate(value) {
     : formatCell(value);
 }
 
-// From and To are shown together as one Route column: a neutral outlined
-// pill for each airport code, with an arrow between, e.g. [BOS] → [LGA].
+// From and To are shown together as one Route column: a soft pill for each
+// airport code, with an arrow between, e.g. [BOS] → [LGA]. Each airport
+// keeps one hue everywhere: set ones for the most frequent airports, and
+// one picked from the letters for the rest.
+const AIRPORT_HUES = {
+  BOS: 20, // terracotta
+  LGA: 195, // teal blue
+  JFK: 270, // violet
+  EWR: 130, // green
+};
+
+function airportHue(code) {
+  if (code in AIRPORT_HUES) return AIRPORT_HUES[code];
+  let h = 0;
+  for (const c of code) h = (h * 37 + c.charCodeAt(0)) % 360;
+  return h;
+}
+
 function route(t) {
   return [t.From, t.To]
     .filter(Boolean)
-    .map((code) => `<span class="airport">${esc(code)}</span>`)
+    .map(
+      (code) =>
+        `<span class="airport" style="--hue: ${airportHue(code)}">${esc(code)}</span>`,
+    )
     .join(`<span class="route-arrow" aria-label="to">→</span>`);
 }
 
