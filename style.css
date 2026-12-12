@@ -620,53 +620,54 @@ html.auth-redirect body {
     background: hsl(var(--hue) 45% 24%);
   }
 }
-/* Day as colored text, one color per day in rainbow order Mon to Sun,
-   all at about the same lightness so no day stands out. */
+/* Day as colored text, one brown per day: sand, caramel, copper, rust,
+   olive, umber, chocolate. They differ in warmth as well as lightness so
+   each day is easy to tell apart. */
 .trips .day {
   font-weight: 600;
 }
 .trips .day.mon {
-  color: #be123c;
+  color: #9a7b4f;
 }
 .trips .day.tue {
-  color: #c2410c;
+  color: #b5762a;
 }
 .trips .day.wed {
-  color: #a16207;
+  color: #a3521c;
 }
 .trips .day.thu {
-  color: #15803d;
+  color: #8f2f1d;
 }
 .trips .day.fri {
-  color: #0e7490;
+  color: #6f5a2e;
 }
 .trips .day.sat {
-  color: #4338ca;
+  color: #6b4a3a;
 }
 .trips .day.sun {
-  color: #a21caf;
+  color: #3f2616;
 }
 @media (prefers-color-scheme: dark) {
   .trips .day.mon {
-    color: #fda4af;
+    color: #e8d3a9;
   }
   .trips .day.tue {
-    color: #fdba74;
+    color: #ebb978;
   }
   .trips .day.wed {
-    color: #fde047;
+    color: #e3955a;
   }
   .trips .day.thu {
-    color: #86efac;
+    color: #e07a62;
   }
   .trips .day.fri {
-    color: #67e8f9;
+    color: #c9b98a;
   }
   .trips .day.sat {
-    color: #a5b4fc;
+    color: #c9a08c;
   }
   .trips .day.sun {
-    color: #f0abfc;
+    color: #a88468;
   }
 }
 /* A blank header (Airline) shouldn't make its column wider than the pills. */
