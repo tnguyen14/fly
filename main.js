@@ -144,12 +144,27 @@ function pill(field, value) {
   return `<span class="pill" style="--hue: ${airlineHue(value)}">${esc(value)}</span>`;
 }
 
+// Travel type shows as an emoji, with the word on hover and for screen
+// readers. Other values show as text.
+const TRAVEL_ICONS = { Commute: "🏢", Travel: "🧳" };
+
+function travelType(value) {
+  const icon = TRAVEL_ICONS[value];
+  return icon
+    ? `<span class="icon" title="${esc(value)}" role="img" aria-label="${esc(value)}">${icon}</span>`
+    : esc(value);
+}
+
+// Shorter header labels.
+const HEADER_LABELS = { "Travel type": "Type" };
+
 // Columns whose header is left blank, so the column is only as wide as its
 // values. The values (AA, DL) make the column clear on their own.
 const NO_HEADER = new Set(["Airline"]);
 
 function cellHtml(trip, field) {
   if (PILL_FIELDS.has(field)) return pill(field, String(trip[field] ?? ""));
+  if (field === "Travel type") return travelType(String(trip[field] ?? ""));
   return esc(cellValue(trip, field));
 }
 
@@ -180,7 +195,7 @@ function tripsTable(groups) {
     .map((f) =>
       NO_HEADER.has(f)
         ? `<th class="no-header" aria-label="${esc(f)}"></th>`
-        : `<th>${esc(f)}</th>`,
+        : `<th>${esc(HEADER_LABELS[f] ?? f)}</th>`,
     )
     .join("");
   const body = groups
