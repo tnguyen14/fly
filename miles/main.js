@@ -75,7 +75,7 @@ function search(raw) {
 
 function code(iata) {
   const a = byIata.get(iata);
-  return `<a class="code airport-pill" style="--hue: ${airportHue(iata)}" href="../airports/?q=${esc(iata)}" title="${esc(a[2])}">${esc(iata)}</a>`;
+  return `<a class="airport-pill" style="--hue: ${airportHue(iata)}" href="../airports/?q=${esc(iata)}" title="${esc(a[2])}">${esc(iata)}</a>`;
 }
 
 function place(iata) {
@@ -89,7 +89,7 @@ function place(iata) {
 function row(r) {
   return `<li class="pair">
     ${code(r.from)}
-    <span class="arrow" aria-label="to">⇄</span>
+    <span class="route-arrow" aria-label="to">→</span>
     ${code(r.to)}
     <div class="places">${place(r.from)}${place(r.to)}</div>
     <div class="miles"><b>${r.miles.toLocaleString()}</b> mi</div>
