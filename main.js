@@ -119,6 +119,43 @@ function formatTripDate(value) {
 // From and To are shown together as one Route column, e.g. BOS-LGA.
 const route = (t) => [t.From, t.To].filter(Boolean).join("-");
 
+// Day and Airline show as colored pills. Each weekday has its own hue; each
+// airline gets a hue picked from its code, so it stays the same everywhere.
+const DAY_HUES = {
+  Mon: 210,
+  Tue: 150,
+  Wed: 45,
+  Thu: 280,
+  Fri: 10,
+  Sat: 185,
+  Sun: 330,
+};
+const AIRLINE_HUES = { AA: 0, DL: 225, UA: 200, B6: 245, WN: 35, AS: 170 };
+const PILL_FIELDS = new Set(["Day", "Airline"]);
+
+function airlineHue(code) {
+  if (code in AIRLINE_HUES) return AIRLINE_HUES[code];
+  let h = 0;
+  for (const c of code) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return h;
+}
+
+function pill(field, value) {
+  if (!value) return "";
+  const hue = field === "Day" ? DAY_HUES[value] : airlineHue(value);
+  if (hue === undefined) return esc(value);
+  return `<span class="pill" style="--hue: ${hue}">${esc(value)}</span>`;
+}
+
+// Columns whose header is left blank, so the column is only as wide as its
+// values. The values (AA, DL) make the column clear on their own.
+const NO_HEADER = new Set(["Airline"]);
+
+function cellHtml(trip, field) {
+  if (PILL_FIELDS.has(field)) return pill(field, String(trip[field] ?? ""));
+  return esc(cellValue(trip, field));
+}
+
 function cellValue(trip, field) {
   if (field === "Route") return route(trip);
   if (field === "Date") return formatTripDate(trip.Date);
@@ -142,7 +179,13 @@ function tripsTable(groups) {
   ]
     .filter((f) => !HIDDEN_FIELDS.has(f) && f !== "To")
     .map((f) => (f === "From" ? "Route" : f));
-  const head = fields.map((f) => `<th>${esc(f)}</th>`).join("");
+  const head = fields
+    .map((f) =>
+      NO_HEADER.has(f)
+        ? `<th class="no-header" aria-label="${esc(f)}"></th>`
+        : `<th>${esc(f)}</th>`,
+    )
+    .join("");
   const body = groups
     .map(([title, trips]) => {
       const label = `<tr class="group"><th colspan="${fields.length}">${esc(title)} <span class="count">${trips.length}</span></th></tr>`;
@@ -154,7 +197,7 @@ function tripsTable(groups) {
         if (key !== week) shaded = !shaded;
         week = key;
         const cls = shaded ? ' class="alt-week"' : "";
-        return `<tr${cls}>${fields.map((f) => `<td>${esc(cellValue(t, f))}</td>`).join("")}</tr>`;
+        return `<tr${cls}>${fields.map((f) => `<td>${cellHtml(t, f)}</td>`).join("")}</tr>`;
       });
       return `<tbody>${label}${rows.join("")}</tbody>`;
     })

@@ -603,6 +603,27 @@ html.auth-redirect body {
   text-align: left;
   white-space: nowrap;
 }
+/* Day and Airline pills. --hue is set per value in main.js. */
+.trips .pill {
+  display: inline-block;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 999rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: hsl(var(--hue) 65% 28%);
+  background: hsl(var(--hue) 75% 90%);
+}
+@media (prefers-color-scheme: dark) {
+  .trips .pill {
+    color: hsl(var(--hue) 80% 82%);
+    background: hsl(var(--hue) 45% 24%);
+  }
+}
+/* A blank header (Airline) shouldn't make its column wider than the pills. */
+.trips th.no-header {
+  min-width: 0;
+}
 .trips .count {
   color: var(--muted);
   font-weight: 400;
