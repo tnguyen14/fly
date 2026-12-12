@@ -726,6 +726,23 @@ html.auth-redirect body {
 .summary .flown summary {
   font-size: 0.8125rem;
 }
+/* Tighter cells than the flights table, so the five columns fit on a
+   phone. */
+.summary .trips th,
+.summary .trips td {
+  padding: 0.25rem 0.4375rem;
+}
+@media (max-width: 30em) {
+  .summary .trips table,
+  .summary .trips tr.type th,
+  .summary .trips tr.airline th {
+    font-size: 0.75rem;
+  }
+  .summary .trips th,
+  .summary .trips td {
+    padding-inline: 0.375rem;
+  }
+}
 @media (min-width: 80em) {
   #flights:has(.summary) {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -738,10 +755,6 @@ html.auth-redirect body {
     top: 1rem;
     max-height: calc(100vh - 2rem);
     overflow-y: auto;
-  }
-  .summary .trips th,
-  .summary .trips td {
-    padding: 0.25rem 0.5rem;
   }
   .summary-tables {
     flex-wrap: nowrap;
@@ -767,13 +780,13 @@ html.auth-redirect body {
   background: var(--bg);
 }
 .summary tr.type th,
-.summary tr.airline th {
+.summary .trips tr.airline th {
   font-size: 0.8125rem;
   color: var(--fg);
   white-space: nowrap;
 }
-.summary tr.airline th {
-  padding-left: 1.75rem;
+.summary .trips tr.airline th {
+  padding-left: 1.5rem;
   font-weight: 400;
   background: none;
 }
