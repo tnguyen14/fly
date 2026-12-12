@@ -342,13 +342,18 @@ function summaryTable(label, tripsByYear) {
 // side by side (stacked on narrow screens).
 function summaries(pending, completed) {
   const flagged = pending.filter((t) => String(t.Flag ?? "").trim() === "I");
-  const tables =
-    summaryTable("Upcoming (I)", byYear(flagged)) +
-    summaryTable("Flown", completed);
-  if (!tables) return "";
   // Beside the flights table on wide screens (open), above it on narrow
   // ones (closed), so the flights list stays the main view.
   const open = matchMedia(SIDEBAR_QUERY).matches ? " open" : "";
+  // On narrow screens the Flown table can be collapsed on its own, since
+  // it's long. On wide screens it's always shown (its toggle is hidden).
+  const flown = summaryTable("Flown", completed);
+  const tables =
+    summaryTable("Upcoming (I)", byYear(flagged)) +
+    (flown
+      ? `<details class="flown"${open}><summary>Flown</summary>${flown}</details>`
+      : "");
+  if (!tables) return "";
   return `
     <details class="summary"${open}>
       <summary>Summary</summary>

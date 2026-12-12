@@ -706,7 +706,8 @@ html.auth-redirect body {
   font-weight: 600;
   color: var(--fg);
 }
-.summary:not([open]) summary {
+.summary:not([open]) summary,
+.summary .flown:not([open]) summary {
   margin-bottom: 0;
 }
 /* Upcoming (I) and Flown side by side, wrapping to stacked when there
@@ -717,9 +718,13 @@ html.auth-redirect body {
   align-items: flex-start;
   gap: 0.75rem;
 }
-.summary-tables .table-scroll {
+.summary-tables > .table-scroll,
+.summary-tables > .flown {
   flex: 1 1 auto;
   max-width: 100%;
+}
+.summary .flown summary {
+  font-size: 0.8125rem;
 }
 @media (min-width: 80em) {
   #flights:has(.summary) {
@@ -740,6 +745,9 @@ html.auth-redirect body {
   }
   .summary-tables {
     flex-wrap: nowrap;
+  }
+  .summary .flown summary {
+    display: none;
   }
 }
 .trips .num {
