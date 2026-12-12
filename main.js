@@ -98,12 +98,20 @@ const HIDDEN_FIELDS = new Set(["Flown"]);
 // Shorter labels for long values.
 const SHORT_VALUES = { "Premium Economy": "Prem. Econ" };
 
-// Show sheet dates (M/D/YYYY) as MM/DD/YY, e.g. 1/1/2027 -> 01/01/27.
+// Show sheet dates (M/D/YYYY) as MM/DD, e.g. 1/1/2027 -> 01/01. The year is
+// left out because the table is already grouped by year.
 function formatCell(value) {
   const s = String(value ?? "");
   if (SHORT_VALUES[s]) return SHORT_VALUES[s];
-  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/\d{2}(\d{2})$/);
-  return m ? `${m[1].padStart(2, "0")}/${m[2].padStart(2, "0")}/${m[3]}` : s;
+  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/\d{4}$/);
+  return m ? `${m[1].padStart(2, "0")}/${m[2].padStart(2, "0")}` : s;
+}
+
+// From and To are shown together as one Route column, e.g. BOS-LGA.
+const route = (t) => [t.From, t.To].filter(Boolean).join("-");
+
+function cellValue(trip, field) {
+  return field === "Route" ? route(trip) : formatCell(trip[field]);
 }
 
 // Monday of the trip's week (weeks run Monday to Sunday) as YYYY-MM-DD, so
@@ -120,7 +128,9 @@ function weekKey(trip) {
 function tripsTable(groups) {
   const fields = [
     ...new Set(groups.flatMap(([, trips]) => trips.flatMap(Object.keys))),
-  ].filter((f) => !HIDDEN_FIELDS.has(f));
+  ]
+    .filter((f) => !HIDDEN_FIELDS.has(f) && f !== "To")
+    .map((f) => (f === "From" ? "Route" : f));
   const head = fields.map((f) => `<th>${esc(f)}</th>`).join("");
   const body = groups
     .map(([title, trips]) => {
@@ -133,7 +143,7 @@ function tripsTable(groups) {
         if (key !== week) shaded = !shaded;
         week = key;
         const cls = shaded ? ' class="alt-week"' : "";
-        return `<tr${cls}>${fields.map((f) => `<td>${esc(formatCell(t[f]))}</td>`).join("")}</tr>`;
+        return `<tr${cls}>${fields.map((f) => `<td>${esc(cellValue(t, f))}</td>`).join("")}</tr>`;
       });
       return `<tbody>${label}${rows.join("")}</tbody>`;
     })
