@@ -96,13 +96,9 @@ async function getJson(token, path) {
 // Advance days is left out to save room.
 const HIDDEN_FIELDS = new Set(["Flown", "Advance days"]);
 
-// Shorter labels for long values.
-const SHORT_VALUES = { "Premium Economy": "Prem. Econ" };
-
 // Show sheet dates (M/D/YYYY) as MM/DD/YY, e.g. 1/1/2027 -> 01/01/27.
 function formatCell(value) {
   const s = String(value ?? "");
-  if (SHORT_VALUES[s]) return SHORT_VALUES[s];
   const m = s.match(/^(\d{1,2})\/(\d{1,2})\/\d{2}(\d{2})$/);
   return m ? `${m[1].padStart(2, "0")}/${m[2].padStart(2, "0")}/${m[3]}` : s;
 }
@@ -178,7 +174,24 @@ function travelType(value) {
 // values. The values (AA, DL, 🏢, 🧳) make the column clear on their own.
 const NO_HEADER = new Set(["Airline", "Travel type"]);
 
+// Cabin class (Class purchased, Class Flown) shows as a short pill, with the
+// full name on hover: [label, hue, saturation], muted so the airline pills
+// stand out more. Other values show as a gray pill with their own text.
+const CLASSES = {
+  Economy: ["Econ", 212, 0.8], // blue
+  "Premium Economy": ["P. Econ", 140, 0.35], // soft green
+  Business: ["Biz", 45, 0.6], // gold
+  First: ["First", 280, 0.35], // muted purple
+};
+
+function cabinClass(value) {
+  if (!value) return "";
+  const [label, hue, sat] = CLASSES[value] ?? [value, 0, 0];
+  return `<span class="pill class-pill" title="${esc(value)}" style="--hue: ${hue}; --sat: ${sat}">${esc(label)}</span>`;
+}
+
 function cellHtml(trip, field) {
+  if (field.startsWith("Class")) return cabinClass(String(trip[field] ?? ""));
   if (PILL_FIELDS.has(field)) return pill(field, String(trip[field] ?? ""));
   if (field === "Travel type") return travelType(String(trip[field] ?? ""));
   return esc(cellValue(trip, field));
