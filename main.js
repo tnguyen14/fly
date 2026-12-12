@@ -244,6 +244,9 @@ function tripsTable(groups) {
 // totals for the rows under them.
 const SUM_FIELDS = ["USD", "Points", "Accruals"];
 
+// Matches the media query in style.css that puts the summary in a sidebar.
+const SIDEBAR_QUERY = "(min-width: 80em)";
+
 // The API returns cells as shown in the sheet, e.g. "$1,234.56" or "12,500".
 // Blank or non-numeric cells count as 0.
 function toNumber(value) {
@@ -308,16 +311,19 @@ function summaryTable(completed) {
       return `<tbody>${rows.join("")}</tbody>`;
     })
     .join("");
+  // Beside the flights table on wide screens (open), below it on narrow
+  // ones (closed), so the flights list stays the main view.
+  const open = matchMedia(SIDEBAR_QUERY).matches ? " open" : "";
   return `
-    <section class="summary">
-      <h2>Flown summary</h2>
+    <details class="summary"${open}>
+      <summary>Flown summary</summary>
       <div class="table-scroll trips">
         <table>
           <thead><tr><th></th>${SUM_FIELDS.map((f) => `<th class="num">${esc(f)}</th>`).join("")}</tr></thead>
           ${body}
         </table>
       </div>
-    </section>`;
+    </details>`;
 }
 
 function renderFlights(pending, completed) {
@@ -327,7 +333,7 @@ function renderFlights(pending, completed) {
     .sort((a, b) => b - a)
     .forEach((year) => groups.push([year, completed[year]]));
   $("flights").innerHTML = groups.length
-    ? summaryTable(completed) + tripsTable(groups)
+    ? tripsTable(groups) + summaryTable(completed)
     : `<p class="sub">No flights yet.</p>`;
   $("rawJson").textContent = JSON.stringify({ pending, completed }, null, 2);
   $("rawData").hidden = false;

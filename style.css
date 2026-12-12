@@ -682,16 +682,38 @@ html.auth-redirect body {
   border-bottom: 0;
 }
 
-/* Flown summary: year > travel type > airline, with sums. It's only as
-   wide as it needs to be, rather than the full page. */
-.summary {
-  justify-self: start;
+/* Flown summary: year > travel type > airline, with sums. A collapsible
+   section below the flights table; on wide screens, a sidebar to its right
+   that stays in view while the flights scroll. */
+.summary summary {
+  cursor: pointer;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--fg);
+}
+.summary:not([open]) summary {
+  margin-bottom: 0;
+}
+.summary .table-scroll {
+  width: fit-content;
   max-width: 100%;
 }
-.summary h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1rem;
-  color: var(--fg);
+@media (min-width: 80em) {
+  #flights:has(.summary) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+  .summary {
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+  }
+  .summary .trips th,
+  .summary .trips td {
+    padding: 0.25rem 0.5rem;
+  }
 }
 .trips .num {
   text-align: right;
@@ -716,7 +738,7 @@ html.auth-redirect body {
   white-space: nowrap;
 }
 .summary tr.airline th {
-  padding-left: 2.25rem;
+  padding-left: 1.75rem;
   font-weight: 400;
   background: none;
 }
