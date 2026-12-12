@@ -603,7 +603,7 @@ html.auth-redirect body {
   text-align: left;
   white-space: nowrap;
 }
-/* Day and Airline pills. --hue is set per airline in main.js. */
+/* Day and Airline pills. --hue and --sat are set per airline in main.js. */
 .trips .pill {
   display: inline-block;
   padding: 0.0625rem 0.5rem;
@@ -611,13 +611,13 @@ html.auth-redirect body {
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.4;
-  color: hsl(var(--hue) 65% 28%);
-  background: hsl(var(--hue) 75% 90%);
+  color: hsl(var(--hue) calc(65% * var(--sat, 1)) 28%);
+  background: hsl(var(--hue) calc(75% * var(--sat, 1)) 90%);
 }
 @media (prefers-color-scheme: dark) {
   .trips .pill {
-    color: hsl(var(--hue) 80% 82%);
-    background: hsl(var(--hue) 45% 24%);
+    color: hsl(var(--hue) calc(80% * var(--sat, 1)) 82%);
+    background: hsl(var(--hue) calc(45% * var(--sat, 1)) 24%);
   }
 }
 /* Day as colored text, one brown per day: sand, caramel, copper, rust,

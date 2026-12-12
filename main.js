@@ -122,16 +122,33 @@ const route = (t) => [t.From, t.To].filter(Boolean).join("-");
 // Day shows as colored text, a different color for each day (in style.css).
 const DAYS = new Set(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
 
-// Airline shows as a colored pill. Each airline gets its own hue, picked from
-// its code when it isn't listed, so it stays the same everywhere.
-const AIRLINE_HUES = { AA: 0, DL: 225, UA: 200, B6: 245, WN: 35, AS: 170 };
+// Airline shows as a colored pill, in a color inspired by the airline's
+// brand: [hue, saturation], where saturation 1 is full color and lower is
+// grayer. Codes not listed get a hue picked from their letters, so they stay
+// the same everywhere.
+const AIRLINE_COLORS = {
+  AA: [210, 0.15], // American: silver
+  DL: [355, 1], // Delta: red
+  UA: [228, 1], // United: navy blue
+  B6: [205, 1], // JetBlue: sky blue
+  AS: [170, 1], // Alaska: teal
+  AC: [10, 0.45], // Air Canada: muted red
+  CI: [330, 1], // China Airlines: plum blossom pink
+  KE: [190, 1], // Korean Air: light cyan
+  LH: [50, 1], // Lufthansa: yellow
+  NH: [245, 1], // ANA: indigo blue
+  SQ: [38, 1], // Singapore: gold
+  BA: [265, 0.6], // British Airways: muted blue-violet
+  HA: [290, 1], // Hawaiian: purple
+  OZ: [25, 1], // Asiana: orange
+};
 const PILL_FIELDS = new Set(["Day", "Airline"]);
 
-function airlineHue(code) {
-  if (code in AIRLINE_HUES) return AIRLINE_HUES[code];
+function airlineColor(code) {
+  if (code in AIRLINE_COLORS) return AIRLINE_COLORS[code];
   let h = 0;
   for (const c of code) h = (h * 31 + c.charCodeAt(0)) % 360;
-  return h;
+  return [h, 1];
 }
 
 function pill(field, value) {
@@ -141,7 +158,8 @@ function pill(field, value) {
       ? `<span class="day ${value.toLowerCase()}">${esc(value)}</span>`
       : esc(value);
   }
-  return `<span class="pill" style="--hue: ${airlineHue(value)}">${esc(value)}</span>`;
+  const [hue, sat] = airlineColor(value);
+  return `<span class="pill" style="--hue: ${hue}; --sat: ${sat}">${esc(value)}</span>`;
 }
 
 // Travel type shows as an emoji, with the word on hover and for screen
