@@ -119,17 +119,10 @@ function formatTripDate(value) {
 // From and To are shown together as one Route column, e.g. BOS-LGA.
 const route = (t) => [t.From, t.To].filter(Boolean).join("-");
 
-// Day and Airline show as colored pills. Each weekday has its own hue; each
-// airline gets a hue picked from its code, so it stays the same everywhere.
-const DAY_HUES = {
-  Mon: 210,
-  Tue: 150,
-  Wed: 45,
-  Thu: 280,
-  Fri: 10,
-  Sat: 185,
-  Sun: 330,
-};
+// Day and Airline show as colored pills. Days are shades of one blue, light
+// on Monday to dark on Sunday. Each airline gets its own hue, picked from its
+// code when it isn't listed, so it stays the same everywhere.
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const AIRLINE_HUES = { AA: 0, DL: 225, UA: 200, B6: 245, WN: 35, AS: 170 };
 const PILL_FIELDS = new Set(["Day", "Airline"]);
 
@@ -142,9 +135,12 @@ function airlineHue(code) {
 
 function pill(field, value) {
   if (!value) return "";
-  const hue = field === "Day" ? DAY_HUES[value] : airlineHue(value);
-  if (hue === undefined) return esc(value);
-  return `<span class="pill" style="--hue: ${hue}">${esc(value)}</span>`;
+  if (field === "Day") {
+    const step = DAYS.indexOf(value);
+    if (step < 0) return esc(value);
+    return `<span class="pill day" style="--step: ${step}">${esc(value)}</span>`;
+  }
+  return `<span class="pill" style="--hue: ${airlineHue(value)}">${esc(value)}</span>`;
 }
 
 // Columns whose header is left blank, so the column is only as wide as its
