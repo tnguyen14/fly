@@ -328,7 +328,12 @@ li.pair {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-/* The → between two airport pills (Flights route, Miles pairs). */
+.arrow {
+  color: var(--muted);
+  font-size: 1rem;
+  text-align: center;
+}
+/* The → between two airport pills in the Flights route. */
 .route-arrow {
   color: var(--muted);
   font-size: 0.75rem;

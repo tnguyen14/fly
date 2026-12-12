@@ -89,7 +89,7 @@ function place(iata) {
 function row(r) {
   return `<li class="pair">
     ${code(r.from)}
-    <span class="route-arrow" aria-label="to">→</span>
+    <span class="arrow" aria-label="to">⇄</span>
     ${code(r.to)}
     <div class="places">${place(r.from)}${place(r.to)}</div>
     <div class="miles"><b>${r.miles.toLocaleString()}</b> mi</div>
