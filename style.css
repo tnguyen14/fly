@@ -623,6 +623,10 @@ html.auth-redirect body {
     background: hsl(var(--hue) calc(45% * var(--sat, 1)) 24%);
   }
 }
+/* Cabin class pills are a little lighter than the airline pills. */
+.trips .class-pill {
+  font-weight: 500;
+}
 /* Day as colored text, one brown per day: sand, caramel, copper, rust,
    olive, umber, chocolate. They differ in warmth as well as lightness so
    each day is easy to tell apart. */
