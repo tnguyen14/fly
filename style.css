@@ -620,26 +620,53 @@ html.auth-redirect body {
     background: hsl(var(--hue) 45% 24%);
   }
 }
-/* Day as colored text: Mon-Thu muted, Fri and Sun amber, Sat purple. */
+/* Day as colored text, one color per day in rainbow order Mon to Sun,
+   all at about the same lightness so no day stands out. */
 .trips .day {
   font-weight: 600;
 }
-.trips .day.weekday {
-  color: var(--muted);
-  font-weight: 500;
+.trips .day.mon {
+  color: #be123c;
 }
-.trips .day.peak {
-  color: #b45309;
+.trips .day.tue {
+  color: #c2410c;
+}
+.trips .day.wed {
+  color: #a16207;
+}
+.trips .day.thu {
+  color: #15803d;
+}
+.trips .day.fri {
+  color: #0e7490;
 }
 .trips .day.sat {
-  color: #7c3aed;
+  color: #4338ca;
+}
+.trips .day.sun {
+  color: #a21caf;
 }
 @media (prefers-color-scheme: dark) {
-  .trips .day.peak {
-    color: #fbbf24;
+  .trips .day.mon {
+    color: #fda4af;
+  }
+  .trips .day.tue {
+    color: #fdba74;
+  }
+  .trips .day.wed {
+    color: #fde047;
+  }
+  .trips .day.thu {
+    color: #86efac;
+  }
+  .trips .day.fri {
+    color: #67e8f9;
   }
   .trips .day.sat {
-    color: #c4b5fd;
+    color: #a5b4fc;
+  }
+  .trips .day.sun {
+    color: #f0abfc;
   }
 }
 /* A blank header (Airline) shouldn't make its column wider than the pills. */

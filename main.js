@@ -119,17 +119,8 @@ function formatTripDate(value) {
 // From and To are shown together as one Route column, e.g. BOS-LGA.
 const route = (t) => [t.From, t.To].filter(Boolean).join("-");
 
-// Day shows as colored text: Mon-Thu muted, Fri and Sun (the busy travel
-// days) amber, Sat purple. Colors are in style.css.
-const DAY_CLASS = {
-  Mon: "weekday",
-  Tue: "weekday",
-  Wed: "weekday",
-  Thu: "weekday",
-  Fri: "peak",
-  Sat: "sat",
-  Sun: "peak",
-};
+// Day shows as colored text, a different color for each day (in style.css).
+const DAYS = new Set(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
 
 // Airline shows as a colored pill. Each airline gets its own hue, picked from
 // its code when it isn't listed, so it stays the same everywhere.
@@ -146,8 +137,9 @@ function airlineHue(code) {
 function pill(field, value) {
   if (!value) return "";
   if (field === "Day") {
-    const cls = DAY_CLASS[value];
-    return cls ? `<span class="day ${cls}">${esc(value)}</span>` : esc(value);
+    return DAYS.has(value)
+      ? `<span class="day ${value.toLowerCase()}">${esc(value)}</span>`
+      : esc(value);
   }
   return `<span class="pill" style="--hue: ${airlineHue(value)}">${esc(value)}</span>`;
 }
