@@ -683,7 +683,7 @@ html.auth-redirect body {
 }
 
 /* Flown summary: year > travel type > airline, with sums. A collapsible
-   section below the flights table; on wide screens, a sidebar to its right
+   section above the flights table; on wide screens, a sidebar to its right
    that stays in view while the flights scroll. */
 .summary summary {
   cursor: pointer;
@@ -705,6 +705,8 @@ html.auth-redirect body {
     align-items: start;
   }
   .summary {
+    grid-column: 2;
+    grid-row: 1;
     position: sticky;
     top: 1rem;
     max-height: calc(100vh - 2rem);
