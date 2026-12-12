@@ -819,6 +819,38 @@ html.auth-redirect body {
 .summary .type-name {
   font-weight: 600;
 }
+/* Year and travel type rows collapse the rows under them. */
+.summary tr.group,
+.summary tr.type {
+  cursor: pointer;
+}
+.summary tbody.collapsed tr:not(.group) {
+  display: none;
+}
+.row-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.row-toggle::before {
+  content: "▾";
+  display: inline-block;
+  width: 0.875rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  transition: transform 0.15s;
+}
+.row-toggle[aria-expanded="false"]::before {
+  transform: rotate(-90deg);
+}
+.row-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 
 /* Collapsible panels (raw JSON, API token) */
 .panel {

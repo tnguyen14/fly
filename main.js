@@ -337,6 +337,30 @@ function byYear(trips) {
 
 // One summary table: each year (newest first), then travel type, then
 // airline. `label` heads the first column (Upcoming, Flown).
+// Year and travel type rows in the summary tables collapse the rows under
+// them; the row itself keeps showing its totals.
+function toggle(label) {
+  return `<button class="row-toggle" type="button" aria-expanded="true">${label}</button>`;
+}
+
+function onSummaryToggle(e) {
+  const row = e.target.closest(".summary tr.group, .summary tr.type");
+  if (!row) return;
+  const button = row.querySelector(".row-toggle");
+  const open = button.getAttribute("aria-expanded") !== "true";
+  button.setAttribute("aria-expanded", String(open));
+  const tbody = row.closest("tbody");
+  if (row.classList.contains("group")) {
+    tbody.classList.toggle("collapsed", !open);
+  } else {
+    for (const r of tbody.querySelectorAll(
+      `tr.airline[data-type="${row.dataset.type}"]`,
+    )) {
+      r.hidden = !open;
+    }
+  }
+}
+
 function summaryTable(label, tripsByYear) {
   const years = Object.keys(tripsByYear).sort((a, b) => b - a);
   if (!years.length) return "";
@@ -344,18 +368,21 @@ function summaryTable(label, tripsByYear) {
     .map((year) => {
       const trips = tripsByYear[year];
       const rows = [
-        `<tr class="group"><th scope="rowgroup">${esc(year)}</th>${sumCells(trips)}</tr>`,
+        `<tr class="group"><th scope="rowgroup">${toggle(esc(year))}</th>${sumCells(trips)}</tr>`,
       ];
-      for (const [type, typeTrips] of groupBy(trips, "Travel type")) {
+      groupBy(trips, "Travel type").forEach(([type, typeTrips], i) => {
+        const icon = TRAVEL_ICONS[type]
+          ? `<span aria-hidden="true">${TRAVEL_ICONS[type]}</span> `
+          : "";
         rows.push(
-          `<tr class="type"><th scope="row">${TRAVEL_ICONS[type] ? `<span aria-hidden="true">${TRAVEL_ICONS[type]}</span>` : ""} <span class="type-name">${esc(type || "Other")}</span></th>${sumCells(typeTrips)}</tr>`,
+          `<tr class="type" data-type="${i}"><th scope="row">${toggle(`${icon}<span class="type-name">${esc(type || "Other")}</span>`)}</th>${sumCells(typeTrips)}</tr>`,
         );
         for (const [airline, airlineTrips] of groupBy(typeTrips, "Airline")) {
           rows.push(
-            `<tr class="airline"><th scope="row">${pill("Airline", airline) || "?"}</th>${sumCells(airlineTrips)}</tr>`,
+            `<tr class="airline" data-type="${i}"><th scope="row">${pill("Airline", airline) || "?"}</th>${sumCells(airlineTrips)}</tr>`,
           );
         }
-      }
+      });
       return `<tbody>${rows.join("")}</tbody>`;
     })
     .join("");
@@ -409,6 +436,7 @@ function renderFlights(pending, completed) {
 async function loadFlights(auth) {
   const $flights = $("flights");
   $flights.textContent = "Loading flights…";
+  $flights.addEventListener("click", onSummaryToggle);
   try {
     const token = await auth.getToken();
     const [pending, completed] = await Promise.all([
