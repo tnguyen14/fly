@@ -4,7 +4,6 @@ import {
   handleAuthRedirect,
   initAuth,
   isAuthRedirect,
-  showAccount,
 } from "./lib/auth.js";
 
 // Shown only to signed-in users. This hides the section in the browser; any
@@ -475,7 +474,21 @@ async function start() {
     return;
   }
   $status.hidden = true;
-  if (!showAccount(auth)) return;
+  $("signIn").onclick = () => auth.login();
+  $("signOut").onclick = () => auth.logout();
+  $("account").hidden = false;
+  if (!auth.user) {
+    $("signIn").hidden = false;
+    $("signedOut").hidden = false;
+    return;
+  }
+  $("who").textContent = auth.user.name || auth.user.email || "you";
+  const $menu = $("accountMenu");
+  $menu.hidden = false;
+  // Close the account menu on a click anywhere else.
+  document.addEventListener("click", (e) => {
+    if (!$menu.contains(e.target)) $menu.open = false;
+  });
   $("signedIn").hidden = false;
   $("copyToken").onclick = copyToken;
   $("newToken").onclick = () => loadToken(auth, true);
