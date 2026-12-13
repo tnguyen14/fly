@@ -10,17 +10,34 @@
   </head>
   <body>
     <div class="wrap">
-      <nav class="nav">
-        <a href="../" class="home" aria-label="fly home">✈️</a>
-        <a href="../">Flights</a>
-        <a href="../airports/">Airports</a>
-        <a href="./" aria-current="page">Miles</a>
-      </nav>
+      <header class="topbar">
+        <nav class="nav">
+          <a href="../" class="home" aria-label="fly home">✈️</a>
+          <a href="../">Flights</a>
+          <a href="../airports/">Airports</a>
+          <a href="./" aria-current="page">Miles</a>
+        </nav>
+        <div class="account" id="account" hidden>
+          <button class="btn primary" type="button" id="signIn" hidden>
+            Sign in
+          </button>
+          <details class="menu" id="accountMenu" hidden>
+            <summary><span id="who"></span></summary>
+            <div class="menu-pop">
+              <button class="link" type="button" id="signOut">Sign out</button>
+            </div>
+          </details>
+        </div>
+      </header>
       <h1>Route miles</h1>
       <p class="sub">
-        Miles between airport pairs. Search by airport code or city; tap a code
-        to look up the airport.
+        Miles between airport pairs, from the Miles tab of the Flights sheet.
+        Tap a code to look up the airport.
       </p>
+      <p class="sub" id="status">Checking sign-in…</p>
+      <div class="gate" id="signedOut" hidden>
+        <p>Sign in at the top right to see route miles.</p>
+      </div>
       <figure class="map" hidden>
         <svg
           id="map"
@@ -28,16 +45,6 @@
           aria-label="World map of the airport pairs"
         ></svg>
       </figure>
-      <div class="bar">
-        <input
-          id="q"
-          type="search"
-          placeholder="BOS, SGN, Tokyo…"
-          autocomplete="off"
-          spellcheck="false"
-          aria-label="Search airport pairs"
-        />
-      </div>
       <div class="problems" id="problems" role="alert" hidden></div>
       <div class="count" id="count"></div>
       <ul id="list"></ul>

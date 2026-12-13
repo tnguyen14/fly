@@ -8,7 +8,7 @@ Flight tools, published with GitHub Pages at
 - [Airport codes](https://tridnguyen.com/fly/airports/) (`airports/`): search
   by IATA code (`BOS`), ICAO code (`KBOS`), or part of an airport or city name.
 - [Route miles](https://tridnguyen.com/fly/miles/) (`miles/`): miles between
-  airport pairs.
+  airport pairs, from the Flights sheet's Miles tab (signed-in users only).
 
 Searches are kept in the query string, so a view can be linked:
 `https://tridnguyen.com/fly/airports/?q=BOS`. Shared code (fonts, styles,
@@ -31,20 +31,17 @@ npm run pull
 
 ## Route miles
 
-Pairs are hand-written in `miles/miles.json`:
-
-```json
-[{ "from": "BOS", "to": "SGN", "miles": 8700 }]
-```
-
-`from` and `to` are IATA codes, and a pair counts once in either direction.
+Pairs come from the **Miles** tab of the Flights spreadsheet (Origin,
+Destination, Miles columns), through the sheets API's `/flights/miles`
+endpoint, so the page needs sign-in and picks up new rows on each load.
+A pair counts once in either direction.
 The page draws every pair on a world map (`miles/map.js`: `d3-geo` with
 country outlines from `world-atlas`, bundled with the site, so no map service)
-as great-circle routes. Searching dims the routes that don't match.
-The page checks each entry when it loads: an entry with a code that isn't in
-`airports.json`, `miles` that isn't a positive whole number, a misspelled
-field, or a pair listed twice is left out of the list and shown at the top of
-the page with what to fix.
+as great-circle routes.
+The page checks each row when it loads: a row with a code that isn't in
+`airports.json`, miles that aren't a positive whole number, or a pair listed
+twice is left out of the list and shown at the top of the page with its sheet
+row number.
 
 ## Auth setup
 
