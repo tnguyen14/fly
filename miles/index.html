@@ -18,8 +18,7 @@
       </nav>
       <h1>Route miles</h1>
       <p class="sub">
-        Miles between airport pairs. Search by airport code or city; tap a code
-        to look up the airport.
+        Miles between airport pairs. Tap a code to look up the airport.
       </p>
       <figure class="map" hidden>
         <svg
@@ -28,16 +27,6 @@
           aria-label="World map of the airport pairs"
         ></svg>
       </figure>
-      <div class="bar">
-        <input
-          id="q"
-          type="search"
-          placeholder="BOS, SGN, Tokyo…"
-          autocomplete="off"
-          spellcheck="false"
-          aria-label="Search airport pairs"
-        />
-      </div>
       <div class="problems" id="problems" role="alert" hidden></div>
       <div class="count" id="count"></div>
       <ul id="list"></ul>
