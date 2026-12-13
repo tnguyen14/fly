@@ -819,12 +819,13 @@ html.auth-redirect body {
 .summary .type-name {
   font-weight: 600;
 }
-/* Year and travel type rows collapse the rows under them. */
-.summary tr.group,
+/* Year rows (and travel type rows in summaries) collapse the rows under
+   them. */
+.trips tr.group,
 .summary tr.type {
   cursor: pointer;
 }
-.summary tbody.collapsed tr:not(.group) {
+.trips tbody.collapsed tr:not(.group) {
   display: none;
 }
 .row-toggle {

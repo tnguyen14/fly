@@ -243,7 +243,8 @@ function tripsTable(groups) {
     .join("");
   const body = groups
     .map(([title, trips]) => {
-      const label = `<tr class="group"><th colspan="${fields.length}">${esc(title)} <span class="count">${trips.length}</span></th></tr>`;
+      const open = yearStartsOpen(title);
+      const label = `<tr class="group"><th colspan="${fields.length}">${toggle(`${esc(title)} <span class="count">${trips.length}</span>`, open)}</th></tr>`;
       // Alternate the background each time the week changes.
       let week;
       let shaded = true;
@@ -254,7 +255,7 @@ function tripsTable(groups) {
         const cls = shaded ? ' class="alt-week"' : "";
         return `<tr${cls}>${fields.map((f) => `<td>${cellHtml(t, f)}</td>`).join("")}</tr>`;
       });
-      return `<tbody>${label}${rows.join("")}</tbody>`;
+      return `<tbody${open ? "" : ' class="collapsed"'}>${label}${rows.join("")}</tbody>`;
     })
     .join("");
   return `
@@ -337,14 +338,24 @@ function byYear(trips) {
 
 // One summary table: each year (newest first), then travel type, then
 // airline. `label` heads the first column (Upcoming, Flown).
-// Year and travel type rows in the summary tables collapse the rows under
-// them; the row itself keeps showing its totals.
+// Older years start collapsed, in the flights table and the Flown summary.
+// The previous year stays open through February, while the new year has
+// only a few flights. Groups that aren't years (Upcoming) start open.
+function yearStartsOpen(title) {
+  const year = Number(title);
+  if (!Number.isInteger(year)) return true;
+  const now = new Date();
+  return year >= now.getFullYear() - (now.getMonth() < 2 ? 1 : 0);
+}
+
+// Year rows (flights table and summaries) and travel type rows (summaries)
+// collapse the rows under them; the row itself keeps its label and totals.
 function toggle(label, open = true) {
   return `<button class="row-toggle" type="button" aria-expanded="${open}">${label}</button>`;
 }
 
-function onSummaryToggle(e) {
-  const row = e.target.closest(".summary tr.group, .summary tr.type");
+function onGroupToggle(e) {
+  const row = e.target.closest(".trips tr.group, .summary tr.type");
   if (!row) return;
   const button = row.querySelector(".row-toggle");
   const open = button.getAttribute("aria-expanded") !== "true";
@@ -361,17 +372,14 @@ function onSummaryToggle(e) {
   }
 }
 
-// With collapseOld, older years start collapsed. The previous year stays
-// open through February, while the new year has only a few flights.
+// With collapseOld, older years start collapsed (see yearStartsOpen).
 function summaryTable(label, tripsByYear, { collapseOld = false } = {}) {
-  const now = new Date();
-  const firstOpenYear = now.getFullYear() - (now.getMonth() < 2 ? 1 : 0);
   const years = Object.keys(tripsByYear).sort((a, b) => b - a);
   if (!years.length) return "";
   const body = years
     .map((year) => {
       const trips = tripsByYear[year];
-      const open = !collapseOld || Number(year) >= firstOpenYear;
+      const open = !collapseOld || yearStartsOpen(year);
       const rows = [
         `<tr class="group"><th scope="rowgroup">${toggle(esc(year), open)}</th>${sumCells(trips)}</tr>`,
       ];
@@ -441,7 +449,7 @@ function renderFlights(pending, completed) {
 async function loadFlights(auth) {
   const $flights = $("flights");
   $flights.textContent = "Loading flights…";
-  $flights.addEventListener("click", onSummaryToggle);
+  $flights.addEventListener("click", onGroupToggle);
   try {
     const token = await auth.getToken();
     const [pending, completed] = await Promise.all([
