@@ -339,8 +339,8 @@ function byYear(trips) {
 // airline. `label` heads the first column (Upcoming, Flown).
 // Year and travel type rows in the summary tables collapse the rows under
 // them; the row itself keeps showing its totals.
-function toggle(label) {
-  return `<button class="row-toggle" type="button" aria-expanded="true">${label}</button>`;
+function toggle(label, open = true) {
+  return `<button class="row-toggle" type="button" aria-expanded="${open}">${label}</button>`;
 }
 
 function onSummaryToggle(e) {
@@ -361,14 +361,17 @@ function onSummaryToggle(e) {
   }
 }
 
-function summaryTable(label, tripsByYear) {
+// With collapseOld, years before the current one start collapsed.
+function summaryTable(label, tripsByYear, { collapseOld = false } = {}) {
+  const thisYear = new Date().getFullYear();
   const years = Object.keys(tripsByYear).sort((a, b) => b - a);
   if (!years.length) return "";
   const body = years
     .map((year) => {
       const trips = tripsByYear[year];
+      const open = !collapseOld || Number(year) >= thisYear;
       const rows = [
-        `<tr class="group"><th scope="rowgroup">${toggle(esc(year))}</th>${sumCells(trips)}</tr>`,
+        `<tr class="group"><th scope="rowgroup">${toggle(esc(year), open)}</th>${sumCells(trips)}</tr>`,
       ];
       groupBy(trips, "Travel type").forEach(([type, typeTrips], i) => {
         const icon = TRAVEL_ICONS[type]
@@ -383,7 +386,7 @@ function summaryTable(label, tripsByYear) {
           );
         }
       });
-      return `<tbody>${rows.join("")}</tbody>`;
+      return `<tbody${open ? "" : ' class="collapsed"'}>${rows.join("")}</tbody>`;
     })
     .join("");
   return `
@@ -406,7 +409,7 @@ function summaries(pending, completed) {
   // since it's long. When the tables are side by side it's always shown
   // (its toggle is hidden).
   const flownOpen = matchMedia(SIDE_BY_SIDE_QUERY).matches ? " open" : "";
-  const flown = summaryTable("Flown", completed);
+  const flown = summaryTable("Flown", completed, { collapseOld: true });
   const tables =
     summaryTable("Upcoming (I)", byYear(flagged)) +
     (flown
