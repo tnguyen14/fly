@@ -361,15 +361,17 @@ function onSummaryToggle(e) {
   }
 }
 
-// With collapseOld, years before the current one start collapsed.
+// With collapseOld, older years start collapsed. The previous year stays
+// open through February, while the new year has only a few flights.
 function summaryTable(label, tripsByYear, { collapseOld = false } = {}) {
-  const thisYear = new Date().getFullYear();
+  const now = new Date();
+  const firstOpenYear = now.getFullYear() - (now.getMonth() < 2 ? 1 : 0);
   const years = Object.keys(tripsByYear).sort((a, b) => b - a);
   if (!years.length) return "";
   const body = years
     .map((year) => {
       const trips = tripsByYear[year];
-      const open = !collapseOld || Number(year) >= thisYear;
+      const open = !collapseOld || Number(year) >= firstOpenYear;
       const rows = [
         `<tr class="group"><th scope="rowgroup">${toggle(esc(year), open)}</th>${sumCells(trips)}</tr>`,
       ];
