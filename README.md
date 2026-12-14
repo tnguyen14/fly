@@ -4,7 +4,7 @@ Flight tools, published with GitHub Pages at
 [tridnguyen.com/fly](https://tridnguyen.com/fly/):
 
 - [Flights](https://tridnguyen.com/fly/) (the root page): for signed-in users
-  only. Empty for now.
+  only. Flights come from the lists API (see [Flights data](#flights-data)).
 - [Airport codes](https://tridnguyen.com/fly/airports/) (`airports/`): search
   by IATA code (`BOS`), ICAO code (`KBOS`), or part of an airport or city name.
 - [Route miles](https://tridnguyen.com/fly/miles/) (`miles/`): miles between
@@ -29,6 +29,25 @@ workflow). It commits `airports.json` and deploys. Or run it locally:
 npm run pull
 ```
 
+## Flights data
+
+Flights are items in the lists API (`https://lists.cloud.tridnguyen.com`),
+list type `flights`, list name `tri`. One item per flight segment; the fields
+are described at the top of `lib/flights.js`. The item id is the flight ref,
+e.g. `2027-01-19-DL-BOS-JFK-0605` (date, airline, from, to, departure time).
+Day, year and advance days are worked out from the stored fields. Cancelled
+flights are deleted.
+
+To import flights from the old Google Sheet (via the sheets API):
+
+```sh
+SHEETS_TOKEN=… node scripts/import-flights.js                    # dry run
+SHEETS_TOKEN=… LISTS_TOKEN=… node scripts/import-flights.js --write
+```
+
+The dry run saves `flights-import.json` and lists rows that didn't convert.
+`--write` overwrites items with the same id, so it can be run again.
+
 ## Route miles
 
 Pairs are hand-written in `miles/miles.json`:
@@ -49,9 +68,9 @@ the page with what to fix.
 ## Auth setup
 
 Sign-in uses the "Auth" SPA application in Auth0 (`tridnguyen.auth0.com`),
-with its client ID in `lib/auth.js`. It requests access tokens for the sheets
-API (audience `https://sheets.cloud.tridnguyen.com`, with the `email` scope it
-needs to check spreadsheet access). The Flights page shows the current token,
+with its client ID in `lib/auth.js`. It requests access tokens for the lists
+API (audience `https://lists.cloud.tridnguyen.com`). The Flights page shows
+the current token,
 for trying out API calls. Its settings need:
 
 - Allowed Callback URLs and Allowed Logout URLs: `https://tridnguyen.com/fly/`
