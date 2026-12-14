@@ -11,7 +11,7 @@ type `flights` and name `tri`. Each item is one flight segment.
 | `id`                | string       | yes      | `2027-01-19-DL-BOS-JFK-0605` | Flight ref (see [Item id](#item-id))                          |
 | `date`              | string       | yes      | `2027-01-19`                 | Departure date, local to the departure airport, `YYYY-MM-DD`  |
 | `sched_dep`         | string       | yes      | `06:05`                      | Scheduled departure time, local, 24-hour `HH:MM`              |
-| `airline`           | string       | yes      | `DL`                         | IATA airline code of the operating carrier                    |
+| `airline`           | `Airline`    | yes      | `DL`                         | Operating carrier                                             |
 | `from`              | string       | yes      | `BOS`                        | IATA code of the departure airport                            |
 | `to`                | string       | yes      | `JFK`                        | IATA code of the arrival airport                              |
 | `status`            | `Status`     | yes      | `booked`                     | Whether the flight has been flown                             |
@@ -47,14 +47,37 @@ it.
 
 Fields typed with an enum take one of these values.
 
+### `Airline`
+
+IATA codes of the airlines flown. Flying a new airline means adding its code
+here first.
+
+| Value | Airline         |
+| ----- | --------------- |
+| `AA`  | American        |
+| `AC`  | Air Canada      |
+| `AS`  | Alaska          |
+| `B6`  | JetBlue         |
+| `BA`  | British Airways |
+| `CI`  | China Airlines  |
+| `DL`  | Delta           |
+| `HA`  | Hawaiian        |
+| `KE`  | Korean Air      |
+| `LH`  | Lufthansa       |
+| `NH`  | ANA             |
+| `OZ`  | Asiana          |
+| `SQ`  | Singapore       |
+| `UA`  | United          |
+
 ### `Status`
 
-| Value    | Meaning                 |
-| -------- | ----------------------- |
-| `booked` | Ticketed, not flown yet |
-| `flown`  | Flown                   |
+| Value    | Meaning                   |
+| -------- | ------------------------- |
+| `open`   | Planned, not ticketed yet |
+| `booked` | Ticketed, not flown yet   |
+| `flown`  | Flown                     |
 
-A flight is `booked` until it has been flown, and then it becomes `flown`.
+A flight goes from `open` to `booked` once it's ticketed, and then to `flown`.
 When a flight is cancelled, its item is deleted.
 
 ### `TravelType`
