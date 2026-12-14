@@ -70,8 +70,7 @@ the page with what to fix.
 Sign-in uses the "Auth" SPA application in Auth0 (`tridnguyen.auth0.com`),
 with its client ID in `lib/auth.js`. It requests access tokens for the lists
 API (audience `https://lists.cloud.tridnguyen.com`). The Flights page shows
-the current token,
-for trying out API calls. Its settings need:
+the current token, for trying out API calls. Its settings need:
 
 - Allowed Callback URLs and Allowed Logout URLs: `https://tridnguyen.com/fly/`
 - Allowed Web Origins: `https://tridnguyen.com`
