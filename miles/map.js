@@ -23,8 +23,8 @@ const titled = (node, text) => {
 // with the site. Centered on 100°W so no route is cut at the map's edge
 // (LAX–SYD crosses the date line). `rows` are valid pairs: { from, to, miles }.
 // Returns highlight(matchingRows, focusCodes), which dims every route and
-// airport not in the matching rows; airports in focusCodes (the ones the
-// search names) get first claim on label space. The map redraws when its width changes, so labels and
+// airport not in the matching rows; airports in focusCodes get first claim on
+// label space. The map redraws when its width changes, so labels and
 // dots keep a readable size on phones.
 export function drawMap(svg, rows, byIata) {
   let matching = rows;

@@ -1,8 +1,7 @@
-import { $, airportHue, bindQuery, byIata, esc, norm } from "../lib/common.js";
+import { $, airportHue, byIata, esc } from "../lib/common.js";
 import pairs from "./miles.json";
 import { drawMap } from "./map.js";
 
-const $q = $("q");
 const $list = $("list");
 const $count = $("count");
 const $problems = $("problems");
@@ -54,24 +53,9 @@ if (problems.length) {
       .join("")}</ul>`;
 }
 
-// Search text for each pair: both codes, airport names and cities.
-const airportText = (code) => {
-  const a = byIata.get(code);
-  return `${code} ${a[1]} ${a[2]} ${a[3]} ${a[4]}`;
-};
-const rows = valid
-  .map((p) => ({
-    ...p,
-    text: norm(`${airportText(p.from)} ${airportText(p.to)}`),
-  }))
-  .sort((x, y) => x.from.localeCompare(y.from) || x.to.localeCompare(y.to));
-
-// Every word in the query has to match one side of the pair, so "bos sgn"
-// finds BOS–SGN either way round.
-function search(raw) {
-  const words = norm(raw).split(/\s+/).filter(Boolean);
-  return rows.filter((r) => words.every((w) => r.text.includes(w)));
-}
+const rows = valid.sort(
+  (x, y) => x.from.localeCompare(y.from) || x.to.localeCompare(y.to),
+);
 
 function code(iata) {
   const a = byIata.get(iata);
@@ -96,41 +80,16 @@ function row(r) {
   </li>`;
 }
 
-// The map shows every valid pair; searching dims the routes that don't match.
+// The map shows every valid pair.
 const $map = $("map");
-const highlight = rows.length ? drawMap($map, rows, byIata) : null;
+if (rows.length) drawMap($map, rows, byIata);
 $map.closest(".map").hidden = !rows.length;
 
-function render() {
-  const q = $q.value.trim();
-  const results = search(q);
-  // Airports whose own code, name or city matches a search word.
-  const words = norm(q).split(/\s+/).filter(Boolean);
-  const focus = new Set(
-    words.length
-      ? results
-          .flatMap((r) => [r.from, r.to])
-          .filter((c) => words.some((w) => norm(airportText(c)).includes(w)))
-      : [],
-  );
-  highlight?.(results, focus);
-  if (!rows.length) {
-    $count.textContent = "";
-    $list.innerHTML = problems.length
-      ? ""
-      : `<li class="empty">No airport pairs yet. Add them to
-      <code>miles/miles.json</code> as
-      <code>{ "from": "BOS", "to": "SGN", "miles": 8700 }</code>.</li>`;
-    return;
-  }
-  const total = rows.length.toLocaleString();
-  $count.textContent = q
-    ? `${results.length.toLocaleString()} of ${total} pairs`
-    : `${total} pair${rows.length > 1 ? "s" : ""}`;
-  $list.innerHTML = results.length
-    ? results.map(row).join("")
-    : `<li class="empty">No pair matches “${esc(q)}”. Try an airport code or city.</li>`;
+if (rows.length) {
+  $count.textContent = `${rows.length.toLocaleString()} pair${rows.length > 1 ? "s" : ""}`;
+  $list.innerHTML = rows.map(row).join("");
+} else if (!problems.length) {
+  $list.innerHTML = `<li class="empty">No airport pairs yet. Add them to
+    <code>miles/miles.json</code> as
+    <code>{ "from": "BOS", "to": "SGN", "miles": 8700 }</code>.</li>`;
 }
-
-bindQuery($q, render);
-render();
