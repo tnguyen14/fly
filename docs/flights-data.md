@@ -6,25 +6,25 @@ type `flights` and name `tri`. Each item is one flight segment.
 
 ## Flight item
 
-| Field               | Type    | Required | Example                      | Description                                                   |
-| ------------------- | ------- | -------- | ---------------------------- | ------------------------------------------------------------- |
-| `id`                | string  | yes      | `2027-01-19-DL-BOS-JFK-0605` | Flight ref (see [Item id](#item-id))                          |
-| `date`              | string  | yes      | `2027-01-19`                 | Departure date, local to the departure airport, `YYYY-MM-DD`  |
-| `sched_dep`         | string  | yes      | `06:05`                      | Scheduled departure time, local, 24-hour `HH:MM`              |
-| `airline`           | string  | yes      | `DL`                         | IATA airline code of the operating carrier                    |
-| `from`              | string  | yes      | `BOS`                        | IATA code of the departure airport                            |
-| `to`                | string  | yes      | `JFK`                        | IATA code of the arrival airport                              |
-| `status`            | enum    | yes      | `booked`                     | `booked` or `flown`                                           |
-| `travel_type`       | enum    | yes      | `commute`                    | `commute` or `travel`                                         |
-| `class_purchased`   | enum    | yes      | `economy`                    | Cabin booked (see [Cabins](#cabins))                          |
-| `class_flown`       | enum    | no       | `premium_economy`            | Cabin flown, only when it differs from `class_purchased`      |
-| `comp_upgrade`      | boolean | no       | `true`                       | Upgraded for free (complimentary upgrade)                     |
-| `upgrade_cert`      | string  | no       | `GUC`                        | Certificate used for the upgrade                              |
-| `usd_cents`         | integer | no       | `14740`                      | Cash paid for this segment, in cents                          |
-| `points`            | integer | no       | `44200`                      | Miles or points paid for this segment                         |
-| `accruals`          | integer | no       | `700`                        | Miles earned for this segment                                 |
-| `purchased_on`      | string  | no       | `2026-11-29`                 | Purchase date, `YYYY-MM-DD`                                   |
-| `credit_expires_on` | string  | no       | `2027-09-23`                 | Date the travel credit from this ticket expires, `YYYY-MM-DD` |
+| Field               | Type         | Required | Example                      | Description                                                   |
+| ------------------- | ------------ | -------- | ---------------------------- | ------------------------------------------------------------- |
+| `id`                | string       | yes      | `2027-01-19-DL-BOS-JFK-0605` | Flight ref (see [Item id](#item-id))                          |
+| `date`              | string       | yes      | `2027-01-19`                 | Departure date, local to the departure airport, `YYYY-MM-DD`  |
+| `sched_dep`         | string       | yes      | `06:05`                      | Scheduled departure time, local, 24-hour `HH:MM`              |
+| `airline`           | string       | yes      | `DL`                         | IATA airline code of the operating carrier                    |
+| `from`              | string       | yes      | `BOS`                        | IATA code of the departure airport                            |
+| `to`                | string       | yes      | `JFK`                        | IATA code of the arrival airport                              |
+| `status`            | `Status`     | yes      | `booked`                     | Whether the flight has been flown                             |
+| `travel_type`       | `TravelType` | yes      | `commute`                    | Purpose of the trip                                           |
+| `class_purchased`   | `Cabin`      | yes      | `economy`                    | Cabin booked                                                  |
+| `class_flown`       | `Cabin`      | no       | `premium_economy`            | Cabin flown, only when it differs from `class_purchased`      |
+| `comp_upgrade`      | boolean      | no       | `true`                       | Upgraded for free (complimentary upgrade)                     |
+| `upgrade_cert`      | string       | no       | `GUC`                        | Certificate used for the upgrade                              |
+| `usd_cents`         | integer      | no       | `14740`                      | Cash paid for this segment, in cents                          |
+| `points`            | integer      | no       | `44200`                      | Miles or points paid for this segment                         |
+| `accruals`          | integer      | no       | `700`                        | Miles earned for this segment                                 |
+| `purchased_on`      | string       | no       | `2026-11-29`                 | Purchase date, `YYYY-MM-DD`                                   |
+| `credit_expires_on` | string       | no       | `2027-09-23`                 | Date the travel credit from this ticket expires, `YYYY-MM-DD` |
 
 Optional fields are left out when they have no value, so they are never
 stored as `null` or `""`. A missing number counts as 0.
@@ -43,14 +43,35 @@ changes any of those fields. That takes a delete and a create rather than an
 update. Schedule changes are rare enough that the readable id is still worth
 it.
 
-### Cabins
+## Enums
 
-`economy`, `premium_economy`, `business`, `first`
+Fields typed with an enum take one of these values.
 
-### Status
+### `Status`
+
+| Value    | Meaning                 |
+| -------- | ----------------------- |
+| `booked` | Ticketed, not flown yet |
+| `flown`  | Flown                   |
 
 A flight is `booked` until it has been flown, and then it becomes `flown`.
 When a flight is cancelled, its item is deleted.
+
+### `TravelType`
+
+| Value     | Meaning            |
+| --------- | ------------------ |
+| `commute` | Commuting for work |
+| `travel`  | Any other trip     |
+
+### `Cabin`
+
+| Value             | Meaning         |
+| ----------------- | --------------- |
+| `economy`         | Economy         |
+| `premium_economy` | Premium Economy |
+| `business`        | Business        |
+| `first`           | First           |
 
 ## Derived values
 
