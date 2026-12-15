@@ -3,6 +3,7 @@ import { handleAuthRedirect, initAuth, isAuthRedirect } from "./lib/auth.js";
 import {
   CABINS,
   FLIGHTS_ITEMS,
+  STATUSES,
   LISTS_API,
   TRAVEL_TYPES,
   byDate,
@@ -218,7 +219,7 @@ const number = (value) => (value == null ? "" : esc(whole.format(value)));
 
 // Columns of the flights table, in order: header, cell HTML, and whether
 // the header is left blank, so the column is only as wide as its values
-// (AA, DL, 🏢, 🧳 make the column clear on their own). Status is implied by
+// (AA, DL, 🏢, 🧳 make the column clear on their own). Flown is implied by
 // the group a flight is in, and Advance days is left out to save room.
 const COLUMNS = [
   { label: "Day", cell: (f) => dayText(dayOf(f)) },
@@ -255,6 +256,15 @@ const COLUMNS = [
     cell: (f) => text(f.purchased_on && formatDate(f.purchased_on)),
   },
   { label: "Accruals", cell: (f) => number(f.accruals) },
+  // Upcoming reservations that aren't simply booked: Intended (picked for
+  // travel, the sheet's Flag "I") or Open (not ticketed yet).
+  {
+    label: "Status",
+    cell: (f) =>
+      f.status === "intended" || f.status === "open"
+        ? text(STATUSES[f.status])
+        : "",
+  },
 ];
 
 function flightsTable(groups) {
@@ -315,6 +325,9 @@ const SUMS = [
 
 // Matches the media query in style.css that puts the summary in a sidebar.
 const SIDEBAR_QUERY = "(min-width: 80em)";
+// Matches the media query in style.css from which the Flown table is always
+// shown (side by side with Intended, or stacked in the sidebar).
+const SIDE_BY_SIDE_QUERY = "(min-width: 50em)";
 
 // Group flights by a field's value, sorted by that value (blanks last).
 function groupBy(flights, field) {
@@ -426,18 +439,30 @@ function summaryTable(label, flightsByYear, { collapseOld = false } = {}) {
     </div>`;
 }
 
-// Flown reservations by year. The "Upcoming (I)" table that summed upcoming
-// trips flagged "I" in the sheet is gone until flights get that attribute.
-function summaries(flown) {
+// Upcoming reservations marked intended (the trips picked for travel among
+// those booked), and flown ones: side by side on medium screens, stacked on
+// phones and in the sidebar.
+function summaries(upcoming, flown) {
+  const intended = upcoming.filter((f) => f.status === "intended");
   // Beside the flights table on wide screens (open), above it on narrow
   // ones (closed), so the flights list stays the main view.
   const open = matchMedia(SIDEBAR_QUERY).matches ? " open" : "";
-  const table = summaryTable("Flown", byYear(flown), { collapseOld: true });
-  if (!table) return "";
+  // On phones (tables stacked) the Flown table can be collapsed on its own,
+  // since it's long. From 50em it's always shown (its toggle is hidden).
+  const flownOpen = matchMedia(SIDE_BY_SIDE_QUERY).matches ? " open" : "";
+  const flownTable = summaryTable("Flown", byYear(flown), {
+    collapseOld: true,
+  });
+  const tables =
+    summaryTable("Intended", byYear(intended)) +
+    (flownTable
+      ? `<details class="flown"${flownOpen}><summary>Flown</summary>${flownTable}</details>`
+      : "");
+  if (!tables) return "";
   return `
     <details class="summary"${open}>
       <summary>Summary</summary>
-      <div class="summary-tables">${table}</div>
+      <div class="summary-tables">${tables}</div>
     </details>`;
 }
 
@@ -452,7 +477,7 @@ function renderFlights(flights) {
     .sort((a, b) => b - a)
     .forEach((year) => groups.push([year, years[year]]));
   $("flights").innerHTML = groups.length
-    ? summaries(flown) + flightsTable(groups)
+    ? summaries(upcoming, flown) + flightsTable(groups)
     : `<p class="sub">No flights yet.</p>`;
 }
 
