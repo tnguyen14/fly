@@ -516,17 +516,20 @@ html.auth-redirect body {
   margin: 0;
 }
 
-/* API token */
-.token[open] {
+/* API token, in the account menu above Sign out. */
+.token {
   display: grid;
   gap: 0.5rem;
+  width: min(22rem, calc(100vw - 4rem));
+  white-space: normal;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.625rem;
+  border-bottom: 1px solid var(--line);
 }
-.token-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+.token-title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 .token-actions {
   display: flex;
@@ -853,28 +856,4 @@ html.auth-redirect body {
 .row-toggle:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-
-/* Collapsible panels (raw JSON, API token) */
-.panel {
-  margin-top: 0.75rem;
-  padding: 0.625rem 0.875rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 0.625rem;
-}
-.panel summary {
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 0.875rem;
-}
-.panel[open]:not(.token) summary {
-  margin-bottom: 0.625rem;
-}
-.raw-json {
-  margin: 0;
-  max-height: 70vh;
-  overflow: auto;
-  font: 500 0.75rem/1.5 var(--mono);
-  color: var(--fg);
 }

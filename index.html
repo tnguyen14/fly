@@ -24,6 +24,30 @@
           <details class="menu" id="accountMenu" hidden>
             <summary><span id="who"></span></summary>
             <div class="menu-pop">
+              <section class="token" aria-labelledby="tokenTitle">
+                <h2 class="token-title" id="tokenTitle">API token</h2>
+                <p class="token-note" id="tokenInfo">Getting token…</p>
+                <textarea
+                  id="tokenText"
+                  readonly
+                  rows="4"
+                  spellcheck="false"
+                  aria-label="Access token"
+                ></textarea>
+                <div class="token-actions">
+                  <button class="btn" type="button" id="copyToken" disabled>
+                    Copy
+                  </button>
+                  <button class="btn" type="button" id="newToken">
+                    Get new token
+                  </button>
+                </div>
+                <p class="token-note">
+                  Send it as <code>Authorization: Bearer &lt;token&gt;</code>.
+                  Anyone with it can read the spreadsheets you can, until it
+                  expires.
+                </p>
+              </section>
               <button class="link" type="button" id="signOut">Sign out</button>
             </div>
           </details>
@@ -38,35 +62,6 @@
 
       <div id="signedIn" hidden>
         <div id="flights"></div>
-        <details class="panel" id="rawData" hidden>
-          <summary>Raw JSON</summary>
-          <pre class="raw-json" id="rawJson"></pre>
-        </details>
-        <details class="panel token" id="token">
-          <summary>API token</summary>
-          <div class="token-head">
-            <p class="token-note" id="tokenInfo">Getting token…</p>
-            <div class="token-actions">
-              <button class="btn" type="button" id="copyToken" disabled>
-                Copy
-              </button>
-              <button class="btn" type="button" id="newToken">
-                Get new token
-              </button>
-            </div>
-          </div>
-          <textarea
-            id="tokenText"
-            readonly
-            rows="5"
-            spellcheck="false"
-            aria-label="Access token"
-          ></textarea>
-          <p class="token-note">
-            Send it as <code>Authorization: Bearer &lt;token&gt;</code>. Anyone
-            with it can read the spreadsheets you can, until it expires.
-          </p>
-        </details>
       </div>
     </div>
     <script type="module" src="./main.js"></script>

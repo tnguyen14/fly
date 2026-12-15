@@ -441,8 +441,6 @@ function renderFlights(pending, completed) {
   $("flights").innerHTML = groups.length
     ? summaries(pending, completed) + tripsTable(groups)
     : `<p class="sub">No flights yet.</p>`;
-  $("rawJson").textContent = JSON.stringify({ pending, completed }, null, 2);
-  $("rawData").hidden = false;
 }
 
 async function loadFlights(auth) {
