@@ -16,7 +16,7 @@ trip, which can include connecting flights.
 | `pnr`               | string       | no       | `JEAQ3N`                     | Reservation code (PNR) from the airline                         |
 | `from`              | `Airport`    | yes      | `BOS`                        | Origin airport                                                  |
 | `to`                | `Airport`    | yes      | `JFK`                        | Final destination airport                                       |
-| `status`            | `Status`     | yes      | `booked`                     | Whether the trip has been flown                                 |
+| `status`            | `Status`     | yes      | `booked`                     | Reservation status                                              |
 | `travel_type`       | `TravelType` | yes      | `commute`                    | Purpose of the trip                                             |
 | `class_purchased`   | `Cabin`      | yes      | `economy`                    | Cabin booked                                                    |
 | `class_flown`       | `Cabin`      | no       | `premium_economy`            | Cabin flown, only when it differs from `class_purchased`        |
@@ -77,13 +77,16 @@ airport list the site already uses, rather than a list kept by hand.
 
 ### `Status`
 
-| Value    | Meaning                   |
-| -------- | ------------------------- |
-| `open`   | Planned, not ticketed yet |
-| `booked` | Ticketed, not flown yet   |
-| `flown`  | Flown                     |
+| Value      | Meaning                                            |
+| ---------- | -------------------------------------------------- |
+| `open`     | Planned, not ticketed yet                          |
+| `booked`   | Ticketed, not flown yet                            |
+| `intended` | Ticketed reservation currently selected for travel |
+| `flown`    | Flown                                              |
 
-A flight goes from `open` to `booked` once it's ticketed, and then to `flown`.
+Ticketing changes `open` to `booked`. A ticketed reservation can switch
+between `booked` and `intended` as plans change. Either becomes `flown`
+after travel.
 When a flight is cancelled, its item is deleted.
 
 ### `TravelType`
