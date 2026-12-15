@@ -1,8 +1,20 @@
 # Flights migration
 
-A proposed approach for moving the existing flights from the Trips tab of
+The script moves the existing flights from the Trips tab of
 the "Flights" Google Sheet into the `flights/tri` list, in the structure
 described in [flights-data.md](flights-data.md).
+
+Each Trips row represents one reservation, including any connections.
+Use the first departure and final destination.
+
+## Running the migration
+
+Run `node --use-env-proxy scripts/migrate-flights.js` with Node 24.5 or newer.
+Only `SHEETS_TOKEN` is needed for the dry run. Keep the generated JSON private.
+After reviewing the report and getting approval, append `--write` and supply
+`LISTS_TOKEN`. The script fetches the rows again and refuses to write if
+any are rejected or the converted items differ from the saved dry run.
+It reads the destination back and checks every item after the bulk write.
 
 ## Approach
 
@@ -35,6 +47,7 @@ migration can be repeated until the report is clean.
 | Date            | `date`              | `1/19/2027` → `2027-01-19`                      |
 | Sched. Dep.     | `sched_dep`         | `6:05 AM` → `06:05`                             |
 | Airline         | `airline`           | must be an `Airline` value                      |
+| PNR             | `pnr`               | omit when blank or the column is absent         |
 | From, To        | `from`, `to`        | must be codes in `airports.json`                |
 | Flown           | `status`            | `Y` → `flown`, blank → `booked`                 |
 | Travel type     | `travel_type`       | `Commute` → `commute`, `Travel` → `travel`      |
@@ -58,9 +71,12 @@ flown flights.
 
 ## Report
 
+The API filters incomplete rows and omits sheet row numbers. Compare the
+reported totals against the sheet to check coverage.
+
 The dry run prints:
 
-- **Rejected rows:** the sheet row, its date and route, and why it was
+- **Rejected rows:** the API group and position, its date and route, and why it was
   rejected. Examples are an unknown airline, an airport not in
   `airports.json`, a date or time that doesn't parse, an unknown cabin or
   travel type, or a Flown value other than `Y` or blank.
