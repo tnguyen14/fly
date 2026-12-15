@@ -275,8 +275,8 @@ const SUM_FIELDS = ["USD", "Points", "Accruals"];
 
 // Matches the media query in style.css that puts the summary in a sidebar.
 const SIDEBAR_QUERY = "(min-width: 80em)";
-// Matches the media query in style.css that puts the two summary tables
-// side by side.
+// Matches the media query in style.css from which the Flown table is always
+// shown (side by side with Upcoming, or stacked in the sidebar).
 const SIDE_BY_SIDE_QUERY = "(min-width: 50em)";
 
 // The API returns cells as shown in the sheet, e.g. "$1,234.56" or "12,500".
@@ -402,22 +402,21 @@ function summaryTable(label, tripsByYear, { collapseOld = false } = {}) {
   return `
     <div class="table-scroll trips">
       <table>
-        <thead><tr><th>${esc(label)}</th><th class="num">Flights</th>${SUM_FIELDS.map((f) => `<th class="num">${esc(f)}</th>`).join("")}</tr></thead>
+        <thead><tr><th>${esc(label)}</th><th class="num" title="Number of flights">No.</th>${SUM_FIELDS.map((f) => `<th class="num">${esc(f)}</th>`).join("")}</tr></thead>
         ${body}
       </table>
     </div>`;
 }
 
-// Upcoming trips flagged "I" in the sheet's Flag column, and flown trips,
-// side by side (stacked on narrow screens).
+// Upcoming trips flagged "I" in the sheet's Flag column, and flown trips:
+// side by side on medium screens, stacked on phones and in the sidebar.
 function summaries(pending, completed) {
   const flagged = pending.filter((t) => String(t.Flag ?? "").trim() === "I");
   // Beside the flights table on wide screens (open), above it on narrow
   // ones (closed), so the flights list stays the main view.
   const open = matchMedia(SIDEBAR_QUERY).matches ? " open" : "";
   // On phones (tables stacked) the Flown table can be collapsed on its own,
-  // since it's long. When the tables are side by side it's always shown
-  // (its toggle is hidden).
+  // since it's long. From 50em it's always shown (its toggle is hidden).
   const flownOpen = matchMedia(SIDE_BY_SIDE_QUERY).matches ? " open" : "";
   const flown = summaryTable("Flown", completed, { collapseOld: true });
   const tables =
