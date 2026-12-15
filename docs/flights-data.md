@@ -50,22 +50,25 @@ code, which checks values before writing and maps them to display labels.
 IATA codes of the airlines flown. Flying a new airline means adding its code
 here first.
 
-| Value | Airline         |
-| ----- | --------------- |
-| `AA`  | American        |
-| `AC`  | Air Canada      |
-| `AS`  | Alaska          |
-| `B6`  | JetBlue         |
-| `BA`  | British Airways |
-| `CI`  | China Airlines  |
-| `DL`  | Delta           |
-| `HA`  | Hawaiian        |
-| `KE`  | Korean Air      |
-| `LH`  | Lufthansa       |
-| `NH`  | ANA             |
-| `OZ`  | Asiana          |
-| `SQ`  | Singapore       |
-| `UA`  | United          |
+| Value | Airline           |
+| ----- | ----------------- |
+| `AA`  | American          |
+| `AC`  | Air Canada        |
+| `AK`  | AirAsia           |
+| `AS`  | Alaska            |
+| `AV`  | Avianca           |
+| `B6`  | JetBlue           |
+| `BA`  | British Airways   |
+| `CI`  | China Airlines    |
+| `DL`  | Delta             |
+| `HA`  | Hawaiian          |
+| `KE`  | Korean Air        |
+| `LH`  | Lufthansa         |
+| `MH`  | Malaysia Airlines |
+| `NH`  | ANA               |
+| `OZ`  | Asiana            |
+| `SQ`  | Singapore         |
+| `UA`  | United            |
 
 ### `Airport`
 
