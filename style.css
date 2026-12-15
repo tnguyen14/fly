@@ -715,10 +715,9 @@ html.auth-redirect body {
   border-bottom: 0;
 }
 
-/* Summary (upcoming flagged I, and flown): year > travel type > airline,
-   with sums. A collapsible
-   section above the flights table; on wide screens, a sidebar to its right
-   that stays in view while the flights scroll. */
+/* Summary of flown reservations: year > travel type > airline, with sums.
+   A collapsible section above the flights table; on wide screens, a
+   sidebar to its right that stays in view while the flights scroll. */
 .summary summary {
   cursor: pointer;
   margin-bottom: 0.5rem;
@@ -726,36 +725,11 @@ html.auth-redirect body {
   font-weight: 600;
   color: var(--fg);
 }
-.summary:not([open]) summary,
-.summary .flown:not([open]) summary {
+.summary:not([open]) summary {
   margin-bottom: 0;
 }
-/* Upcoming (I) and Flown: one column on phones, two equal columns from
-   50em while the summary sits above the flights table, and stacked again
-   in the wide-screen sidebar. The columns don't depend on the tables'
-   content, so collapsing Flown doesn't change the layout. */
 .summary-tables {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: 0.75rem;
   max-width: 36rem;
-}
-@media (min-width: 50em) {
-  .summary-tables {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-width: 60rem;
-  }
-  .summary .flown summary {
-    display: none;
-  }
-}
-.summary-tables > .table-scroll,
-.summary-tables > .flown {
-  min-width: 0;
-}
-.summary .flown summary {
-  font-size: 0.8125rem;
 }
 /* Tighter cells than the flights table, so the five columns fit on a
    phone. */
@@ -787,10 +761,9 @@ html.auth-redirect body {
     max-height: calc(100vh - 2rem);
     overflow-y: auto;
   }
-  /* In the sidebar the tables stack, so the sidebar is only as wide as
-     the wider table and the flights table gets the rest. */
+  /* The sidebar is only as wide as the table, so the flights table gets
+     the rest. */
   .summary-tables {
-    grid-template-columns: auto;
     max-width: none;
   }
 }

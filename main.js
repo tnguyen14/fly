@@ -1,10 +1,16 @@
 import { $, airportHue, esc } from "./lib/common.js";
+import { handleAuthRedirect, initAuth, isAuthRedirect } from "./lib/auth.js";
 import {
-  SHEETS_API,
-  handleAuthRedirect,
-  initAuth,
-  isAuthRedirect,
-} from "./lib/auth.js";
+  CABINS,
+  FLIGHTS_ITEMS,
+  LISTS_API,
+  TRAVEL_TYPES,
+  byDate,
+  cabinFlown,
+  dayOf,
+  weekOf,
+  yearOf,
+} from "./lib/flights.js";
 
 // Shown only to signed-in users. This hides the section in the browser; any
 // data it shows later must come from an API that checks the sign-in token,
@@ -42,7 +48,7 @@ function showToken(token) {
   const payload = decode(token);
   if (!payload) {
     $("tokenInfo").textContent =
-      "This token isn't a JWT, so the sheets API won't accept it.";
+      "This token isn't a JWT, so the lists API won't accept it.";
     return;
   }
   const aud = [].concat(payload.aud ?? []);
@@ -82,41 +88,51 @@ async function copyToken() {
   setTimeout(() => ($btn.textContent = "Copy"), 2000);
 }
 
-// Trips from the Flights spreadsheet's Trips tab. The sheets API splits them
-// into pending (not yet flown, a list) and completed (flown, grouped by year).
-async function getJson(token, path) {
-  const res = await fetch(`${SHEETS_API}${path}`, {
+// Reservations from the lists API (list flights/tri), one item each. Those
+// not flown yet (booked or open) show as Upcoming, flown ones by year.
+async function getFlights(token) {
+  const res = await fetch(`${LISTS_API}${FLIGHTS_ITEMS}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
-  if (!res.ok) throw new Error(`${path} returned ${res.status}`);
-  return res.json();
+  if (!res.ok) throw new Error(`${FLIGHTS_ITEMS} returned ${res.status}`);
+  const items = await res.json();
+  if (!Array.isArray(items)) throw new Error("Expected a list of flights");
+  return items;
 }
 
-// Fields not shown in the tables. Flown is implied by the group a trip is in.
-// Advance days is left out to save room.
-const HIDDEN_FIELDS = new Set(["Flown", "Advance days"]);
-
-// Show sheet dates (M/D/YYYY) as MM/DD/YY, e.g. 1/1/2027 -> 01/01/27.
-function formatCell(value) {
-  const s = String(value ?? "");
-  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/\d{2}(\d{2})$/);
-  return m ? `${m[1].padStart(2, "0")}/${m[2].padStart(2, "0")}/${m[3]}` : s;
+// YYYY-MM-DD -> MM/DD/YY, e.g. 2027-01-01 -> 01/01/27.
+function formatDate(iso) {
+  const m = String(iso ?? "").match(/^\d{2}(\d{2})-(\d{2})-(\d{2})$/);
+  return m ? `${m[2]}/${m[3]}/${m[1]}` : String(iso ?? "");
 }
 
-// The trip's Date as MM/DD, e.g. 1/1/2027 -> 01/01. The year is left out
-// because the table is already grouped by year. Other dates (Purchase date,
-// Credit Expiry) keep their year.
-function formatTripDate(value) {
-  const m = String(value ?? "").match(/^(\d{1,2})\/(\d{1,2})\/\d{4}$/);
-  return m
-    ? `${m[1].padStart(2, "0")}/${m[2].padStart(2, "0")}`
-    : formatCell(value);
+// The flight's date as MM/DD, e.g. 2027-01-01 -> 01/01. The year is left
+// out because the table is already grouped by year. Other dates (Purchase
+// date, Credit Expiry) keep their year.
+function formatFlightDate(iso) {
+  const m = String(iso ?? "").match(/^\d{4}-(\d{2})-(\d{2})$/);
+  return m ? `${m[1]}/${m[2]}` : String(iso ?? "");
 }
+
+// HH:MM (24-hour) -> 6:05 AM, as the sheet showed it.
+function formatTime12(hhmm) {
+  const m = String(hhmm ?? "").match(/^(\d{2}):(\d{2})$/);
+  if (!m) return String(hhmm ?? "");
+  const h = Number(m[1]);
+  return `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
+}
+
+const usd = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
+const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const dollars = (cents) => (cents ?? 0) / 100;
 
 // From and To are shown together as one Route column: an airport pill for
 // each code, with an arrow between, e.g. [BOS] → [LGA].
-function route(t) {
-  return [t.From, t.To]
+function route(f) {
+  return [f.from, f.to]
     .filter(Boolean)
     .map(
       (code) =>
@@ -148,7 +164,6 @@ const AIRLINE_COLORS = {
   HA: [290, 1], // Hawaiian: purple
   OZ: [25, 1], // Asiana: orange
 };
-const PILL_FIELDS = new Set(["Day", "Airline"]);
 
 function airlineColor(code) {
   if (code in AIRLINE_COLORS) return AIRLINE_COLORS[code];
@@ -157,103 +172,124 @@ function airlineColor(code) {
   return [h, 1];
 }
 
-function pill(field, value) {
-  if (!value) return "";
-  if (field === "Day") {
-    return DAYS.has(value)
-      ? `<span class="day ${value.toLowerCase()}">${esc(value)}</span>`
-      : esc(value);
-  }
-  const [hue, sat] = airlineColor(value);
-  return `<span class="pill" style="--hue: ${hue}; --sat: ${sat}">${esc(value)}</span>`;
+function airlinePill(code) {
+  if (!code) return "";
+  const [hue, sat] = airlineColor(code);
+  return `<span class="pill" style="--hue: ${hue}; --sat: ${sat}">${esc(code)}</span>`;
+}
+
+function dayText(value) {
+  return DAYS.has(value)
+    ? `<span class="day ${value.toLowerCase()}">${esc(value)}</span>`
+    : esc(value);
 }
 
 // Travel type shows as an emoji, with the word on hover and for screen
 // readers. Other values show as text.
-const TRAVEL_ICONS = { Commute: "🏢", Travel: "🧳" };
+const TRAVEL_ICONS = { commute: "🏢", travel: "🧳" };
+const travelLabel = (value) => TRAVEL_TYPES[value] ?? String(value ?? "");
 
 function travelType(value) {
   const icon = TRAVEL_ICONS[value];
+  const label = esc(travelLabel(value));
   return icon
-    ? `<span class="icon" title="${esc(value)}" role="img" aria-label="${esc(value)}">${icon}</span>`
-    : esc(value);
+    ? `<span class="icon" title="${label}" role="img" aria-label="${label}">${icon}</span>`
+    : label;
 }
-
-// Columns whose header is left blank, so the column is only as wide as its
-// values. The values (AA, DL, 🏢, 🧳) make the column clear on their own.
-const NO_HEADER = new Set(["Airline", "Travel type"]);
 
 // Cabin class (Class purchased, Class Flown) shows as a short pill, with the
 // full name on hover: [label, hue, saturation], muted so the airline pills
 // stand out more. Other values show as a gray pill with their own text.
 const CLASSES = {
-  Economy: ["Econ", 212, 0.8], // blue
-  "Premium Economy": ["P. Econ", 140, 0.35], // soft green
-  Business: ["Biz", 45, 0.6], // gold
-  First: ["First", 280, 0.35], // muted purple
+  economy: ["Econ", 212, 0.8], // blue
+  premium_economy: ["P. Econ", 140, 0.35], // soft green
+  business: ["Biz", 45, 0.6], // gold
+  first: ["First", 280, 0.35], // muted purple
 };
 
 function cabinClass(value) {
   if (!value) return "";
   const [label, hue, sat] = CLASSES[value] ?? [value, 0, 0];
-  return `<span class="pill class-pill" title="${esc(value)}" style="--hue: ${hue}; --sat: ${sat}">${esc(label)}</span>`;
+  return `<span class="pill class-pill" title="${esc(CABINS[value] ?? value)}" style="--hue: ${hue}; --sat: ${sat}">${esc(label)}</span>`;
 }
 
-function cellHtml(trip, field) {
-  if (field === "Route") return route(trip);
-  if (field.startsWith("Class")) return cabinClass(String(trip[field] ?? ""));
-  if (PILL_FIELDS.has(field)) return pill(field, String(trip[field] ?? ""));
-  if (field === "Travel type") return travelType(String(trip[field] ?? ""));
-  return esc(cellValue(trip, field));
-}
+const text = (value) => esc(value ?? "");
+const number = (value) => (value == null ? "" : esc(whole.format(value)));
 
-function cellValue(trip, field) {
-  if (field === "Date") return formatTripDate(trip.Date);
-  return formatCell(trip[field]);
-}
+// Columns of the flights table, in order: header, cell HTML, and whether
+// the header is left blank, so the column is only as wide as its values
+// (AA, DL, 🏢, 🧳 make the column clear on their own). Status is implied by
+// the group a flight is in, and Advance days is left out to save room.
+const COLUMNS = [
+  { label: "Day", cell: (f) => dayText(dayOf(f)) },
+  { label: "Date", cell: (f) => text(formatFlightDate(f.date)) },
+  { label: "Airline", noHeader: true, cell: (f) => airlinePill(f.airline) },
+  { label: "Route", cell: route },
+  { label: "PNR", cell: (f) => text(f.pnr) },
+  { label: "Sched. Dep.", cell: (f) => text(formatTime12(f.sched_dep)) },
+  {
+    label: "USD",
+    cell: (f) => (f.usd_cents == null ? "" : usd.format(dollars(f.usd_cents))),
+  },
+  { label: "Points", cell: (f) => number(f.points) },
+  {
+    label: "Credit Expiry",
+    cell: (f) => text(f.credit_expires_on && formatDate(f.credit_expires_on)),
+  },
+  {
+    label: "Travel type",
+    noHeader: true,
+    cell: (f) => (f.travel_type ? travelType(f.travel_type) : ""),
+  },
+  { label: "Class Purchased", cell: (f) => cabinClass(f.class_purchased) },
+  // The cabin actually flown, once flown: class_flown is only stored when
+  // it differs from the cabin purchased.
+  {
+    label: "Class Flown",
+    cell: (f) => (f.status === "flown" ? cabinClass(cabinFlown(f)) : ""),
+  },
+  { label: "Comp. Upgrade", cell: (f) => (f.comp_upgrade ? "Y" : "") },
+  { label: "Cert.", cell: (f) => text(f.upgrade_cert) },
+  {
+    label: "Purchase date",
+    cell: (f) => text(f.purchased_on && formatDate(f.purchased_on)),
+  },
+  { label: "Accruals", cell: (f) => number(f.accruals) },
+];
 
-// Monday of the trip's week (weeks run Monday to Sunday) as YYYY-MM-DD, so
-// every trip in the same week gets the same key. E.g. 1/13/2027 (Wed) and
-// 1/17/2027 (Sun) both give "2027-01-11". Null if Date isn't M/D/YYYY.
-function weekKey(trip) {
-  const m = String(trip.Date ?? "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (!m) return null;
-  const day = new Date(Date.UTC(m[3], m[1] - 1, m[2]));
-  day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
-  return day.toISOString().slice(0, 10);
-}
-
-function tripsTable(groups) {
-  const fields = [
-    ...new Set(groups.flatMap(([, trips]) => trips.flatMap(Object.keys))),
-  ]
-    .filter((f) => !HIDDEN_FIELDS.has(f) && f !== "To")
-    .map((f) => (f === "From" ? "Route" : f));
-  // Day goes before Date, e.g. "Fri 12/18".
-  if (fields.includes("Day") && fields.includes("Date")) {
-    fields.splice(fields.indexOf("Day"), 1);
-    fields.splice(fields.indexOf("Date"), 0, "Day");
-  }
-  const head = fields
-    .map((f) =>
-      NO_HEADER.has(f)
-        ? `<th class="no-header" aria-label="${esc(f)}"></th>`
-        : `<th>${esc(f)}</th>`,
+function flightsTable(groups) {
+  // Leave out optional columns that no flight has a value for (e.g. PNR
+  // before any are filled in).
+  const flights = groups.flatMap(([, list]) => list);
+  const cells = flights.map((f) => COLUMNS.map((c) => c.cell(f)));
+  const shown = COLUMNS.map((_, i) => cells.some((row) => row[i]));
+  const columns = COLUMNS.filter((_, i) => shown[i]);
+  const cellsOf = new Map(
+    flights.map((f, n) => [f, cells[n].filter((_, i) => shown[i])]),
+  );
+  const head = columns
+    .map((c) =>
+      c.noHeader
+        ? `<th class="no-header" aria-label="${esc(c.label)}"></th>`
+        : `<th>${esc(c.label)}</th>`,
     )
     .join("");
   const body = groups
-    .map(([title, trips]) => {
+    .map(([title, list]) => {
       const open = yearStartsOpen(title);
-      const label = `<tr class="group"><th colspan="${fields.length}">${toggle(`${esc(title)} <span class="count">${trips.length}</span>`, open)}</th></tr>`;
+      const label = `<tr class="group"><th colspan="${columns.length}">${toggle(`${esc(title)} <span class="count">${list.length}</span>`, open)}</th></tr>`;
       // Alternate the background each time the week changes.
       let week;
       let shaded = true;
-      const rows = trips.map((t) => {
-        const key = weekKey(t);
+      const rows = list.map((f) => {
+        const key = weekOf(f);
         if (key !== week) shaded = !shaded;
         week = key;
         const cls = shaded ? ' class="alt-week"' : "";
-        return `<tr${cls}>${fields.map((f) => `<td>${cellHtml(t, f)}</td>`).join("")}</tr>`;
+        return `<tr${cls}>${cellsOf
+          .get(f)
+          .map((html) => `<td>${html}</td>`)
+          .join("")}</tr>`;
       });
       return `<tbody${open ? "" : ' class="collapsed"'}>${label}${rows.join("")}</tbody>`;
     })
@@ -267,46 +303,26 @@ function tripsTable(groups) {
     </div>`;
 }
 
-// Summary of flown trips, like the pivot table in the Flights sheet: each
-// year (newest first), then each travel type, then each airline, with the
-// sum of USD, Points and Accruals. Year and travel type rows show the
+// Summary of flown reservations, like the pivot table in the Flights sheet:
+// each year (newest first), then each travel type, then each airline, with
+// the sum of USD, Points and Accruals. Year and travel type rows show the
 // totals for the rows under them.
-const SUM_FIELDS = ["USD", "Points", "Accruals"];
+const SUMS = [
+  { label: "USD", value: (f) => dollars(f.usd_cents), format: usd.format },
+  { label: "Points", value: (f) => f.points ?? 0, format: whole.format },
+  { label: "Accruals", value: (f) => f.accruals ?? 0, format: whole.format },
+];
 
 // Matches the media query in style.css that puts the summary in a sidebar.
 const SIDEBAR_QUERY = "(min-width: 80em)";
-// Matches the media query in style.css from which the Flown table is always
-// shown (side by side with Upcoming, or stacked in the sidebar).
-const SIDE_BY_SIDE_QUERY = "(min-width: 50em)";
 
-// The API returns cells as shown in the sheet, e.g. "$1,234.56" or "12,500".
-// Blank or non-numeric cells count as 0.
-function toNumber(value) {
-  const n = parseFloat(String(value ?? "").replace(/[^0-9.-]/g, ""));
-  return Number.isFinite(n) ? n : 0;
-}
-
-const usd = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-});
-const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
-const formatSum = (field, n) =>
-  field === "USD" ? usd.format(n) : whole.format(n);
-
-function sums(trips) {
-  const total = Object.fromEntries(SUM_FIELDS.map((f) => [f, 0]));
-  for (const t of trips) for (const f of SUM_FIELDS) total[f] += toNumber(t[f]);
-  return total;
-}
-
-// Group trips by a field's value, sorted by that value (blanks last).
-function groupBy(trips, field) {
+// Group flights by a field's value, sorted by that value (blanks last).
+function groupBy(flights, field) {
   const groups = new Map();
-  for (const t of trips) {
-    const key = String(t[field] ?? "").trim();
+  for (const f of flights) {
+    const key = String(f[field] ?? "").trim();
     if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(t);
+    groups.get(key).push(f);
   }
   return [...groups].sort(([a], [b]) =>
     !a ? 1 : !b ? -1 : a.localeCompare(b),
@@ -314,30 +330,27 @@ function groupBy(trips, field) {
 }
 
 // A row's cells: the number of flights, then each sum.
-function sumCells(trips) {
-  const total = sums(trips);
-  const count = `<td class="num">${trips.length}</td>`;
+function sumCells(flights) {
+  const count = `<td class="num">${flights.length}</td>`;
   return (
     count +
-    SUM_FIELDS.map(
-      (f) =>
-        `<td class="num${total[f] ? "" : " zero"}">${esc(formatSum(f, total[f]))}</td>`,
-    ).join("")
+    SUMS.map(({ value, format }) => {
+      const total = flights.reduce((sum, f) => sum + value(f), 0);
+      return `<td class="num${total ? "" : " zero"}">${esc(format(total))}</td>`;
+    }).join("")
   );
 }
 
-// Group trips by the year of their Date (M/D/YYYY), like /flights/completed.
-function byYear(trips) {
+// Group flights by the year of their date.
+function byYear(flights) {
   const years = {};
-  for (const t of trips) {
-    const year = String(t.Date ?? "").match(/\b\d{4}\b/)?.[0];
-    if (year) (years[year] ??= []).push(t);
+  for (const f of flights) {
+    const year = yearOf(f);
+    if (year) (years[year] ??= []).push(f);
   }
   return years;
 }
 
-// One summary table: each year (newest first), then travel type, then
-// airline. `label` heads the first column (Upcoming, Flown).
 // Older years start collapsed, in the flights table and the Flown summary.
 // The previous year stays open through February, while the new year has
 // only a few flights. Groups that aren't years (Upcoming) start open.
@@ -372,27 +385,32 @@ function onGroupToggle(e) {
   }
 }
 
-// With collapseOld, older years start collapsed (see yearStartsOpen).
-function summaryTable(label, tripsByYear, { collapseOld = false } = {}) {
-  const years = Object.keys(tripsByYear).sort((a, b) => b - a);
+// One summary table: each year (newest first), then travel type, then
+// airline. `label` heads the first column (Flown). With collapseOld, older
+// years start collapsed (see yearStartsOpen).
+function summaryTable(label, flightsByYear, { collapseOld = false } = {}) {
+  const years = Object.keys(flightsByYear).sort((a, b) => b - a);
   if (!years.length) return "";
   const body = years
     .map((year) => {
-      const trips = tripsByYear[year];
+      const flights = flightsByYear[year];
       const open = !collapseOld || yearStartsOpen(year);
       const rows = [
-        `<tr class="group"><th scope="rowgroup">${toggle(esc(year), open)}</th>${sumCells(trips)}</tr>`,
+        `<tr class="group"><th scope="rowgroup">${toggle(esc(year), open)}</th>${sumCells(flights)}</tr>`,
       ];
-      groupBy(trips, "Travel type").forEach(([type, typeTrips], i) => {
+      groupBy(flights, "travel_type").forEach(([type, typeFlights], i) => {
         const icon = TRAVEL_ICONS[type]
           ? `<span aria-hidden="true">${TRAVEL_ICONS[type]}</span> `
           : "";
         rows.push(
-          `<tr class="type" data-type="${i}"><th scope="row">${toggle(`${icon}<span class="type-name">${esc(type || "Other")}</span>`)}</th>${sumCells(typeTrips)}</tr>`,
+          `<tr class="type" data-type="${i}"><th scope="row">${toggle(`${icon}<span class="type-name">${esc(travelLabel(type) || "Other")}</span>`)}</th>${sumCells(typeFlights)}</tr>`,
         );
-        for (const [airline, airlineTrips] of groupBy(typeTrips, "Airline")) {
+        for (const [airline, airlineFlights] of groupBy(
+          typeFlights,
+          "airline",
+        )) {
           rows.push(
-            `<tr class="airline" data-type="${i}"><th scope="row">${pill("Airline", airline) || "?"}</th>${sumCells(airlineTrips)}</tr>`,
+            `<tr class="airline" data-type="${i}"><th scope="row">${airlinePill(airline) || "?"}</th>${sumCells(airlineFlights)}</tr>`,
           );
         }
       });
@@ -402,44 +420,39 @@ function summaryTable(label, tripsByYear, { collapseOld = false } = {}) {
   return `
     <div class="table-scroll trips">
       <table>
-        <thead><tr><th>${esc(label)}</th><th class="num" title="Number of flights">No.</th>${SUM_FIELDS.map((f) => `<th class="num">${esc(f)}</th>`).join("")}</tr></thead>
+        <thead><tr><th>${esc(label)}</th><th class="num" title="Number of flights">No.</th>${SUMS.map((s) => `<th class="num">${esc(s.label)}</th>`).join("")}</tr></thead>
         ${body}
       </table>
     </div>`;
 }
 
-// Upcoming trips flagged "I" in the sheet's Flag column, and flown trips:
-// side by side on medium screens, stacked on phones and in the sidebar.
-function summaries(pending, completed) {
-  const flagged = pending.filter((t) => String(t.Flag ?? "").trim() === "I");
+// Flown reservations by year. The "Upcoming (I)" table that summed upcoming
+// trips flagged "I" in the sheet is gone until flights get that attribute.
+function summaries(flown) {
   // Beside the flights table on wide screens (open), above it on narrow
   // ones (closed), so the flights list stays the main view.
   const open = matchMedia(SIDEBAR_QUERY).matches ? " open" : "";
-  // On phones (tables stacked) the Flown table can be collapsed on its own,
-  // since it's long. From 50em it's always shown (its toggle is hidden).
-  const flownOpen = matchMedia(SIDE_BY_SIDE_QUERY).matches ? " open" : "";
-  const flown = summaryTable("Flown", completed, { collapseOld: true });
-  const tables =
-    summaryTable("Upcoming (I)", byYear(flagged)) +
-    (flown
-      ? `<details class="flown"${flownOpen}><summary>Flown</summary>${flown}</details>`
-      : "");
-  if (!tables) return "";
+  const table = summaryTable("Flown", byYear(flown), { collapseOld: true });
+  if (!table) return "";
   return `
     <details class="summary"${open}>
       <summary>Summary</summary>
-      <div class="summary-tables">${tables}</div>
+      <div class="summary-tables">${table}</div>
     </details>`;
 }
 
-function renderFlights(pending, completed) {
+function renderFlights(flights) {
+  const sorted = [...flights].sort(byDate);
+  const upcoming = sorted.filter((f) => f.status !== "flown");
+  const flown = sorted.filter((f) => f.status === "flown");
   const groups = [];
-  if (pending.length) groups.push(["Upcoming", pending]);
-  Object.keys(completed)
+  if (upcoming.length) groups.push(["Upcoming", upcoming]);
+  const years = byYear(flown);
+  Object.keys(years)
     .sort((a, b) => b - a)
-    .forEach((year) => groups.push([year, completed[year]]));
+    .forEach((year) => groups.push([year, years[year]]));
   $("flights").innerHTML = groups.length
-    ? summaries(pending, completed) + tripsTable(groups)
+    ? summaries(flown) + flightsTable(groups)
     : `<p class="sub">No flights yet.</p>`;
 }
 
@@ -448,12 +461,7 @@ async function loadFlights(auth) {
   $flights.textContent = "Loading flights…";
   $flights.addEventListener("click", onGroupToggle);
   try {
-    const token = await auth.getToken();
-    const [pending, completed] = await Promise.all([
-      getJson(token, "/flights/pending"),
-      getJson(token, "/flights/completed"),
-    ]);
-    renderFlights(pending, completed);
+    renderFlights(await getFlights(await auth.getToken()));
   } catch (e) {
     console.error("Couldn't load flights", e);
     $flights.textContent = `Couldn't load flights: ${e.message || e}`;
