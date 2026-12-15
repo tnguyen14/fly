@@ -98,6 +98,11 @@ export function convert(rows, today) {
     item.status = field("Flown", (v) =>
       choice(new Set(["Y", ""]))(v) ? "flown" : "booked",
     );
+    if (
+      item.status === "booked" &&
+      String(cells.get("flag") ?? "").trim() === "I"
+    )
+      item.status = "intended";
     item.travel_type = field("Travel type", (v) =>
       choice(new Set(["commute", "travel"]))(v.toLowerCase()),
     );
@@ -138,7 +143,7 @@ export function convert(rows, today) {
       if (errors.length) rejected.push({ ...info, errors });
       else {
         items.push(item);
-        if (item.status === "booked" && item.date < today)
+        if (item.status !== "flown" && item.date < today)
           past.push({ ...info, id });
       }
     }
