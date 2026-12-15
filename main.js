@@ -402,7 +402,7 @@ function summaryTable(label, tripsByYear, { collapseOld = false } = {}) {
   return `
     <div class="table-scroll trips">
       <table>
-        <thead><tr><th>${esc(label)}</th><th class="num">Flights</th>${SUM_FIELDS.map((f) => `<th class="num">${esc(f)}</th>`).join("")}</tr></thead>
+        <thead><tr><th>${esc(label)}</th><th class="num" title="Number of flights">No.</th>${SUM_FIELDS.map((f) => `<th class="num">${esc(f)}</th>`).join("")}</tr></thead>
         ${body}
       </table>
     </div>`;
