@@ -1,8 +1,8 @@
 # Flights data
 
-The Flights page reads flights from the lists API
-(`https://lists.cloud.tridnguyen.com`), stored as items in the list with
-type `flights` and name `tri`. Each item is one flight segment.
+A proposed structure for storing flights in the lists API
+(`https://lists.cloud.tridnguyen.com`), as items in the list with type
+`flights` and name `tri`. Each item is one flight segment.
 
 ## Flight item
 
@@ -12,8 +12,8 @@ type `flights` and name `tri`. Each item is one flight segment.
 | `date`              | string       | yes      | `2027-01-19`                 | Departure date, local to the departure airport, `YYYY-MM-DD`  |
 | `sched_dep`         | string       | yes      | `06:05`                      | Scheduled departure time, local, 24-hour `HH:MM`              |
 | `airline`           | `Airline`    | yes      | `DL`                         | Operating carrier                                             |
-| `from`              | string       | yes      | `BOS`                        | IATA code of the departure airport                            |
-| `to`                | string       | yes      | `JFK`                        | IATA code of the arrival airport                              |
+| `from`              | `Airport`    | yes      | `BOS`                        | Departure airport                                             |
+| `to`                | `Airport`    | yes      | `JFK`                        | Arrival airport                                               |
 | `status`            | `Status`     | yes      | `booked`                     | Whether the flight has been flown                             |
 | `travel_type`       | `TravelType` | yes      | `commute`                    | Purpose of the trip                                           |
 | `class_purchased`   | `Cabin`      | yes      | `economy`                    | Cabin booked                                                  |
@@ -31,11 +31,9 @@ Money is stored in integer cents.
 ### Item id
 
 The id is made of the flight's date, airline, from, to and departure time:
-`<date>-<airline>-<from>-<to>-<HHMM>`. It is unique, because one airline
-doesn't fly the same route twice at the same minute, and you can read it
-without looking up the item.
+`<date>-<airline>-<from>-<to>-<HHMM>`.
 
-The id is set once, when the item is created, and never changes. A schedule
+The id is set once, when the item is created. A schedule
 change updates `sched_dep` (or `date`) on the same item, so afterwards the id
 can show the original departure time.
 
@@ -66,6 +64,11 @@ here first.
 | `OZ`  | Asiana          |
 | `SQ`  | Singapore       |
 | `UA`  | United          |
+
+### `Airport`
+
+IATA airport codes. The values are the codes in `airports.json`, the
+airport list the site already uses, rather than a list kept by hand.
 
 ### `Status`
 
