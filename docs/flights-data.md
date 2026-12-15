@@ -33,9 +33,9 @@ Money is stored in integer cents.
 The id is made of the flight's date, airline, from, to and departure time:
 `<date>-<airline>-<from>-<to>-<HHMM>`.
 
-The id is set once, when the item is created. A schedule
-change updates `sched_dep` (or `date`) on the same item, so afterwards the id
-can show the original departure time.
+The id is set once, when the item is created. A schedule change updates
+`sched_dep` (or `date`) on the same item, so afterwards the id can show the
+original departure time.
 
 ## Enums
 
