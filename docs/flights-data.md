@@ -26,10 +26,7 @@ type `flights` and name `tri`. Each item is one flight segment.
 | `purchased_on`      | string       | no       | `2026-11-29`                 | Purchase date, `YYYY-MM-DD`                                   |
 | `credit_expires_on` | string       | no       | `2027-09-23`                 | Date the travel credit from this ticket expires, `YYYY-MM-DD` |
 
-Optional fields are left out when they have no value, so they are never
-stored as `null` or `""`. A missing number counts as 0.
-
-Money is stored in cents so that sums come out exact.
+Money is stored in integer cents.
 
 ### Item id
 
@@ -38,14 +35,15 @@ The id is made of the flight's date, airline, from, to and departure time:
 doesn't fly the same route twice at the same minute, and you can read it
 without looking up the item.
 
-The catch is that the id changes when a schedule change or rebooking
-changes any of those fields. That takes a delete and a create rather than an
-update. Schedule changes are rare enough that the readable id is still worth
-it.
+The id is set once, when the item is created, and never changes. A schedule
+change updates `sched_dep` (or `date`) on the same item, so afterwards the id
+can show the original departure time.
 
 ## Enums
 
-Fields typed with an enum take one of these values.
+Fields typed with an enum take one of these values. The lists API stores
+items as given and doesn't check them, so the enums are defined in the fly
+code, which checks values before writing and maps them to display labels.
 
 ### `Airline`
 
