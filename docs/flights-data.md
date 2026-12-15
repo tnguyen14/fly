@@ -13,6 +13,7 @@ trip, which can include connecting flights.
 | `date`              | string       | yes      | `2027-01-19`                 | Date of the first departure, local to its airport, `YYYY-MM-DD` |
 | `sched_dep`         | string       | yes      | `06:05`                      | Scheduled time of the first departure, local, 24-hour `HH:MM`   |
 | `airline`           | `Airline`    | yes      | `DL`                         | Airline the reservation is with                                 |
+| `pnr`               | string       | no       | `JEAQ3N`                     | Reservation code (PNR) from the airline                         |
 | `from`              | `Airport`    | yes      | `BOS`                        | Origin airport                                                  |
 | `to`                | `Airport`    | yes      | `JFK`                        | Final destination airport                                       |
 | `status`            | `Status`     | yes      | `booked`                     | Whether the trip has been flown                                 |
