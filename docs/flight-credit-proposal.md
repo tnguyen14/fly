@@ -12,15 +12,26 @@ sources.
 
 ### Overview
 
-```mermaid
-erDiagram
-    FLIGHT ||--o{ TRANSACTION : "flightRef"
-    TRANSACTION ||--|{ ENTRY : "entries"
-    ACCOUNT ||--o{ ENTRY : "creditAccount"
-    ACCOUNT ||--o{ ENTRY : "debitAccount"
-    ENTRY ||--o| CREDIT : "createdFrom"
-    CREDIT ||--o{ ENTRY : "usedCreditId"
+```text
++-------------+  1      0..* +-------------+
+|   Flight    |<-------------| Transaction |
++-------------+   flightRef  +-------------+
+                                    | 1
+                                    | entries
+                                    | 1..*
++-------------+  1      0..* +-------------+
+|   Account   |<-------------|    Entry    |
++-------------+ creditAccount+-------------+
+                debitAccount   ^        |
+                               |        |
+                   createdFrom |        | usedCreditId
+                               |        v
+                             +-------------+
+                             |   Credit    |
+                             +-------------+
 ```
+
+Arrows point from the model that stores the field to the model it references.
 
 | Model       | One record                                                      | Sheet source                                        | Status                                                |
 | ----------- | --------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------- |
@@ -145,14 +156,22 @@ exchange-rate differences on the USD balance is part of
 
 Status transitions:
 
-```mermaid
-stateDiagram-v2
-    [*] --> Available: created by a Cancel or Exchange entry
-    Available --> Available: partial use, same number
-    Available --> Consumed: fully used, or remainder issued as a new credit
-    Available --> Expired: expirationDate passed with amount remaining
-    Consumed --> [*]
-    Expired --> [*]
+```text
+  created by a Cancel or Exchange entry
+                 |
+                 v
+          +-------------+   partial use,
+          |  Available  |<--+ same number
+          +-------------+---+
+            |         |
+  fully used, or      expirationDate passed
+  remainder issued    with amount remaining
+  as a new credit     |
+            |         |
+            v         v
+     +----------+  +---------+
+     | Consumed |  | Expired |
+     +----------+  +---------+
 ```
 
 ### Account
@@ -253,16 +272,20 @@ amounts are cents.
 
 Delta commute transactions from 12/2/2026 to 12/14/2026.
 
-```mermaid
-flowchart LR
-    T1["501 Cancel G26PNT"] -- "$198.40" --> A(("Credit 11"))
-    T2["502 Cancel HLFHN5"] -- "$158.40" --> B(("Credit 12"))
-    A -- "$153.40" --> P1["503 Purchase G5YCDR"]
-    P1 -- "residual $45.00" --> C(("Credit 13"))
-    B -- "$102.40" --> P2["504 Purchase G6WIH2"]
-    C -- "$45.00" --> P2
-    P2 -- "residual $56.00" --> D(("Credit 14"))
-    D -- "$56.00" --> P3["505 Purchase HP7SUM"]
+```text
+501 Cancel G26PNT --$198.40--> Credit 11
+502 Cancel HLFHN5 --$158.40--> Credit 12
+
+Credit 11 --$153.40--> 503 Purchase G5YCDR
+                         |
+                         +--residual $45.00--> Credit 13
+
+Credit 12 --$102.40--> 504 Purchase G6WIH2
+Credit 13 --$45.00---> 504 Purchase G6WIH2
+                         |
+                         +--residual $56.00--> Credit 14
+
+Credit 14 --$56.00---> 505 Purchase HP7SUM
 ```
 
 Transactions:
