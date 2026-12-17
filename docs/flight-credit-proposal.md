@@ -25,12 +25,12 @@ erDiagram
     CREDIT ||--o{ ENTRY : "is spent by (usedCreditId)"
 ```
 
-| Model       | One record is                                                   | In the sheet today                                            | State                                     |
-| ----------- | --------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------- |
-| Flight      | One reservation, usually a one-way trip                         | One row of the **Trips** tab                                  | Exists ([flights-data.md](flights-data.md)) |
-| Transaction | One event: a purchase, cancel, exchange, transfer or adjustment | The **Credits** rows that share a date, type and eTicket      | Proposed                                  |
-| Entry       | One movement of money between two accounts                     | One row of the **Credits** tab                                | Proposed                                  |
-| Credit      | One airline credit (eCredit, travel certificate)                | The text in **Used Credit** / **Created Credit**              | Proposed                                  |
+| Model       | One record is                                                   | In the sheet today                                             | State                                       |
+| ----------- | --------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------- |
+| Flight      | One reservation, usually a one-way trip                         | One row of the **Trips** tab                                   | Exists ([flights-data.md](flights-data.md)) |
+| Transaction | One event: a purchase, cancel, exchange, transfer or adjustment | The **Credits** rows that share a date, type and eTicket       | Proposed                                    |
+| Entry       | One movement of money between two accounts                      | One row of the **Credits** tab                                 | Proposed                                    |
+| Credit      | One airline credit (eCredit, travel certificate)                | The text in **Used Credit** / **Created Credit**               | Proposed                                    |
 | Account     | A place money sits: a card, a funding account, a credit pool    | The names in **Credit** / **Debit**, and the totals at the top | Open ([decision 1](#1-account-definitions)) |
 
 What changes from the sheet, in three moves:
@@ -47,20 +47,20 @@ What changes from the sheet, in three moves:
 
 ### Credits tab
 
-| Sheet column                    | Becomes                                                     |
-| ------------------------------- | ----------------------------------------------------------- |
-| Date                            | `Transaction.date`                                          |
-| Type                            | `Transaction.type`                                          |
-| Reservation                     | `Transaction.reservation`                                   |
-| Flight Ref                      | `Transaction.flightRef`, pointing at a Flight               |
-| eTicket Number                  | `Transaction.eTicketNumber`                                 |
-| Notes                           | `Transaction.notes`                                         |
-| Credit                          | `Entry.creditAccount` (where the money comes from)          |
-| Debit                           | `Entry.debitAccount` (where the money goes)                 |
-| Amount                          | `Entry.amount`, in cents                                    |
-| Used Credit, Used Credit #      | `Entry.usedCreditId`, pointing at a Credit record           |
-| Created Credit, Created Credit # | A new Credit record whose `createdFrom` is this entry       |
-| Totals at the top (Delta Amex receivable, PNC payable, Delta Credits - PNC…) | [Balance views](#balance-views), computed |
+| Sheet column                                                                 | Becomes                                               |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Date                                                                         | `Transaction.date`                                    |
+| Type                                                                         | `Transaction.type`                                    |
+| Reservation                                                                  | `Transaction.reservation`                             |
+| Flight Ref                                                                   | `Transaction.flightRef`, pointing at a Flight         |
+| eTicket Number                                                               | `Transaction.eTicketNumber`                           |
+| Notes                                                                        | `Transaction.notes`                                   |
+| Credit                                                                       | `Entry.creditAccount` (where the money comes from)    |
+| Debit                                                                        | `Entry.debitAccount` (where the money goes)           |
+| Amount                                                                       | `Entry.amount`, in cents                              |
+| Used Credit, Used Credit #                                                   | `Entry.usedCreditId`, pointing at a Credit record     |
+| Created Credit, Created Credit #                                             | A new Credit record whose `createdFrom` is this entry |
+| Totals at the top (Delta Amex receivable, PNC payable, Delta Credits - PNC…) | [Balance views](#balance-views), computed             |
 
 ### Trips tab
 
@@ -93,25 +93,25 @@ The same chain as records. Transaction and credit ids are illustrative.
 
 **Transactions and their entries**
 
-| Txn | Type     | Reservation | Flight ref             | Entry | Credit account (from) | Debit account (to)  |  Amount | Uses credit |
-| --- | -------- | ----------- | ---------------------- | ----- | --------------------- | ------------------- | ------: | ----------- |
-| 501 | Cancel   | G26PNT      | 120226-DL-LGA-BOS-1800 | 1     | PNC                   | Delta Credits - PNC | $198.40 | —           |
-| 502 | Cancel   | HLFHN5      | 120926-DL-JFK-BOS-1730 | 1     | PNC                   | Delta Credits - PNC | $158.40 | —           |
-| 503 | Purchase | G5YCDR      | 012727-DL-LGA-BOS-1800 | 1     | Delta Credits - PNC   | PNC                 | $153.40 | 11          |
-| 504 | Purchase | G6WIH2      | 011127-DL-BOS-JFK-0605 | 1     | Delta Credits - PNC   | PNC                 | $102.40 | 12          |
-|     |          |             |                        | 2     | Delta Credits - PNC   | PNC                 |  $45.00 | 13          |
-| 505 | Purchase | HP7SUM      | 010627-DL-JFK-FCO-2025 | 1     | Delta Amex            | Travel              | $123.70 | —           |
-|     |          |             |                        | 2     | Delta Credits - PNC   | Travel              |  $56.00 | 14          |
+| Txn | Type     | Reservation | Flight ref             | Entry | Credit account (from) | Debit account (to)  |  Amount | Uses credit  |
+| --- | -------- | ----------- | ---------------------- | ----- | --------------------- | ------------------- | ------: | ------------ |
+| 501 | Cancel   | G26PNT      | 120226-DL-LGA-BOS-1800 | 1     | PNC                   | Delta Credits - PNC | $198.40 | —            |
+| 502 | Cancel   | HLFHN5      | 120926-DL-JFK-BOS-1730 | 1     | PNC                   | Delta Credits - PNC | $158.40 | —            |
+| 503 | Purchase | G5YCDR      | 012727-DL-LGA-BOS-1800 | 1     | Delta Credits - PNC   | PNC                 | $153.40 | 11           |
+| 504 | Purchase | G6WIH2      | 011127-DL-BOS-JFK-0605 | 1     | Delta Credits - PNC   | PNC                 | $102.40 | 12           |
+|     |          |             |                        | 2     | Delta Credits - PNC   | PNC                 |  $45.00 | 13           |
+| 505 | Purchase | HP7SUM      | 010627-DL-JFK-FCO-2025 | 1     | Delta Amex            | Travel              | $123.70 | —            |
+|     |          |             |                        | 2     | Delta Credits - PNC   | Travel              |  $56.00 | 14           |
 |     |          |             |                        | 3–5   | Delta Credits - PNC   | Travel              | $474.80 | three others |
 
 **Credits**
 
-| Credit | Airline number | Purpose | Funding | Original | Expires | Created from | Used in (computed) | Left (computed) |
-| ------ | -------------- | ------- | ------- | -------: | ------- | ------------ | ------------------ | --------------: |
-| 11     | 0062477785678  | Commute | PNC     |  $198.40 | 7/3/27  | 501:1        | 503                |              $0 |
-| 12     | 0062472253476  | Commute | PNC     |  $158.40 | 10/26/27 | 502:1       | 504                |              $0 |
-| 13     | 0060544469428  | Commute | PNC     |   $45.00 | 7/3/27  | 503:1        | 504                |              $0 |
-| 14     | 0060544591614  | Commute | PNC     |   $56.00 | 7/3/27  | 504:1        | 505                |              $0 |
+| Credit | Airline number | Purpose | Funding | Original | Expires  | Created from | Used in (computed) | Left (computed) |
+| ------ | -------------- | ------- | ------- | -------: | -------- | ------------ | ------------------ | --------------: |
+| 11     | 0062477785678  | Commute | PNC     |  $198.40 | 7/3/27   | 501:1        | 503                |              $0 |
+| 12     | 0062472253476  | Commute | PNC     |  $158.40 | 10/26/27 | 502:1        | 504                |              $0 |
+| 13     | 0060544469428  | Commute | PNC     |   $45.00 | 7/3/27   | 503:1        | 504                |              $0 |
+| 14     | 0060544591614  | Commute | PNC     |   $56.00 | 7/3/27   | 504:1        | 505                |              $0 |
 
 Things to notice:
 
@@ -151,11 +151,11 @@ the data is inconsistent.
 Three questions about every dollar, which the sheet answers with the Credit
 and Debit columns and the Travel type column:
 
-| Question            | Concept        | Examples                         |
-| ------------------- | -------------- | -------------------------------- |
-| Why was it spent?   | Purpose        | Commute, Travel                  |
-| Whose money is it?  | Funding source | PNC, Travel, Savings             |
-| What paid for it?   | Payment source | Delta Amex, Cash, airline credit |
+| Question           | Concept        | Examples                         |
+| ------------------ | -------------- | -------------------------------- |
+| Why was it spent?  | Purpose        | Commute, Travel                  |
+| Whose money is it? | Funding source | PNC, Travel, Savings             |
+| What paid for it?  | Payment source | Delta Amex, Cash, airline credit |
 
 Each purpose has a default funding source: Commute → PNC, Travel → Travel.
 The default only fills in new records. A credit stores its own purpose and
@@ -164,23 +164,23 @@ inherits both from its parent.
 
 Which account is "from" and which is "to" depends on the transaction type:
 
-| Type                | From (creditAccount)          | To (debitAccount)            | Sheet example                         |
-| ------------------- | ----------------------------- | ---------------------------- | ------------------------------------- |
-| Purchase            | Payment source (card, credit) | Funding source               | Delta Amex → PNC                      |
-| Cancel, Exchange    | Funding source                | Airline credit pool          | PNC → Delta Credits - PNC             |
-| Transfer            | Funding source                | Payment source it settles    | PNC → Delta Amex                      |
-| CurrencyAdjustment  | Open ([decision 4](#4-currency-adjustment-accounting)) |  |                                       |
+| Type               | From (creditAccount)                                   | To (debitAccount)         | Sheet example             |
+| ------------------ | ------------------------------------------------------ | ------------------------- | ------------------------- |
+| Purchase           | Payment source (card, credit)                          | Funding source            | Delta Amex → PNC          |
+| Cancel, Exchange   | Funding source                                         | Airline credit pool       | PNC → Delta Credits - PNC |
+| Transfer           | Funding source                                         | Payment source it settles | PNC → Delta Amex          |
+| CurrencyAdjustment | Open ([decision 4](#4-currency-adjustment-accounting)) |                           |                           |
 
 ### Balance views
 
 All computed. These replace the totals at the top of the Credits tab.
 
-| View                     | Answers                                                                                       | Sheet today                           |
-| ------------------------ | --------------------------------------------------------------------------------------------- | ------------------------------------- |
-| Credit inventory         | How much credit is left, by airline, purpose and funding account. Excludes expired credits.   | —                                     |
-| Credit pool balance      | Ledger balance of each airline credit account. Compare to inventory, expired amounts included. | Delta Credits - PNC, American Credits - PNC… |
+| View                     | Answers                                                                                           | Sheet today                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Credit inventory         | How much credit is left, by airline, purpose and funding account. Excludes expired credits.       | —                                                   |
+| Credit pool balance      | Ledger balance of each airline credit account. Compare to inventory, expired amounts included.    | Delta Credits - PNC, American Credits - PNC…        |
 | Funding/payment balances | What each funding source owes each payment source, net of refunds and transfers, tracked per pair | Delta Amex receivable, PNC payable, Travel payable… |
-| Expenses                 | Flight spend by purpose. Transfers are settlements, not spend.                                | Trips summary tables                  |
+| Expenses                 | Flight spend by purpose. Transfers are settlements, not spend.                                    | Trips summary tables                                |
 
 Default purpose-to-funding mappings never enter these calculations.
 
@@ -188,12 +188,12 @@ Default purpose-to-funding mappings never enter these calculations.
 
 Each one sits on a line of the picture in [section 1](#1-the-picture).
 
-| # | Decision                                                     | Where in the picture          |
-| - | ------------------------------------------------------------ | ----------------------------- |
-| 1 | [Account definitions](#1-account-definitions)                | Account box                   |
-| 2 | [Flight reference](#2-flight-reference)                      | Flight → Transaction line     |
-| 3 | [Cross-funding credit usage](#3-cross-funding-credit-usage)  | Credit → Entry line           |
-| 4 | [Currency adjustment accounting](#4-currency-adjustment-accounting) | Entry and Account        |
+| #   | Decision                                                            | Where in the picture      |
+| --- | ------------------------------------------------------------------- | ------------------------- |
+| 1   | [Account definitions](#1-account-definitions)                       | Account box               |
+| 2   | [Flight reference](#2-flight-reference)                             | Flight → Transaction line |
+| 3   | [Cross-funding credit usage](#3-cross-funding-credit-usage)         | Credit → Entry line       |
+| 4   | [Currency adjustment accounting](#4-currency-adjustment-accounting) | Entry and Account         |
 
 ### 1. Account definitions
 
@@ -241,38 +241,38 @@ metadata for CurrencyAdjustment and Transfer transactions.
 
 ### Transaction
 
-| Field         | Description                                                  |
-| ------------- | ------------------------------------------------------------ |
-| transactionId | Unique, stable integer identifier                            |
-| date          | Transaction date                                             |
-| type          | Purchase, Cancel, Exchange, Transfer or CurrencyAdjustment   |
-| purpose       | Purpose of the flight-related transaction                    |
-| reservation   | Confirmation code                                            |
+| Field         | Description                                                                         |
+| ------------- | ----------------------------------------------------------------------------------- |
+| transactionId | Unique, stable integer identifier                                                   |
+| date          | Transaction date                                                                    |
+| type          | Purchase, Cancel, Exchange, Transfer or CurrencyAdjustment                          |
+| purpose       | Purpose of the flight-related transaction                                           |
+| reservation   | Confirmation code                                                                   |
 | flightRef     | Reference to a flight; representation undecided ([decision 2](#2-flight-reference)) |
-| eTicketNumber | Ticket number                                                |
-| entries       | Nonempty list of entries                                     |
-| notes         | Optional additional information                              |
+| eTicketNumber | Ticket number                                                                       |
+| entries       | Nonempty list of entries                                                            |
+| notes         | Optional additional information                                                     |
 
 The transaction amount is the sum of its entries. Required fields depend on
 the type:
 
-| Field                       | Purchase  | Cancel    | Exchange  | Transfer     | CurrencyAdjustment |
-| --------------------------- | --------- | --------- | --------- | ------------ | ------------------ |
-| ID, date, type, entries     | Required  | Required  | Required  | Required     | Required           |
-| Reservation, eTicketNumber  | Required  | Required  | Required  | Not required | To decide          |
-| Purpose                     | Required  | Required  | Required  | To decide    | To decide          |
-| Flight reference            | To decide | To decide | To decide | Not required | To decide          |
+| Field                      | Purchase  | Cancel    | Exchange  | Transfer     | CurrencyAdjustment |
+| -------------------------- | --------- | --------- | --------- | ------------ | ------------------ |
+| ID, date, type, entries    | Required  | Required  | Required  | Required     | Required           |
+| Reservation, eTicketNumber | Required  | Required  | Required  | Not required | To decide          |
+| Purpose                    | Required  | Required  | Required  | To decide    | To decide          |
+| Flight reference           | To decide | To decide | To decide | Not required | To decide          |
 
 ### Entry
 
-| Field         | Description                                             |
-| ------------- | ------------------------------------------------------- |
+| Field         | Description                                              |
+| ------------- | -------------------------------------------------------- |
 | entryId       | Stable integer identifier, unique within its transaction |
-| creditAccount | Source account                                          |
-| debitAccount  | Destination account                                     |
-| amount        | Positive integer USD cents                              |
-| foreignAmount | Optional original currency amount (see [Money](#money)) |
-| usedCreditId  | Credit id, when the entry spends an airline credit      |
+| creditAccount | Source account                                           |
+| debitAccount  | Destination account                                      |
+| amount        | Positive integer USD cents                               |
+| foreignAmount | Optional original currency amount (see [Money](#money))  |
+| usedCreditId  | Credit id, when the entry spends an airline credit       |
 
 Credit and debit account roles reverse for refunds and transfers; they are not
 always the payment source and funding source.
@@ -284,19 +284,19 @@ after a partial use (United), later transactions point at the same record.
 When it issues a residual under a new number (Delta, American), create a new
 record.
 
-| Field          | Description                                               |
-| -------------- | --------------------------------------------------------- |
-| creditId       | Unique, stable integer identifier                         |
-| airline        | Issuing airline                                           |
-| creditNumber   | Airline-issued number (string, keeps leading zeros)       |
-| purpose        | Purpose the credit belongs to                             |
-| fundingAccount | Account that owns the credit's value                      |
-| issuedDate     | Date the credit was issued                                |
-| expirationDate | Expiration date, if known                                 |
-| originalAmount | Value at issuance in integer USD cents                    |
-| foreignAmount  | Optional original value in currency minor units           |
-| createdFrom    | Composite reference to the entry that created the credit  |
-| notes          | Optional additional information                           |
+| Field          | Description                                              |
+| -------------- | -------------------------------------------------------- |
+| creditId       | Unique, stable integer identifier                        |
+| airline        | Issuing airline                                          |
+| creditNumber   | Airline-issued number (string, keeps leading zeros)      |
+| purpose        | Purpose the credit belongs to                            |
+| fundingAccount | Account that owns the credit's value                     |
+| issuedDate     | Date the credit was issued                               |
+| expirationDate | Expiration date, if known                                |
+| originalAmount | Value at issuance in integer USD cents                   |
+| foreignAmount  | Optional original value in currency minor units          |
+| createdFrom    | Composite reference to the entry that created the credit |
+| notes          | Optional additional information                          |
 
 Computed, never stored:
 
@@ -375,9 +375,26 @@ on a card.
   "type": "Purchase",
   "purpose": "commute",
   "entries": [
-    { "entryId": 1, "creditAccount": "aa-pnc", "debitAccount": "pnc", "amount": 10000, "usedCreditId": 4 },
-    { "entryId": 2, "creditAccount": "aa-pnc", "debitAccount": "pnc", "amount": 15000, "usedCreditId": 5 },
-    { "entryId": 3, "creditAccount": "delta-amex", "debitAccount": "pnc", "amount": 5000 }
+    {
+      "entryId": 1,
+      "creditAccount": "aa-pnc",
+      "debitAccount": "pnc",
+      "amount": 10000,
+      "usedCreditId": 4
+    },
+    {
+      "entryId": 2,
+      "creditAccount": "aa-pnc",
+      "debitAccount": "pnc",
+      "amount": 15000,
+      "usedCreditId": 5
+    },
+    {
+      "entryId": 3,
+      "creditAccount": "delta-amex",
+      "debitAccount": "pnc",
+      "amount": 5000
+    }
   ]
 }
 ```
