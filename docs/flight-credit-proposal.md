@@ -118,8 +118,9 @@ One record per credit the airline issues.
 - A residual credit keeps the purpose of its parent.
 - A residual credit's parent is found through its `createdFrom` entry's
   `usedCreditId`. No separate parent reference is stored.
-- A credit can be used for a different purpose than its own, see
-  [Cross-purpose credit usage](#cross-purpose-credit-usage).
+- A credit can be used for a different purpose than its own. The purchase's
+  purpose then owes the credit's purpose the amount used, settled by a
+  Transfer between their funding sources that references the purchase.
 
 Derived values, not stored:
 
@@ -191,13 +192,14 @@ e.g. Delta Credits - Commute. It is not stored.
 
 All derived.
 
-| View                     | Definition                                                                   | Sheet equivalent                                   |
-| ------------------------ | ---------------------------------------------------------------------------- | -------------------------------------------------- |
-| Credit inventory         | Remaining credit by airline and purpose, excluding expired credits           | —                                                  |
-| Credit pool balances     | Remaining credit by airline and purpose, including expired credits           | Delta Credits - PNC, … (grouped by funding source) |
-| Payment account balances | Per payment account: purchases − refunds − transfers received                | Delta Amex receivable                              |
-| Purpose balances         | Per purpose: purchases − refunds − transfers that reference its transactions | PNC payable, Travel payable                        |
-| Expenses                 | Flight expenses by purpose; transfers excluded                               | Trips summary tables                               |
+| View                     | Definition                                                                                   | Sheet equivalent                                   |
+| ------------------------ | -------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Credit inventory         | Remaining credit by airline and purpose, excluding expired credits                           | —                                                  |
+| Credit pool balances     | Remaining credit by airline and purpose, including expired credits                           | Delta Credits - PNC, … (grouped by funding source) |
+| Payment account balances | Per payment account: purchases − refunds − transfers received                                | Delta Amex receivable                              |
+| Cross-purpose balances   | Per pair of purposes: credit used by one purpose from another's pool − transfers settling it | —                                                  |
+| Purpose balances         | Per purpose: purchases − refunds − transfers that reference its transactions                 | PNC payable, Travel payable                        |
+| Expenses                 | Flight expenses by purpose; transfers excluded                                               | Trips summary tables                               |
 
 ## Examples
 
@@ -248,8 +250,12 @@ Credits:
 
 - cr-11 remaining: $198.40 − $153.40 − $45.00 (cr-13) = $0.
 - tr-504 total, $147.40, equals the Trips USD for Jan 11 BOS→JFK.
-- cr-14 is a commute credit used on a travel purchase, a case of
-  [Cross-purpose credit usage](#cross-purpose-credit-usage).
+- cr-14 is a commute credit used on a travel purchase, so travel owes commute
+  $56.00. tr-506 settles it:
+
+| Txn    | Type     | Funding | Entry | toFundingSource | Amount | references |
+| ------ | -------- | ------- | ----- | --------------- | -----: | ---------- |
+| tr-506 | Transfer | travel  | 1     | pnc             | $56.00 | tr-505     |
 
 ### United, partial use keeps the same number
 
@@ -346,17 +352,7 @@ has no minor units.
 
 | Decision                                                          | Affects            |
 | ----------------------------------------------------------------- | ------------------ |
-| [Cross-purpose credit usage](#cross-purpose-credit-usage)         | Entry → Credit     |
 | [Currency adjustment accounting](#currency-adjustment-accounting) | Transaction, Entry |
-
-### Cross-purpose credit usage
-
-A travel purchase that uses $56 of a commute credit moves $56 of value from
-the commute credit pool to travel. The commute purchase that created the
-credit was settled by pnc.
-
-Undecided: whether travel owes commute (or its funding source) the $56, and
-how that is recorded and settled.
 
 ### Currency adjustment accounting
 
