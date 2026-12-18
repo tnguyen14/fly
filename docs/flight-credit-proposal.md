@@ -46,7 +46,7 @@ The transaction amount is the sum of its entries.
 
 | Field         | Description                                                |
 | ------------- | ---------------------------------------------------------- |
-| transactionId | Id prefixed with `txn-`, e.g. `txn-501`                    |
+| transactionId | Id prefixed with `tr-`, e.g. `tr-501`                      |
 | date          | Transaction date                                           |
 | type          | Purchase, Cancel, Exchange, Transfer or CurrencyAdjustment |
 | purpose       | `Purpose`                                                  |
@@ -79,7 +79,7 @@ The transaction amount is the sum of its entries.
 | foreignAmount   | Optional, see [Money](#money)                               |
 | usedCreditId    | Credit id, when the entry uses an airline credit            |
 
-An entry is referenced as `<transactionId>:<entryId>`, e.g. `txn-501:1`. The
+An entry is referenced as `<transactionId>:<entryId>`, e.g. `tr-501:1`. The
 reference is globally unique and is not stored on the entry.
 
 Direction of money by transaction type:
@@ -214,63 +214,63 @@ amounts are cents.
 Delta commute transactions from 12/2/2026 to 12/14/2026.
 
 ```text
-txn-501 Cancel G26PNT --$198.40--> cr-11
-txn-502 Cancel HLFHN5 --$158.40--> cr-12
+tr-501 Cancel G26PNT --$198.40--> cr-11
+tr-502 Cancel HLFHN5 --$158.40--> cr-12
 
-cr-11 --$153.40--> txn-503 Purchase G5YCDR
+cr-11 --$153.40--> tr-503 Purchase G5YCDR
                          |
                          +--residual $45.00--> cr-13
 
-cr-12 --$102.40--> txn-504 Purchase G6WIH2
-cr-13 --$45.00---> txn-504 Purchase G6WIH2
+cr-12 --$102.40--> tr-504 Purchase G6WIH2
+cr-13 --$45.00---> tr-504 Purchase G6WIH2
                          |
                          +--residual $56.00--> cr-14
 
-cr-14 --$56.00---> txn-505 Purchase HP7SUM
+cr-14 --$56.00---> tr-505 Purchase HP7SUM
 ```
 
 Transactions:
 
-| Txn     | Date  | Type     | Flight ref                 | Funding | Entry | Payment account |  Amount | usedCreditId  |
-| ------- | ----- | -------- | -------------------------- | ------- | ----- | --------------- | ------: | ------------- |
-| txn-501 | 12/2  | Cancel   | 2026-12-02-DL-LGA-BOS-1800 | pnc     | 1     | airline-credit  | $198.40 | —             |
-| txn-502 | 12/9  | Cancel   | 2026-12-09-DL-JFK-BOS-1730 | pnc     | 1     | airline-credit  | $158.40 | —             |
-| txn-503 | 12/13 | Purchase | 2027-01-27-DL-LGA-BOS-1800 | pnc     | 1     | airline-credit  | $153.40 | cr-11         |
-| txn-504 | 12/13 | Purchase | 2027-01-11-DL-BOS-JFK-0605 | pnc     | 1     | airline-credit  | $102.40 | cr-12         |
-|         |       |          |                            |         | 2     | airline-credit  |  $45.00 | cr-13         |
-| txn-505 | 12/14 | Purchase | 2027-01-06-DL-JFK-FCO-2025 | travel  | 1     | delta-amex      | $123.70 | —             |
-|         |       |          |                            |         | 2     | airline-credit  |  $56.00 | cr-14         |
-|         |       |          |                            |         | 3–5   | airline-credit  | $474.80 | other credits |
+| Txn    | Date  | Type     | Flight ref                 | Funding | Entry | Payment account |  Amount | usedCreditId  |
+| ------ | ----- | -------- | -------------------------- | ------- | ----- | --------------- | ------: | ------------- |
+| tr-501 | 12/2  | Cancel   | 2026-12-02-DL-LGA-BOS-1800 | pnc     | 1     | airline-credit  | $198.40 | —             |
+| tr-502 | 12/9  | Cancel   | 2026-12-09-DL-JFK-BOS-1730 | pnc     | 1     | airline-credit  | $158.40 | —             |
+| tr-503 | 12/13 | Purchase | 2027-01-27-DL-LGA-BOS-1800 | pnc     | 1     | airline-credit  | $153.40 | cr-11         |
+| tr-504 | 12/13 | Purchase | 2027-01-11-DL-BOS-JFK-0605 | pnc     | 1     | airline-credit  | $102.40 | cr-12         |
+|        |       |          |                            |         | 2     | airline-credit  |  $45.00 | cr-13         |
+| tr-505 | 12/14 | Purchase | 2027-01-06-DL-JFK-FCO-2025 | travel  | 1     | delta-amex      | $123.70 | —             |
+|        |       |          |                            |         | 2     | airline-credit  |  $56.00 | cr-14         |
+|        |       |          |                            |         | 3–5   | airline-credit  | $474.80 | other credits |
 
 Credits:
 
 | Credit | creditNumber  | Purpose | Funding | Original | Expires  | createdFrom | Used in | Remaining |
 | ------ | ------------- | ------- | ------- | -------: | -------- | ----------- | ------- | --------: |
-| cr-11  | 0062477785678 | commute | pnc     |  $198.40 | 7/3/27   | txn-501:1   | txn-503 |        $0 |
-| cr-12  | 0062472253476 | commute | pnc     |  $158.40 | 10/26/27 | txn-502:1   | txn-504 |        $0 |
-| cr-13  | 0060544469428 | commute | pnc     |   $45.00 | 7/3/27   | txn-503:1   | txn-504 |        $0 |
-| cr-14  | 0060544591614 | commute | pnc     |   $56.00 | 7/3/27   | txn-504:1   | txn-505 |        $0 |
+| cr-11  | 0062477785678 | commute | pnc     |  $198.40 | 7/3/27   | tr-501:1    | tr-503  |        $0 |
+| cr-12  | 0062472253476 | commute | pnc     |  $158.40 | 10/26/27 | tr-502:1    | tr-504  |        $0 |
+| cr-13  | 0060544469428 | commute | pnc     |   $45.00 | 7/3/27   | tr-503:1    | tr-504  |        $0 |
+| cr-14  | 0060544591614 | commute | pnc     |   $56.00 | 7/3/27   | tr-504:1    | tr-505  |        $0 |
 
 - cr-11 remaining: $198.40 − $153.40 − $45.00 (cr-13) = $0.
-- txn-504 total, $147.40, equals the Trips USD for Jan 11 BOS→JFK.
+- tr-504 total, $147.40, equals the Trips USD for Jan 11 BOS→JFK.
 - cr-14 is a pnc-funded credit used on a travel-funded purchase, so travel
-  owes pnc $56.00. txn-506 settles it:
+  owes pnc $56.00. tr-506 settles it:
 
-| Txn     | Type     | Funding | Entry | toFundingSource | Amount | references |
-| ------- | -------- | ------- | ----- | --------------- | -----: | ---------- |
-| txn-506 | Transfer | travel  | 1     | pnc             | $56.00 | txn-505    |
+| Txn    | Type     | Funding | Entry | toFundingSource | Amount | references |
+| ------ | -------- | ------- | ----- | --------------- | -----: | ---------- |
+| tr-506 | Transfer | travel  | 1     | pnc             | $56.00 | tr-505     |
 
 ### United, partial use keeps the same number
 
-| Txn     | Type     | Funding | Entry | Payment account | Amount | usedCreditId |
-| ------- | -------- | ------- | ----- | --------------- | -----: | ------------ |
-| txn-201 | Cancel   | pnc     | 1     | airline-credit  |   $500 | —            |
-| txn-202 | Purchase | pnc     | 1     | airline-credit  |   $100 | cr-3         |
-| txn-203 | Purchase | pnc     | 1     | airline-credit  |   $150 | cr-3         |
-| txn-204 | Purchase | pnc     | 1     | airline-credit  |    $80 | cr-3         |
+| Txn    | Type     | Funding | Entry | Payment account | Amount | usedCreditId |
+| ------ | -------- | ------- | ----- | --------------- | -----: | ------------ |
+| tr-201 | Cancel   | pnc     | 1     | airline-credit  |   $500 | —            |
+| tr-202 | Purchase | pnc     | 1     | airline-credit  |   $100 | cr-3         |
+| tr-203 | Purchase | pnc     | 1     | airline-credit  |   $150 | cr-3         |
+| tr-204 | Purchase | pnc     | 1     | airline-credit  |    $80 | cr-3         |
 
-cr-3: originalAmount 50000, createdFrom `txn-201:1`, used in txn-202, txn-203
-and txn-204, remaining $170.
+cr-3: originalAmount 50000, createdFrom `tr-201:1`, used in tr-202, tr-203
+and tr-204, remaining $170.
 
 ### Multiple payment accounts
 
@@ -278,7 +278,7 @@ A $300 commute purchase: $100 from cr-4, $150 from cr-5, $50 on a card.
 
 ```json
 {
-  "transactionId": "txn-301",
+  "transactionId": "tr-301",
   "type": "Purchase",
   "purpose": "commute",
   "fundingSource": "pnc",
@@ -305,17 +305,17 @@ A $300 commute purchase: $100 from cr-4, $150 from cr-5, $50 on a card.
 ```
 
 If cr-4 held $120 and a $20 residual is issued, the new credit has
-createdFrom `txn-301:1`.
+createdFrom `tr-301:1`.
 
 ### Funding and payment reconciliation
 
-| Txn     | Type     | Funding | Payment account | Amount | references |
-| ------- | -------- | ------- | --------------- | -----: | ---------- |
-| txn-401 | Purchase | pnc     | delta-amex      |   $250 | —          |
-| txn-402 | Transfer | pnc     | delta-amex      |   $250 | txn-401    |
+| Txn    | Type     | Funding | Payment account | Amount | references |
+| ------ | -------- | ------- | --------------- | -----: | ---------- |
+| tr-401 | Purchase | pnc     | delta-amex      |   $250 | —          |
+| tr-402 | Transfer | pnc     | delta-amex      |   $250 | tr-401     |
 
-- txn-401 creates a $250 pnc payable and a $250 delta-amex receivable.
-- txn-402 settles it. It does not change the commute expense.
+- tr-401 creates a $250 pnc payable and a $250 delta-amex receivable.
+- tr-402 settles it. It does not change the commute expense.
 - Obligations are tracked per funding source and payment account pair, not
   netted across all of them.
 
