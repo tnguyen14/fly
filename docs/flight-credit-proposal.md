@@ -43,19 +43,20 @@ One record per transaction, containing one or more entries. A purchase paid
 with two airline credits and a card is one transaction with three entries.
 The transaction amount is the sum of its entries.
 
-| Field         | Description                                       |
-| ------------- | ------------------------------------------------- |
-| transactionId | Id prefixed with `tr-`, e.g. `tr-501`             |
-| date          | Transaction date                                  |
-| type          | Purchase, Cancel, Exchange, Transfer or WriteOff  |
-| flightRef     | Flight item id, e.g. `2027-01-19-DL-BOS-JFK-0605` |
-| eTicketNumber | Ticket number, string                             |
-| entries       | Nonempty list of entries                          |
-| references    | Optional list of related transaction ids          |
-| notes         | Optional                                          |
+| Field         | Description                                          |
+| ------------- | ---------------------------------------------------- |
+| transactionId | Id prefixed with `tr-`, e.g. `tr-501`                |
+| date          | Transaction date                                     |
+| type          | Purchase, Cancel, Exchange, Transfer or WriteOff     |
+| purpose       | `commute` or `travel`; on Purchase, Cancel, Exchange |
+| flightRef     | Flight item id, e.g. `2027-01-19-DL-BOS-JFK-0605`    |
+| ticketNumber  | Ticket number, string                                |
+| entries       | Nonempty list of entries                             |
+| references    | Optional list of related transaction ids             |
+| notes         | Optional                                             |
 
-- A transaction's purpose is the `expenses:flight:<purpose>` account its
-  entries debit (Purchase) or credit (Cancel, Exchange).
+- On a Purchase, Cancel or Exchange, every entry's `expenses:flight` account
+  matches the transaction's `purpose`.
 - `references` links a transaction to related transactions, e.g. a Transfer to
   the purchases it settles, or a refund to its purchase.
 
@@ -80,16 +81,21 @@ Rules by transaction type:
 
 | Type             | credit                                                   | debit                                                    |
 | ---------------- | -------------------------------------------------------- | -------------------------------------------------------- |
-| Purchase         | `liabilities:card:*`, `assets:credit:*` or `assets:cash` | One `expenses:flight:<purpose>` for all entries          |
-| Cancel, Exchange | One `expenses:flight:<purpose>` for all entries          | `assets:credit:<airline>:<purpose>` or the card refunded |
+| Purchase         | `liabilities:card:*`, `assets:credit:*` or `assets:cash` | `expenses:flight:<purpose>`                              |
+| Cancel, Exchange | `expenses:flight:<purpose>`                              | `assets:credit:<airline>:<purpose>` or the card refunded |
 | Transfer         | `assets:funding:*`                                       | `liabilities:card:*` or `assets:funding:*`               |
-| WriteOff         | `assets:credit:*`                                        | `expenses:loss:expired-credit`                           |
+| WriteOff         | `assets:credit:*` or `expenses:flight:*`                 | `expenses:loss:*`                                        |
+| WriteOff (gain)  | `income:gain:currency`                                   | `expenses:flight:*`                                      |
 
 - A Cancel or Exchange that issues a credit debits
   `assets:credit:<airline>:<purpose>`, using the cancelled flight's airline
   and purpose.
-- A WriteOff clears the remaining amount of an expired credit, with
-  `usedCreditId` set to that credit.
+- A WriteOff records a loss or gain:
+  - Expired credit: credit `assets:credit:*`, debit
+    `expenses:loss:expired-credit`, with `usedCreditId` set to the credit.
+  - Currency loss: credit `expenses:flight:<purpose>`, debit
+    `expenses:loss:currency`. A currency gain is the reverse, through
+    `income:gain:currency`. `references` lists the purchase and refund.
 - A Transfer usually has one entry. It has more when it settles more than one
   account at once, e.g. one entry per card paid.
 
@@ -156,35 +162,26 @@ Status transitions:
 
 ## Accounts
 
-Accounts are grouped into five kinds. An account name is a path,
-`<kind>:<group>:<name>[:<sub>]`, and a balance can be read at any level of the
-path, e.g. `assets:credit` (all credits), `assets:credit:delta` (Delta) or
-`assets:credit:delta:commute` (one pool).
+An account name is a path, `<kind>:<group>:<name>[:<sub>]`, and a balance can
+be read at any level of the path, e.g. `assets:credit` (all credits),
+`assets:credit:delta` (Delta) or `assets:credit:delta:commute` (one pool). The
+kind is one of `assets` (value held), `liabilities` (amounts owed), `expenses`
+(amounts spent, by reason), `income` (gains) or `equity` (opening balances).
 
-| Kind          | Holds                    | Normal balance |
-| ------------- | ------------------------ | -------------- |
-| `assets`      | Value held               | Debit          |
-| `liabilities` | Amounts owed             | Credit         |
-| `expenses`    | Amounts spent, by reason | Debit          |
-| `income`      | Gains                    | Credit         |
-| `equity`      | Opening balances         | Credit         |
-
-Accounts:
-
-| Account                             | Meaning                                             |
-| ----------------------------------- | --------------------------------------------------- |
-| `assets:funding:pnc`                | PNC                                                 |
-| `assets:funding:travel`             | Travel account                                      |
-| `assets:funding:savings`            | Savings account                                     |
-| `assets:cash`                       | Cash                                                |
-| `assets:credit:<airline>:<purpose>` | Airline credits, e.g. `assets:credit:delta:commute` |
-| `liabilities:card:delta-amex`       | Delta Amex card                                     |
-| `expenses:flight:commute`           | Flights for commuting                               |
-| `expenses:flight:travel`            | Flights for any other trip                          |
-| `expenses:loss:expired-credit`      | Credits that expired unused                         |
-| `expenses:loss:currency`            | Currency losses, if recorded                        |
-| `income:gain:currency`              | Currency gains, if recorded                         |
-| `equity:opening`                    | Opening balances when importing the sheet           |
+| Account                             | Normal balance | Meaning                                             |
+| ----------------------------------- | -------------- | --------------------------------------------------- |
+| `assets:funding:pnc`                | Debit          | PNC                                                 |
+| `assets:funding:travel`             | Debit          | Travel account                                      |
+| `assets:funding:savings`            | Debit          | Savings account                                     |
+| `assets:cash`                       | Debit          | Cash                                                |
+| `assets:credit:<airline>:<purpose>` | Debit          | Airline credits, e.g. `assets:credit:delta:commute` |
+| `liabilities:card:delta-amex`       | Credit         | Delta Amex card                                     |
+| `expenses:flight:commute`           | Debit          | Flights for commuting                               |
+| `expenses:flight:travel`            | Debit          | Flights for any other trip                          |
+| `expenses:loss:expired-credit`      | Debit          | Credits that expired unused                         |
+| `expenses:loss:currency`            | Debit          | Currency losses                                     |
+| `income:gain:currency`              | Credit         | Currency gains                                      |
+| `equity:opening`                    | Credit         | Opening balances when importing the sheet           |
 
 An `assets:credit` account exists for each airline and purpose that has a
 credit. The other accounts are a fixed list; a new card or funding source is
@@ -204,7 +201,7 @@ accounts sum to zero.
 | Funding paid out               | `assets:funding:*`                                                                           | —                                                  |
 | Unsettled purchases by purpose | Purchases on a card that no Transfer references                                              | PNC payable, Travel payable                        |
 | Cross-purpose                  | Per pair of purposes: credit used by one purpose from another's pool − transfers settling it | —                                                  |
-| Currency gain or loss          | A refund compared with its referenced purchase, same `foreignAmount`, different `amount`     | —                                                  |
+| Currency gain or loss          | `expenses:loss:currency`, `income:gain:currency`                                             | —                                                  |
 
 ## Examples
 
@@ -340,8 +337,13 @@ createdFrom `tr-301:1`.
 | tr-601 | Purchase | 1     | liabilities:card:delta-amex | expenses:flight:travel      |   $220 | EUR 200       | —          |
 | tr-602 | Cancel   | 1     | expenses:flight:travel      | liabilities:card:delta-amex |   $210 | EUR 200       | tr-601     |
 
-- `expenses:flight:travel` nets to $10, and delta-amex is owed $10.
-- The $10 is the currency loss, derived from tr-602 and tr-601.
+- After tr-602, `expenses:flight:travel` nets to $10, and delta-amex is owed
+  $10.
+- tr-603 moves the $10 to the currency loss account:
+
+| Txn    | Type     | Entry | credit                 | debit                  | Amount | references     |
+| ------ | -------- | ----- | ---------------------- | ---------------------- | -----: | -------------- |
+| tr-603 | WriteOff | 1     | expenses:flight:travel | expenses:loss:currency |    $10 | tr-601, tr-602 |
 
 ## Money
 
@@ -365,11 +367,3 @@ createdFrom `tr-301:1`.
 
 This records $196.42 and EUR 180.25. JPY 20000 is stored as 20000, since JPY
 has no minor units.
-
-## Open decisions
-
-### Currency gains and losses
-
-Currency gains and losses are derived. Undecided: whether to also record them,
-by moving the difference from `expenses:flight:<purpose>` to
-`expenses:loss:currency` or `income:gain:currency`.
