@@ -58,11 +58,6 @@ The transaction amount is the sum of its entries.
   entries debit (Purchase) or credit (Cancel, Exchange).
 - `references` links a transaction to related transactions, e.g. a Transfer to
   the purchases it settles, or a refund to its purchase.
-- The PNR comes from the referenced flight.
-- A cancelled flight is kept with status `cancelled`, so a Cancel
-  transaction's `flightRef` points to it. This requires adding `cancelled` to
-  the flight `Status` enum in [flights-data.md](flights-data.md#status), which
-  today deletes cancelled flights.
 
 ### Entry
 
