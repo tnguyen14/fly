@@ -15,7 +15,7 @@ payment accounts.
 ```text
 +-------------+                    +-------------+
 |   Flight    |<-------------------| Transaction |---> purpose: Purpose
-+-------------+ 0..1          0..* +-------------+---> fundingSource: FundingSource
++-------------+ 0..1          0..* +-------------+---> fundingSource: FundingSource (Transfer)
                     flightRef             | 1
                                           |
                                           |
@@ -30,7 +30,7 @@ payment accounts.
                                      | 0..1  v 0..1
                                    +-------------+
                                    |   Credit    |---> purpose: Purpose
-                                   +-------------+---> fundingSource: FundingSource
+                                   +-------------+
 ```
 
 The number at each end of a line is how many records of the model at that end
@@ -49,16 +49,16 @@ The transaction amount is the sum of its entries.
 | transactionId | Id prefixed with `tr-`, e.g. `tr-501`                      |
 | date          | Transaction date                                           |
 | type          | Purchase, Cancel, Exchange, Transfer or CurrencyAdjustment |
-| purpose       | `Purpose`                                                  |
-| fundingSource | `FundingSource`                                            |
+| purpose       | `Purpose`; on Purchase, Cancel and Exchange                |
+| fundingSource | `FundingSource`; on Transfer only                          |
 | flightRef     | Flight item id, e.g. `2027-01-19-DL-BOS-JFK-0605`          |
 | eTicketNumber | Ticket number, string                                      |
 | entries       | Nonempty list of entries                                   |
 | references    | Optional list of related transaction ids                   |
 | notes         | Optional                                                   |
 
-- `purpose` and `fundingSource` are independent. Both are entered on every
-  transaction.
+- A purchase posts to its purpose. A Transfer from a funding source settles
+  it.
 - `references` links a transaction to related transactions, e.g. a Transfer to
   the purchases it settles, or a CurrencyAdjustment to its purchase and
   refund.
@@ -84,14 +84,17 @@ reference is globally unique and is not stored on the entry.
 
 Direction of money by transaction type:
 
-| Type               | From                          | To                                            | Sheet example             |
-| ------------------ | ----------------------------- | --------------------------------------------- | ------------------------- |
-| Purchase           | Entry's `paymentAccount`      | Transaction's `fundingSource`                 | Delta Amex → PNC          |
-| Cancel, Exchange   | Transaction's `fundingSource` | Entry's `paymentAccount` (`airline-credit`)   | PNC → Delta Credits - PNC |
-| Transfer           | Transaction's `fundingSource` | Entry's `paymentAccount` or `toFundingSource` | PNC → Delta Amex          |
-| CurrencyAdjustment | To decide                     | To decide                                     |                           |
+| Type               | From                          | To                                            | Sheet example           |
+| ------------------ | ----------------------------- | --------------------------------------------- | ----------------------- |
+| Purchase           | Entry's `paymentAccount`      | Transaction's `purpose`                       | Delta Amex → Commute    |
+| Cancel, Exchange   | Transaction's `purpose`       | Entry's `paymentAccount`                      | Commute → Delta Credits |
+| Transfer           | Transaction's `fundingSource` | Entry's `paymentAccount` or `toFundingSource` | PNC → Delta Amex        |
+| CurrencyAdjustment | To decide                     | To decide                                     |                         |
 
-All entries of a transaction share the transaction's `fundingSource`.
+- On a Cancel or Exchange, `paymentAccount` is `airline-credit` when the
+  airline issues a credit, or the card when it refunds to the card.
+- All entries of a transaction share its `purpose`, or its `fundingSource` for
+  a Transfer.
 
 ### Credit
 
@@ -103,7 +106,6 @@ One record per credit the airline issues.
 | airline        | Issuing airline                                  |
 | creditNumber   | Airline-issued number, string                    |
 | purpose        | `Purpose`                                        |
-| fundingSource  | `FundingSource` that owns the credit's value     |
 | issuedDate     | Date issued                                      |
 | expirationDate | Expiration date, if known                        |
 | originalAmount | Value at issuance, integer USD cents             |
@@ -113,14 +115,11 @@ One record per credit the airline issues.
 
 - A credit is created by a Cancel or Exchange entry, or as the residual of a
   purchase entry that used another credit.
-- A residual credit keeps the purpose and funding source of its parent.
+- A residual credit keeps the purpose of its parent.
 - A residual credit's parent is found through its `createdFrom` entry's
   `usedCreditId`. No separate parent reference is stored.
-- A credit can be used for a different purpose or funding source than its
-  own.
-- A credit's `fundingSource` can also be derived through its `createdFrom`
-  chain: the Cancel or Exchange transaction's `fundingSource`, or the parent
-  credit's. It is stored so it can be read directly.
+- A credit can be used for a different purpose than its own, see
+  [Cross-purpose credit usage](#cross-purpose-credit-usage).
 
 Derived values, not stored:
 
@@ -157,7 +156,8 @@ Status transitions:
 
 ### Purpose
 
-Reason for the expense. Used for expense grouping and credit pools.
+Reason for the expense. Purchases and refunds post to a purpose, and credit
+pools are grouped by it.
 
 | Value     | Meaning            |
 | --------- | ------------------ |
@@ -166,7 +166,7 @@ Reason for the expense. Used for expense grouping and credit pools.
 
 ### FundingSource
 
-Money financially responsible for an expense.
+Account that settles purchases with Transfers.
 
 | Value     | Meaning         |
 | --------- | --------------- |
@@ -191,18 +191,13 @@ e.g. Delta Credits - Commute. It is not stored.
 
 All derived.
 
-| View                     | Definition                                                                                    | Sheet equivalent                                   |
-| ------------------------ | --------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| Credit inventory         | Remaining credit by airline, purpose and funding source, excluding expired credits            | —                                                  |
-| Credit pool balances     | Remaining credit by airline and purpose, including expired credits                            | Delta Credits - PNC, … (grouped by funding source) |
-| Funding/payment balances | Amounts outstanding per funding source and payment account pair, net of refunds and transfers | Delta Amex receivable, PNC payable, Travel payable |
-| Funding/funding balances | Amounts one funding source owes another for credits it used, net of transfers between them    | —                                                  |
-| Expenses                 | Flight expenses by transaction purpose; transfers excluded                                    | Trips summary tables                               |
-
-An entry that uses a credit whose `fundingSource` differs from its
-transaction's `fundingSource` creates an obligation: the transaction's
-funding source owes the credit's funding source the entry's amount. A
-Transfer with `toFundingSource` settles it.
+| View                     | Definition                                                                   | Sheet equivalent                                   |
+| ------------------------ | ---------------------------------------------------------------------------- | -------------------------------------------------- |
+| Credit inventory         | Remaining credit by airline and purpose, excluding expired credits           | —                                                  |
+| Credit pool balances     | Remaining credit by airline and purpose, including expired credits           | Delta Credits - PNC, … (grouped by funding source) |
+| Payment account balances | Per payment account: purchases − refunds − transfers received                | Delta Amex receivable                              |
+| Purpose balances         | Per purpose: purchases − refunds − transfers that reference its transactions | PNC payable, Travel payable                        |
+| Expenses                 | Flight expenses by purpose; transfers excluded                               | Trips summary tables                               |
 
 ## Examples
 
@@ -231,12 +226,12 @@ cr-14 --$56.00---> tr-505 Purchase HP7SUM
 
 Transactions:
 
-| Txn    | Date  | Type     | Flight ref                 | Funding | Entry | Payment account |  Amount | usedCreditId  |
+| Txn    | Date  | Type     | Flight ref                 | Purpose | Entry | Payment account |  Amount | usedCreditId  |
 | ------ | ----- | -------- | -------------------------- | ------- | ----- | --------------- | ------: | ------------- |
-| tr-501 | 12/2  | Cancel   | 2026-12-02-DL-LGA-BOS-1800 | pnc     | 1     | airline-credit  | $198.40 | —             |
-| tr-502 | 12/9  | Cancel   | 2026-12-09-DL-JFK-BOS-1730 | pnc     | 1     | airline-credit  | $158.40 | —             |
-| tr-503 | 12/13 | Purchase | 2027-01-27-DL-LGA-BOS-1800 | pnc     | 1     | airline-credit  | $153.40 | cr-11         |
-| tr-504 | 12/13 | Purchase | 2027-01-11-DL-BOS-JFK-0605 | pnc     | 1     | airline-credit  | $102.40 | cr-12         |
+| tr-501 | 12/2  | Cancel   | 2026-12-02-DL-LGA-BOS-1800 | commute | 1     | airline-credit  | $198.40 | —             |
+| tr-502 | 12/9  | Cancel   | 2026-12-09-DL-JFK-BOS-1730 | commute | 1     | airline-credit  | $158.40 | —             |
+| tr-503 | 12/13 | Purchase | 2027-01-27-DL-LGA-BOS-1800 | commute | 1     | airline-credit  | $153.40 | cr-11         |
+| tr-504 | 12/13 | Purchase | 2027-01-11-DL-BOS-JFK-0605 | commute | 1     | airline-credit  | $102.40 | cr-12         |
 |        |       |          |                            |         | 2     | airline-credit  |  $45.00 | cr-13         |
 | tr-505 | 12/14 | Purchase | 2027-01-06-DL-JFK-FCO-2025 | travel  | 1     | delta-amex      | $123.70 | —             |
 |        |       |          |                            |         | 2     | airline-credit  |  $56.00 | cr-14         |
@@ -244,30 +239,26 @@ Transactions:
 
 Credits:
 
-| Credit | creditNumber  | Purpose | Funding | Original | Expires  | createdFrom | Used in | Remaining |
-| ------ | ------------- | ------- | ------- | -------: | -------- | ----------- | ------- | --------: |
-| cr-11  | 0062477785678 | commute | pnc     |  $198.40 | 7/3/27   | tr-501:1    | tr-503  |        $0 |
-| cr-12  | 0062472253476 | commute | pnc     |  $158.40 | 10/26/27 | tr-502:1    | tr-504  |        $0 |
-| cr-13  | 0060544469428 | commute | pnc     |   $45.00 | 7/3/27   | tr-503:1    | tr-504  |        $0 |
-| cr-14  | 0060544591614 | commute | pnc     |   $56.00 | 7/3/27   | tr-504:1    | tr-505  |        $0 |
+| Credit | creditNumber  | Purpose | Original | Expires  | createdFrom | Used in | Remaining |
+| ------ | ------------- | ------- | -------: | -------- | ----------- | ------- | --------: |
+| cr-11  | 0062477785678 | commute |  $198.40 | 7/3/27   | tr-501:1    | tr-503  |        $0 |
+| cr-12  | 0062472253476 | commute |  $158.40 | 10/26/27 | tr-502:1    | tr-504  |        $0 |
+| cr-13  | 0060544469428 | commute |   $45.00 | 7/3/27   | tr-503:1    | tr-504  |        $0 |
+| cr-14  | 0060544591614 | commute |   $56.00 | 7/3/27   | tr-504:1    | tr-505  |        $0 |
 
 - cr-11 remaining: $198.40 − $153.40 − $45.00 (cr-13) = $0.
 - tr-504 total, $147.40, equals the Trips USD for Jan 11 BOS→JFK.
-- cr-14 is a pnc-funded credit used on a travel-funded purchase, so travel
-  owes pnc $56.00. tr-506 settles it:
-
-| Txn    | Type     | Funding | Entry | toFundingSource | Amount | references |
-| ------ | -------- | ------- | ----- | --------------- | -----: | ---------- |
-| tr-506 | Transfer | travel  | 1     | pnc             | $56.00 | tr-505     |
+- cr-14 is a commute credit used on a travel purchase, a case of
+  [Cross-purpose credit usage](#cross-purpose-credit-usage).
 
 ### United, partial use keeps the same number
 
-| Txn    | Type     | Funding | Entry | Payment account | Amount | usedCreditId |
+| Txn    | Type     | Purpose | Entry | Payment account | Amount | usedCreditId |
 | ------ | -------- | ------- | ----- | --------------- | -----: | ------------ |
-| tr-201 | Cancel   | pnc     | 1     | airline-credit  |   $500 | —            |
-| tr-202 | Purchase | pnc     | 1     | airline-credit  |   $100 | cr-3         |
-| tr-203 | Purchase | pnc     | 1     | airline-credit  |   $150 | cr-3         |
-| tr-204 | Purchase | pnc     | 1     | airline-credit  |    $80 | cr-3         |
+| tr-201 | Cancel   | commute | 1     | airline-credit  |   $500 | —            |
+| tr-202 | Purchase | commute | 1     | airline-credit  |   $100 | cr-3         |
+| tr-203 | Purchase | commute | 1     | airline-credit  |   $150 | cr-3         |
+| tr-204 | Purchase | commute | 1     | airline-credit  |    $80 | cr-3         |
 
 cr-3: originalAmount 50000, createdFrom `tr-201:1`, used in tr-202, tr-203
 and tr-204, remaining $170.
@@ -281,7 +272,6 @@ A $300 commute purchase: $100 from cr-4, $150 from cr-5, $50 on a card.
   "transactionId": "tr-301",
   "type": "Purchase",
   "purpose": "commute",
-  "fundingSource": "pnc",
   "entries": [
     {
       "entryId": 1,
@@ -307,17 +297,17 @@ A $300 commute purchase: $100 from cr-4, $150 from cr-5, $50 on a card.
 If cr-4 held $120 and a $20 residual is issued, the new credit has
 createdFrom `tr-301:1`.
 
-### Funding and payment reconciliation
+### Purchase settlement
 
-| Txn    | Type     | Funding | Payment account | Amount | references |
-| ------ | -------- | ------- | --------------- | -----: | ---------- |
-| tr-401 | Purchase | pnc     | delta-amex      |   $250 | —          |
-| tr-402 | Transfer | pnc     | delta-amex      |   $250 | tr-401     |
+| Txn    | Type     | Purpose | Funding | Payment account | Amount | references |
+| ------ | -------- | ------- | ------- | --------------- | -----: | ---------- |
+| tr-401 | Purchase | commute | —       | delta-amex      |   $250 | —          |
+| tr-402 | Transfer | —       | pnc     | delta-amex      |   $250 | tr-401     |
 
-- tr-401 creates a $250 pnc payable and a $250 delta-amex receivable.
-- tr-402 settles it. It does not change the commute expense.
-- Obligations are tracked per funding source and payment account pair, not
-  netted across all of them.
+- tr-401 posts $250 from delta-amex to commute. delta-amex is owed $250.
+- tr-402 pays delta-amex $250 from pnc and settles tr-401.
+- A refund to the card that is not transferred back stays as a credit on
+  delta-amex, netted against later purchases.
 
 ### Currency adjustment
 
@@ -356,7 +346,17 @@ has no minor units.
 
 | Decision                                                          | Affects            |
 | ----------------------------------------------------------------- | ------------------ |
+| [Cross-purpose credit usage](#cross-purpose-credit-usage)         | Entry → Credit     |
 | [Currency adjustment accounting](#currency-adjustment-accounting) | Transaction, Entry |
+
+### Cross-purpose credit usage
+
+A travel purchase that uses $56 of a commute credit moves $56 of value from
+the commute credit pool to travel. The commute purchase that created the
+credit was settled by pnc.
+
+Undecided: whether travel owes commute (or its funding source) the $56, and
+how that is recorded and settled.
 
 ### Currency adjustment accounting
 
