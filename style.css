@@ -516,17 +516,20 @@ html.auth-redirect body {
   margin: 0;
 }
 
-/* API token */
-.token[open] {
+/* API token, in the account menu above Sign out. */
+.token {
   display: grid;
   gap: 0.5rem;
+  width: min(22rem, calc(100vw - 4rem));
+  white-space: normal;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.625rem;
+  border-bottom: 1px solid var(--line);
 }
-.token-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+.token-title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 .token-actions {
   display: flex;
@@ -727,9 +730,10 @@ html.auth-redirect body {
 .summary .flown:not([open]) summary {
   margin-bottom: 0;
 }
-/* Upcoming (I) and Flown: two equal columns whenever there's room, one
-   column on phones. The columns don't depend on the tables' content, so
-   collapsing Flown doesn't change the layout. */
+/* Upcoming (I) and Flown: one column on phones, two equal columns from
+   50em while the summary sits above the flights table, and stacked again
+   in the wide-screen sidebar. The columns don't depend on the tables'
+   content, so collapsing Flown doesn't change the layout. */
 .summary-tables {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -783,9 +787,10 @@ html.auth-redirect body {
     max-height: calc(100vh - 2rem);
     overflow-y: auto;
   }
-  /* In the sidebar each table takes the width it needs. */
+  /* In the sidebar the tables stack, so the sidebar is only as wide as
+     the wider table and the flights table gets the rest. */
   .summary-tables {
-    grid-template-columns: auto auto;
+    grid-template-columns: auto;
     max-width: none;
   }
 }
@@ -819,27 +824,36 @@ html.auth-redirect body {
 .summary .type-name {
   font-weight: 600;
 }
-
-/* Collapsible panels (raw JSON, API token) */
-.panel {
-  margin-top: 0.75rem;
-  padding: 0.625rem 0.875rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 0.625rem;
-}
-.panel summary {
+/* Year rows (and travel type rows in summaries) collapse the rows under
+   them. */
+.trips tr.group,
+.summary tr.type {
   cursor: pointer;
-  font-weight: 600;
-  font-size: 0.875rem;
 }
-.panel[open]:not(.token) summary {
-  margin-bottom: 0.625rem;
+.trips tbody.collapsed tr:not(.group) {
+  display: none;
 }
-.raw-json {
-  margin: 0;
-  max-height: 70vh;
-  overflow: auto;
-  font: 500 0.75rem/1.5 var(--mono);
-  color: var(--fg);
+.row-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.row-toggle::before {
+  content: "▾";
+  display: inline-block;
+  width: 0.875rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  transition: transform 0.15s;
+}
+.row-toggle[aria-expanded="false"]::before {
+  transform: rotate(-90deg);
+}
+.row-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }

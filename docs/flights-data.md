@@ -1,0 +1,117 @@
+# Flights data
+
+A proposed structure for storing flights in the lists API
+(`https://lists.cloud.tridnguyen.com`), as items in the list with type
+`flights` and name `tri`. Each item is one reservation, usually a one-way
+trip, which can include connecting flights.
+
+## Flight item
+
+| Field               | Type         | Required | Example                      | Description                                                     |
+| ------------------- | ------------ | -------- | ---------------------------- | --------------------------------------------------------------- |
+| `id`                | string       | yes      | `2027-01-19-DL-BOS-JFK-0605` | Flight ref (see [Item id](#item-id))                            |
+| `date`              | string       | yes      | `2027-01-19`                 | Date of the first departure, local to its airport, `YYYY-MM-DD` |
+| `sched_dep`         | string       | yes      | `06:05`                      | Scheduled time of the first departure, local, 24-hour `HH:MM`   |
+| `airline`           | `Airline`    | yes      | `DL`                         | Airline the reservation is with                                 |
+| `pnr`               | string       | no       | `JEAQ3N`                     | Reservation code (PNR) from the airline                         |
+| `from`              | `Airport`    | yes      | `BOS`                        | Origin airport                                                  |
+| `to`                | `Airport`    | yes      | `JFK`                        | Final destination airport                                       |
+| `status`            | `Status`     | yes      | `booked`                     | Reservation status                                              |
+| `travel_type`       | `TravelType` | yes      | `commute`                    | Purpose of the trip                                             |
+| `class_purchased`   | `Cabin`      | yes      | `economy`                    | Cabin booked                                                    |
+| `class_flown`       | `Cabin`      | no       | `premium_economy`            | Cabin flown, only when it differs from `class_purchased`        |
+| `comp_upgrade`      | boolean      | no       | `true`                       | Upgraded for free (complimentary upgrade)                       |
+| `upgrade_cert`      | string       | no       | `GUC`                        | Certificate used for the upgrade                                |
+| `usd_cents`         | integer      | no       | `14740`                      | Cash paid for the reservation, in cents                         |
+| `points`            | integer      | no       | `44200`                      | Miles or points paid for the reservation                        |
+| `accruals`          | integer      | no       | `700`                        | Miles earned for the reservation                                |
+| `purchased_on`      | string       | no       | `2026-11-29`                 | Purchase date, `YYYY-MM-DD`                                     |
+| `credit_expires_on` | string       | no       | `2027-09-23`                 | Date the travel credit from this ticket expires, `YYYY-MM-DD`   |
+
+Money is stored in integer cents.
+
+### Item id
+
+The id is made of the reservation's date, airline, from, to and departure
+time: `<date>-<airline>-<from>-<to>-<HHMM>`.
+
+The id is set once, when the item is created. A schedule change updates
+`sched_dep` (or `date`) on the same item, so afterwards the id can show the
+original departure time.
+
+## Enums
+
+Fields typed with an enum take one of these values. The lists API stores
+items as given and doesn't check them, so the enums are defined in the fly
+code, which checks values before writing and maps them to display labels.
+
+### `Airline`
+
+IATA codes of the airlines flown. Flying a new airline means adding its code
+here first.
+
+| Value | Airline           |
+| ----- | ----------------- |
+| `AA`  | American          |
+| `AC`  | Air Canada        |
+| `AK`  | AirAsia           |
+| `AS`  | Alaska            |
+| `AV`  | Avianca           |
+| `B6`  | JetBlue           |
+| `BA`  | British Airways   |
+| `CI`  | China Airlines    |
+| `DL`  | Delta             |
+| `HA`  | Hawaiian          |
+| `KE`  | Korean Air        |
+| `LH`  | Lufthansa         |
+| `MH`  | Malaysia Airlines |
+| `NH`  | ANA               |
+| `OZ`  | Asiana            |
+| `SQ`  | Singapore         |
+| `UA`  | United            |
+
+### `Airport`
+
+IATA airport codes. The values are the codes in `airports.json`, the
+airport list the site already uses, rather than a list kept by hand.
+
+### `Status`
+
+| Value      | Meaning                                            |
+| ---------- | -------------------------------------------------- |
+| `open`     | Planned, not ticketed yet                          |
+| `booked`   | Ticketed, not flown yet                            |
+| `intended` | Ticketed reservation currently selected for travel |
+| `flown`    | Flown                                              |
+
+Ticketing changes `open` to `booked`. A ticketed reservation can switch
+between `booked` and `intended` as plans change. Either becomes `flown`
+after travel.
+When a flight is cancelled, its item is deleted.
+
+### `TravelType`
+
+| Value     | Meaning            |
+| --------- | ------------------ |
+| `commute` | Commuting for work |
+| `travel`  | Any other trip     |
+
+### `Cabin`
+
+| Value             | Meaning         |
+| ----------------- | --------------- |
+| `economy`         | Economy         |
+| `premium_economy` | Premium Economy |
+| `business`        | Business        |
+| `first`           | First           |
+
+## Derived values
+
+These values are computed when they're needed and are never stored.
+
+| Value        | From                                  |
+| ------------ | ------------------------------------- |
+| Day of week  | `date`                                |
+| Year         | `date`                                |
+| Advance days | `date` − `purchased_on`               |
+| Cabin flown  | `class_flown`, else `class_purchased` |

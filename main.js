@@ -243,7 +243,8 @@ function tripsTable(groups) {
     .join("");
   const body = groups
     .map(([title, trips]) => {
-      const label = `<tr class="group"><th colspan="${fields.length}">${esc(title)} <span class="count">${trips.length}</span></th></tr>`;
+      const open = yearStartsOpen(title);
+      const label = `<tr class="group"><th colspan="${fields.length}">${toggle(`${esc(title)} <span class="count">${trips.length}</span>`, open)}</th></tr>`;
       // Alternate the background each time the week changes.
       let week;
       let shaded = true;
@@ -254,7 +255,7 @@ function tripsTable(groups) {
         const cls = shaded ? ' class="alt-week"' : "";
         return `<tr${cls}>${fields.map((f) => `<td>${cellHtml(t, f)}</td>`).join("")}</tr>`;
       });
-      return `<tbody>${label}${rows.join("")}</tbody>`;
+      return `<tbody${open ? "" : ' class="collapsed"'}>${label}${rows.join("")}</tbody>`;
     })
     .join("");
   return `
@@ -274,8 +275,8 @@ const SUM_FIELDS = ["USD", "Points", "Accruals"];
 
 // Matches the media query in style.css that puts the summary in a sidebar.
 const SIDEBAR_QUERY = "(min-width: 80em)";
-// Matches the media query in style.css that puts the two summary tables
-// side by side.
+// Matches the media query in style.css from which the Flown table is always
+// shown (side by side with Upcoming, or stacked in the sidebar).
 const SIDE_BY_SIDE_QUERY = "(min-width: 50em)";
 
 // The API returns cells as shown in the sheet, e.g. "$1,234.56" or "12,500".
@@ -337,49 +338,87 @@ function byYear(trips) {
 
 // One summary table: each year (newest first), then travel type, then
 // airline. `label` heads the first column (Upcoming, Flown).
-function summaryTable(label, tripsByYear) {
+// Older years start collapsed, in the flights table and the Flown summary.
+// The previous year stays open through February, while the new year has
+// only a few flights. Groups that aren't years (Upcoming) start open.
+function yearStartsOpen(title) {
+  const year = Number(title);
+  if (!Number.isInteger(year)) return true;
+  const now = new Date();
+  return year >= now.getFullYear() - (now.getMonth() < 2 ? 1 : 0);
+}
+
+// Year rows (flights table and summaries) and travel type rows (summaries)
+// collapse the rows under them; the row itself keeps its label and totals.
+function toggle(label, open = true) {
+  return `<button class="row-toggle" type="button" aria-expanded="${open}">${label}</button>`;
+}
+
+function onGroupToggle(e) {
+  const row = e.target.closest(".trips tr.group, .summary tr.type");
+  if (!row) return;
+  const button = row.querySelector(".row-toggle");
+  const open = button.getAttribute("aria-expanded") !== "true";
+  button.setAttribute("aria-expanded", String(open));
+  const tbody = row.closest("tbody");
+  if (row.classList.contains("group")) {
+    tbody.classList.toggle("collapsed", !open);
+  } else {
+    for (const r of tbody.querySelectorAll(
+      `tr.airline[data-type="${row.dataset.type}"]`,
+    )) {
+      r.hidden = !open;
+    }
+  }
+}
+
+// With collapseOld, older years start collapsed (see yearStartsOpen).
+function summaryTable(label, tripsByYear, { collapseOld = false } = {}) {
   const years = Object.keys(tripsByYear).sort((a, b) => b - a);
   if (!years.length) return "";
   const body = years
     .map((year) => {
       const trips = tripsByYear[year];
+      const open = !collapseOld || yearStartsOpen(year);
       const rows = [
-        `<tr class="group"><th scope="rowgroup">${esc(year)}</th>${sumCells(trips)}</tr>`,
+        `<tr class="group"><th scope="rowgroup">${toggle(esc(year), open)}</th>${sumCells(trips)}</tr>`,
       ];
-      for (const [type, typeTrips] of groupBy(trips, "Travel type")) {
+      groupBy(trips, "Travel type").forEach(([type, typeTrips], i) => {
+        const icon = TRAVEL_ICONS[type]
+          ? `<span aria-hidden="true">${TRAVEL_ICONS[type]}</span> `
+          : "";
         rows.push(
-          `<tr class="type"><th scope="row">${TRAVEL_ICONS[type] ? `<span aria-hidden="true">${TRAVEL_ICONS[type]}</span>` : ""} <span class="type-name">${esc(type || "Other")}</span></th>${sumCells(typeTrips)}</tr>`,
+          `<tr class="type" data-type="${i}"><th scope="row">${toggle(`${icon}<span class="type-name">${esc(type || "Other")}</span>`)}</th>${sumCells(typeTrips)}</tr>`,
         );
         for (const [airline, airlineTrips] of groupBy(typeTrips, "Airline")) {
           rows.push(
-            `<tr class="airline"><th scope="row">${pill("Airline", airline) || "?"}</th>${sumCells(airlineTrips)}</tr>`,
+            `<tr class="airline" data-type="${i}"><th scope="row">${pill("Airline", airline) || "?"}</th>${sumCells(airlineTrips)}</tr>`,
           );
         }
-      }
-      return `<tbody>${rows.join("")}</tbody>`;
+      });
+      return `<tbody${open ? "" : ' class="collapsed"'}>${rows.join("")}</tbody>`;
     })
     .join("");
   return `
     <div class="table-scroll trips">
       <table>
-        <thead><tr><th>${esc(label)}</th><th class="num">Flights</th>${SUM_FIELDS.map((f) => `<th class="num">${esc(f)}</th>`).join("")}</tr></thead>
+        <thead><tr><th>${esc(label)}</th><th class="num" title="Number of flights">No.</th>${SUM_FIELDS.map((f) => `<th class="num">${esc(f)}</th>`).join("")}</tr></thead>
         ${body}
       </table>
     </div>`;
 }
 
-// Upcoming trips flagged "I" in the sheet's Flag column, and flown trips,
-// side by side (stacked on narrow screens).
+// Upcoming trips flagged "I" in the sheet's Flag column, and flown trips:
+// side by side on medium screens, stacked on phones and in the sidebar.
 function summaries(pending, completed) {
   const flagged = pending.filter((t) => String(t.Flag ?? "").trim() === "I");
   // Beside the flights table on wide screens (open), above it on narrow
   // ones (closed), so the flights list stays the main view.
   const open = matchMedia(SIDEBAR_QUERY).matches ? " open" : "";
   // On phones (tables stacked) the Flown table can be collapsed on its own,
-  // since it's long. When the tables are side by side it's always shown
-  // (its toggle is hidden).
+  // since it's long. From 50em it's always shown (its toggle is hidden).
   const flownOpen = matchMedia(SIDE_BY_SIDE_QUERY).matches ? " open" : "";
-  const flown = summaryTable("Flown", completed);
+  const flown = summaryTable("Flown", completed, { collapseOld: true });
   const tables =
     summaryTable("Upcoming (I)", byYear(flagged)) +
     (flown
@@ -402,13 +441,12 @@ function renderFlights(pending, completed) {
   $("flights").innerHTML = groups.length
     ? summaries(pending, completed) + tripsTable(groups)
     : `<p class="sub">No flights yet.</p>`;
-  $("rawJson").textContent = JSON.stringify({ pending, completed }, null, 2);
-  $("rawData").hidden = false;
 }
 
 async function loadFlights(auth) {
   const $flights = $("flights");
   $flights.textContent = "Loading flights…";
+  $flights.addEventListener("click", onGroupToggle);
   try {
     const token = await auth.getToken();
     const [pending, completed] = await Promise.all([
