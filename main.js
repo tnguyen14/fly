@@ -90,7 +90,7 @@ async function copyToken() {
 }
 
 // Reservations from the lists API (list flights/tri), one item each. Those
-// not flown yet (booked or open) show as Upcoming, flown ones by year.
+// not flown yet show as Upcoming, flown ones by year, cancelled ones last.
 async function getFlights(token) {
   const res = await fetch(`${LISTS_API}${FLIGHTS_ITEMS}`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -285,8 +285,7 @@ function flightsTable(groups) {
     )
     .join("");
   const body = groups
-    .map(([title, list]) => {
-      const open = yearStartsOpen(title);
+    .map(([title, list, open = yearStartsOpen(title)]) => {
       const label = `<tr class="group"><th colspan="${columns.length}">${toggle(`${esc(title)} <span class="count">${list.length}</span>`, open)}</th></tr>`;
       // Alternate the background each time the week changes.
       let week;
@@ -466,16 +465,23 @@ function summaries(upcoming, flown) {
     </details>`;
 }
 
+// Not flown yet: planned, ticketed, or ticketed and picked for travel.
+const UPCOMING = new Set(["open", "booked", "intended"]);
+
 function renderFlights(flights) {
   const sorted = [...flights].sort(byDate);
-  const upcoming = sorted.filter((f) => f.status !== "flown");
+  const upcoming = sorted.filter((f) => UPCOMING.has(f.status));
   const flown = sorted.filter((f) => f.status === "flown");
+  // Cancelled reservations are kept so transactions can refer to them. They
+  // go last, collapsed, and aren't counted in the summary.
+  const cancelled = sorted.filter((f) => f.status === "cancelled");
   const groups = [];
   if (upcoming.length) groups.push(["Upcoming", upcoming]);
   const years = byYear(flown);
   Object.keys(years)
     .sort((a, b) => b - a)
     .forEach((year) => groups.push([year, years[year]]));
+  if (cancelled.length) groups.push(["Cancelled", cancelled, false]);
   $("flights").innerHTML = groups.length
     ? summaries(upcoming, flown) + flightsTable(groups)
     : `<p class="sub">No flights yet.</p>`;
