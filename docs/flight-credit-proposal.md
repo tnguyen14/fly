@@ -43,27 +43,22 @@ One record per transaction, containing one or more entries. A purchase paid
 with two airline credits and a card is one transaction with three entries.
 The transaction amount is the sum of its entries.
 
-| Field               | Description                                                        |
-| ------------------- | ------------------------------------------------------------------ |
-| transactionId       | Id prefixed with `tr-`, e.g. `tr-501`                              |
-| date                | Transaction date                                                   |
-| type                | Purchase, Cancel, Exchange, Transfer or WriteOff                   |
-| purpose             | `commute` or `travel`; on Purchase, Cancel, Exchange               |
-| funding             | `assets:funding:*` that pays for it; on Purchase, Cancel, Exchange |
-| flightRef           | Flight item id, e.g. `2027-01-19-DL-BOS-JFK-0605`                  |
-| ticketNumber        | Ticket number, string                                              |
-| entries             | Nonempty list of entries                                           |
-| relatedTransactions | Optional list of related transaction ids                           |
-| notes               | Optional                                                           |
+| Field               | Description                                          |
+| ------------------- | ---------------------------------------------------- |
+| transactionId       | Id prefixed with `tr-`, e.g. `tr-501`                |
+| date                | Transaction date                                     |
+| type                | Purchase, Cancel, Exchange, Transfer or WriteOff     |
+| purpose             | `commute` or `travel`; on Purchase, Cancel, Exchange |
+| flightRef           | Flight item id, e.g. `2027-01-19-DL-BOS-JFK-0605`    |
+| ticketNumber        | Ticket number, string                                |
+| entries             | Nonempty list of entries                             |
+| relatedTransactions | Optional list of related transaction ids             |
+| notes               | Optional                                             |
 
 - On a Purchase, Cancel or Exchange, every entry's `expenses:flight` account
   matches the transaction's `purpose`.
-- `funding` is the funding source that owes for the card part of a purchase,
-  and is owed back the card part of a refund. It is independent of `purpose`.
-- `relatedTransactions` optionally links a transaction to related
-  transactions, e.g. a refund to its purchase. Transfers are not linked to
-  the purchases they pay; settlement is computed by netting (see
-  [Balances](#balances)).
+- `relatedTransactions` links a transaction to related transactions, e.g. a
+  Transfer to the purchases it settles, or a refund to its purchase.
 
 ### Entry
 
@@ -88,7 +83,7 @@ Rules by transaction type:
 | ---------------- | -------------------------------------------------------- | -------------------------------------------------------- |
 | Purchase         | `liabilities:card:*`, `assets:credit:*` or `assets:cash` | `expenses:flight:<purpose>`                              |
 | Cancel, Exchange | `expenses:flight:<purpose>`                              | `assets:credit:<airline>:<purpose>` or the card refunded |
-| Transfer         | `assets:funding:*` or `liabilities:card:*`               | `liabilities:card:*` or `assets:funding:*`               |
+| Transfer         | `assets:funding:*`                                       | `liabilities:card:*` or `assets:funding:*`               |
 | WriteOff         | `assets:credit:*` or `expenses:flight:*`                 | `expenses:loss:*`                                        |
 | WriteOff (gain)  | `income:gain:currency`                                   | `expenses:flight:*`                                      |
 
@@ -104,8 +99,6 @@ Rules by transaction type:
     refund.
 - A Transfer usually has one entry. It has more when it settles more than one
   account at once, e.g. one entry per card paid.
-- A Transfer from a card to a funding source reduces what that source owes,
-  e.g. when the source paid another bill instead of the card.
 
 ### Credit
 
@@ -128,9 +121,9 @@ One record per credit the airline issues.
 - `createdFrom` is the entry that issued the credit: a Cancel or Exchange
   entry, or a Purchase entry whose used credit's remainder was issued as a new
   credit.
-- A credit can be used for a different purpose than its own. The
-  purchase's funding source then owes the credit's funding source the amount
-  used, settled by a Transfer between them.
+- A credit can be used for a different purpose than its own. The purchase's
+  purpose then owes the credit's purpose the amount used, settled by a
+  Transfer between their funding sources that references the purchase.
 
 Derived values, not stored:
 
@@ -198,12 +191,12 @@ added to it.
 An account's balance is its debits minus its credits. The balances of all
 accounts sum to zero. Liability and income balances are usually negative.
 
-| Balance                | From                                                                              | Sheet equivalent                                   |
-| ---------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------- |
-| Card balance           | `liabilities:card:*`                                                              | Delta Amex receivable                              |
-| Credit pools           | `assets:credit:<airline>:<purpose>`                                               | Delta Credits - PNC, … (grouped by funding source) |
-| Owed by funding source | Card part of its purchases − card part of its refunds − its Transfers to the card | PNC payable, Travel payable, Savings payable       |
-| Currency gain or loss  | `expenses:loss:currency`, `income:gain:currency`                                  | —                                                  |
+| Balance                        | From                                                                                            | Sheet equivalent                                   |
+| ------------------------------ | ----------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Card balance                   | `liabilities:card:*`                                                                            | Delta Amex receivable                              |
+| Credit pools                   | `assets:credit:<airline>:<purpose>`                                                             | Delta Credits - PNC, … (grouped by funding source) |
+| Unsettled purchases by purpose | Purchases paid by a card, or by credit from another purpose's pool, that no Transfer references | PNC payable, Travel payable                        |
+| Currency gain or loss          | `expenses:loss:currency`, `income:gain:currency`                                                | —                                                  |
 
 ## Examples
 
@@ -325,11 +318,10 @@ has createdFrom `tr-301:1`.
 | Txn    | Type     | Entry | credit                      | debit                       | Amount | relatedTransactions |
 | ------ | -------- | ----- | --------------------------- | --------------------------- | -----: | ------------------- |
 | tr-401 | Purchase | 1     | liabilities:card:delta-amex | expenses:flight:commute     |   $250 | —                   |
-| tr-402 | Transfer | 1     | assets:funding:pnc          | liabilities:card:delta-amex |   $250 | —                   |
+| tr-402 | Transfer | 1     | assets:funding:pnc          | liabilities:card:delta-amex |   $250 | tr-401              |
 
 - After tr-401, delta-amex has a $250 credit balance (owed).
-- tr-401 has funding `assets:funding:pnc`, so pnc owes $250. tr-402 pays it
-  and pnc owes $0.
+- tr-402 pays it from pnc and settles tr-401.
 - A refund to the card that is not transferred back stays as a debit balance
   on delta-amex, netted against later purchases.
 
