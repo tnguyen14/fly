@@ -77,17 +77,19 @@ airport list the site already uses, rather than a list kept by hand.
 
 ### `Status`
 
-| Value      | Meaning                                            |
-| ---------- | -------------------------------------------------- |
-| `open`     | Planned, not ticketed yet                          |
-| `booked`   | Ticketed, not flown yet                            |
-| `intended` | Ticketed reservation currently selected for travel |
-| `flown`    | Flown                                              |
+| Value       | Meaning                                            |
+| ----------- | -------------------------------------------------- |
+| `open`      | Planned, not ticketed yet                          |
+| `booked`    | Ticketed, not flown yet                            |
+| `intended`  | Ticketed reservation currently selected for travel |
+| `flown`     | Flown                                              |
+| `cancelled` | Cancelled                                          |
 
 Ticketing changes `open` to `booked`. A ticketed reservation can switch
 between `booked` and `intended` as plans change. Either becomes `flown`
 after travel.
-When a flight is cancelled, its item is deleted.
+When a flight is cancelled, its status becomes `cancelled` and the item is
+kept, so transactions can reference it.
 
 ### `TravelType`
 
