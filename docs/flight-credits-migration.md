@@ -72,16 +72,16 @@ first.
 
 ### Transaction type
 
-| Sheet type    | Transaction | Notes                                                   |
-| ------------- | ----------- | ------------------------------------------------------- |
-| Purchase      | Purchase    |                                                         |
-| Cancel        | Cancel      | Debit `Delta Amex` = refund to the card                 |
-| Refund        | Cancel      | Refund to the card                                      |
-| Exchange      | Exchange    | $0 rows are dropped and listed                          |
-| Transfer      | Transfer    | Rows crediting `Delta Amex` (2) are rejected, see below |
-| Currency Loss | WriteOff    | Loss or gain by direction                               |
-| Wash          | —           | Rejected, see below                                     |
-| Credit        | —           | Rejected, see below                                     |
+| Sheet type    | Transaction | Notes                                                          |
+| ------------- | ----------- | -------------------------------------------------------------- |
+| Purchase      | Purchase    |                                                                |
+| Cancel        | Cancel      | Debit `Delta Amex` = refund to the card                        |
+| Refund        | Cancel      | Refund to the card                                             |
+| Exchange      | Exchange    | $0 rows are dropped and listed                                 |
+| Transfer      | Transfer    | Not linked to purchases; includes the 2 rows from `Delta Amex` |
+| Currency Loss | WriteOff    | Loss or gain by direction                                      |
+| Wash          | —           | Rejected, see below                                            |
+| Credit        | —           | Rejected, see below                                            |
 
 ### Accounts
 
@@ -104,6 +104,14 @@ Purpose comes from the flight's `travel_type`. Without a flight item, it
 comes from the sheet's funding column: `PNC` → `commute`, `Travel` or
 `Savings` → `travel`. A row whose funding column disagrees with the flight
 is listed, not rejected, since a commute credit can pay for a travel flight.
+
+### Funding
+
+The sheet's funding column (`PNC`, `Travel`, `Savings`) on a Purchase,
+Cancel or Exchange row sets the transaction's `funding`
+(`assets:funding:pnc`, `…:travel`, `…:savings`). Transfers are migrated as
+they are, without `relatedTransactions`; what each funding source owes is
+computed by netting, as in the sheet's payable cells.
 
 ### Flight ref
 
@@ -162,7 +170,7 @@ The dry run prints:
 | `liabilities:card:delta-amex` | Delta Amex receivable        |                 $354.89 |
 | `assets:credit:AA:commute`    | American Credits - PNC       |                 $717.61 |
 | other `assets:credit:*` pools | Delta / United Credits cells |                   $0.00 |
-| Unsettled by funding source   | PNC, Travel, Savings payable | $167.79, $187.10, $0.00 |
+| Owed by funding source        | PNC, Travel, Savings payable | $167.79, $187.10, $0.00 |
 
 Fix rejected rows in the sheet and repeat until the report is clean.
 
@@ -182,17 +190,9 @@ Fix rejected rows in the sheet and repeat until the report is clean.
    `pnr` from Reservation, `travel_type` from the purpose, `usd_cents` and
    `purchased_on` from the purchase. Class purchased is not in the Credits
    tab, so `class_purchased` would become optional for `cancelled` items.
-2. Settlement. The sheet's payables are net amounts per funding source (card
-   purchases with that funding column − Transfers from it to the card). The
-   model has no funding source on a Purchase and finds unsettled purchases
-   through Transfer `relatedTransactions`, which the sheet doesn't record
-   (Transfers pay lump sums). Proposed: add an optional `funding` field
-   (`assets:funding:*`) to Purchase transactions, filled from the funding
-   column, and compute unsettled amounts per funding source by netting.
-3. Rows with no matching type:
+2. Rows with no matching type:
    - Wash (8, undated): offsetting adjustments between PNC, Travel and the
      card.
    - Credit (1): a $100 one-time card credit added to Delta Credits - PNC.
-   - Transfers from Delta Amex to PNC or Travel (2).
    - Currency Loss rows crediting Delta Credits - Travel (2) with no credit
      named.
