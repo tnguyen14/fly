@@ -101,8 +101,8 @@ Airline names map to codes: Delta `DL`, United `UA`, American `AA`.
 ### Purpose
 
 Purpose comes from the sheet's funding column on the row: `PNC` →
-`commute`, `Travel` → `travel`. Where the row's column is blank (e.g. a
-Cancel credited from blank), it comes from the other rows of the same
+`commute`, `Travel` or `Savings` → `travel`. Where the row's column is blank
+(e.g. a Cancel credited from blank), it comes from the other rows of the same
 transaction, then from the flight's `travel_type`. A row whose purpose
 differs from the flight's `travel_type` is listed, not rejected (10 rows
 among purchases matched to Trips).
@@ -111,9 +111,9 @@ among purchases matched to Trips).
 
 Transfers are migrated as they are, without `relatedTransactions`. A
 Transfer from `assets:funding:pnc` pays for `commute`, and one from
-`assets:funding:travel` pays for `travel`. What each purpose owes is its
-card purchases − card refunds − Transfers from its funding account to the
-card, the same netting as the sheet's payable cells.
+`assets:funding:travel` or `assets:funding:savings` pays for `travel`. What
+each purpose owes is its card purchases − card refunds − Transfers from its
+funding accounts to the card, the same netting as the sheet's payable cells.
 
 ### Flight ref
 
@@ -192,9 +192,7 @@ Fix rejected rows in the sheet and repeat until the report is clean.
    `pnr` from Reservation, `travel_type` from the purpose, `usd_cents` and
    `purchased_on` from the purchase. Class purchased is not in the Credits
    tab, so `class_purchased` would become optional for `cancelled` items.
-2. Savings. The funding column has `Savings` on 4 purchases (travel
-   flights) and 3 Transfers to the card. Savings has no purpose of its own.
-3. Rows with no matching type (Credits tab row numbers):
+2. Rows with no matching type (Credits tab row numbers):
    - Wash, undated: 1797, 1798, 1816, 1828, 1829, 1923, 2002, 2032. Several
      equal a card charge or refund next to them, e.g. 2002 ($347.20) equals 2003
      and 2004 together.
