@@ -18,7 +18,7 @@ trip, which can include connecting flights.
 | `to`                | `Airport`    | yes      | `JFK`                        | Final destination airport                                       |
 | `status`            | `Status`     | yes      | `booked`                     | Reservation status                                              |
 | `travel_type`       | `TravelType` | yes      | `commute`                    | Purpose of the trip                                             |
-| `class_purchased`   | `Cabin`      | yes      | `economy`                    | Cabin booked                                                    |
+| `class_purchased`   | `Cabin`      | yes      | `economy`                    | Cabin booked; may be left out on a `cancelled` item             |
 | `class_flown`       | `Cabin`      | no       | `premium_economy`            | Cabin flown, only when it differs from `class_purchased`        |
 | `comp_upgrade`      | boolean      | no       | `true`                       | Upgraded for free (complimentary upgrade)                       |
 | `upgrade_cert`      | string       | no       | `GUC`                        | Certificate used for the upgrade                                |
