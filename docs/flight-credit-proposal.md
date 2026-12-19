@@ -63,7 +63,7 @@ The transaction amount is the sum of its entries.
 ### Entry
 
 One movement of money: `amount` leaves the `credit` account and arrives in the
-`debit` account, as in the sheet's Credit and Debit columns.
+`debit` account.
 
 | Field         | Description                                             |
 | ------------- | ------------------------------------------------------- |
