@@ -6,7 +6,7 @@ import {
   STATUSES,
   LISTS_API,
   TRAVEL_TYPES,
-  byDate,
+  byNewest,
   cabinFlown,
   dayOf,
   weekOf,
@@ -471,7 +471,7 @@ function summaries(upcoming, flown) {
 const UPCOMING = new Set(["open", "booked", "intended"]);
 
 function renderFlights(flights) {
-  const sorted = [...flights].sort(byDate);
+  const sorted = [...flights].sort(byNewest);
   const upcoming = sorted.filter((f) => UPCOMING.has(f.status));
   const flown = sorted.filter((f) => f.status === "flown");
   const groups = [];
