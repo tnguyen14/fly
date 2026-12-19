@@ -57,9 +57,8 @@ The transaction amount is the sum of its entries.
 
 - On a Purchase, Cancel or Exchange, every entry's `expenses:flight` account
   matches the transaction's `purpose`.
-- `relatedTransactions` optionally links a transaction to related
-  transactions for further exploration, e.g. a Transfer to the purchases it
-  paid, or a refund to its purchase. Balances don't depend on it.
+- `relatedTransactions` links a transaction to related transactions, e.g. a
+  Transfer to the purchases it settles, or a refund to its purchase.
 
 ### Entry
 
@@ -124,7 +123,7 @@ One record per credit the airline issues.
   credit.
 - A credit can be used for a different purpose than its own. The purchase's
   purpose then owes the credit's purpose the amount used, settled by a
-  Transfer between their funding sources.
+  Transfer between their funding sources that references the purchase.
 
 Derived values, not stored:
 
@@ -192,12 +191,12 @@ added to it.
 An account's balance is its debits minus its credits. The balances of all
 accounts sum to zero. Liability and income balances are usually negative.
 
-| Balance               | From                                                                                                                                                                                    | Sheet equivalent                                   |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| Card balance          | `liabilities:card:*`                                                                                                                                                                    | Delta Amex receivable                              |
-| Credit pools          | `assets:credit:<airline>:<purpose>`                                                                                                                                                     | Delta Credits - PNC, … (grouped by funding source) |
-| Unsettled balances    | Each purpose's card purchases and credit used from another purpose's pool, against Transfers from its funding account; shows the accounts whose totals don't match, with the difference | PNC payable, Travel payable                        |
-| Currency gain or loss | `expenses:loss:currency`, `income:gain:currency`                                                                                                                                        | —                                                  |
+| Balance                        | From                                                                                            | Sheet equivalent                                   |
+| ------------------------------ | ----------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Card balance                   | `liabilities:card:*`                                                                            | Delta Amex receivable                              |
+| Credit pools                   | `assets:credit:<airline>:<purpose>`                                                             | Delta Credits - PNC, … (grouped by funding source) |
+| Unsettled purchases by purpose | Purchases paid by a card, or by credit from another purpose's pool, that no Transfer references | PNC payable, Travel payable                        |
+| Currency gain or loss          | `expenses:loss:currency`, `income:gain:currency`                                                | —                                                  |
 
 ## Examples
 
