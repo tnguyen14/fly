@@ -715,7 +715,7 @@ html.auth-redirect body {
   border-bottom: 0;
 }
 
-/* Summary (upcoming flagged I, and flown): year > travel type > airline,
+/* Summary (upcoming intended, and flown): year > travel type > airline,
    with sums. A collapsible
    section above the flights table; on wide screens, a sidebar to its right
    that stays in view while the flights scroll. */
@@ -730,7 +730,7 @@ html.auth-redirect body {
 .summary .flown:not([open]) summary {
   margin-bottom: 0;
 }
-/* Upcoming (I) and Flown: one column on phones, two equal columns from
+/* Intended and Flown: one column on phones, two equal columns from
    50em while the summary sits above the flights table, and stacked again
    in the wide-screen sidebar. The columns don't depend on the tables'
    content, so collapsing Flown doesn't change the layout. */
