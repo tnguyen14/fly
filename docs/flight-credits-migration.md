@@ -118,9 +118,29 @@ funding accounts to the card, the same netting as the sheet's payable cells.
 ### Flight ref
 
 `010627-DL-JFK-FCO-2025` → `2027-01-06-DL-JFK-FCO-2025`. A ref with no
-flight item is handled as decided in
-[Open questions](#open-questions). A ref that matches a flight on the same
+flight item gets a cancelled flight item (see
+[Cancelled flights](#cancelled-flights)). A ref that matches a flight on the same
 date and route at a different time is listed.
+
+### Cancelled flights
+
+About 410 flight refs are cancelled flights that Trips no longer has. The
+script creates a `cancelled` item in `flights/tri` for each, so
+transactions can reference it:
+
+| Field                                              | Source                        |
+| -------------------------------------------------- | ----------------------------- |
+| `id`, `date`, `airline`, `from`, `to`, `sched_dep` | The flight ref                |
+| `status`                                           | `cancelled`                   |
+| `pnr`                                              | Reservation; blank → left out |
+| `travel_type`                                      | The purchase's purpose        |
+| `usd_cents`                                        | Sum of the purchase's entries |
+| `purchased_on`                                     | The purchase's date           |
+
+`class_purchased` is not in the Credits tab and is left out, so it becomes
+optional for `cancelled` items in [flights-data.md](flights-data.md). These
+items go in one bulk call to `flights/tri`, which replaces items with the
+same id, and are listed in the report.
 
 ### Other fields
 
@@ -185,14 +205,7 @@ Fix rejected rows in the sheet and repeat until the report is clean.
 
 ## Open questions
 
-1. Cancelled flights. About 410 refs are cancelled flights that Trips no
-   longer has. flights-data.md keeps cancelled flights so transactions can
-   reference them. Proposed: the script creates `cancelled` items in
-   `flights/tri` for them, with date, airline, route and time from the ref,
-   `pnr` from Reservation, `travel_type` from the purpose, `usd_cents` and
-   `purchased_on` from the purchase. Class purchased is not in the Credits
-   tab, so `class_purchased` would become optional for `cancelled` items.
-2. Rows with no matching type (Credits tab row numbers):
+1. Rows with no matching type (Credits tab row numbers):
    - Wash, undated: 1797, 1798, 1816, 1828, 1829, 1923, 2002, 2032. Several
      equal a card charge or refund next to them, e.g. 2002 ($347.20) equals 2003
      and 2004 together.
