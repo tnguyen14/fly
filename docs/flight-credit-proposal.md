@@ -166,6 +166,19 @@ Status transitions:
      +----------+
 ```
 
+## Storage
+
+Transactions and credits are items in one list, `flight-credits/tri`
+(`/flight-credits/tri/items`):
+
+| Item        | `id`                             | Fields                                                |
+| ----------- | -------------------------------- | ----------------------------------------------------- |
+| Transaction | The `transactionId`, e.g. `tr-1` | Transaction fields, with its entries inside `entries` |
+| Credit      | The `creditId`, e.g. `cr-1`      | Credit fields                                         |
+
+The id prefix tells the two apart. Accounts are not stored in the list; they
+are defined in the code.
+
 ## Accounts
 
 An account name is a path, `<kind>:<group>:<name>[:<sub>]`, and a balance can
