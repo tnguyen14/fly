@@ -609,23 +609,13 @@ html.auth-redirect body {
 .trips tr.alt-week td {
   background: color-mix(in srgb, var(--accent) 12%, var(--surface));
 }
-/* Intended flights (picked for travel): a bar on the left edge and bold. */
-.trips tr.intended td {
-  font-weight: 600;
-}
+/* Intended flights (picked for travel): a bar on the left edge. */
 .trips tr.intended td:first-child {
   box-shadow: inset 0.25rem 0 0 var(--accent);
 }
-/* Flights being watched aren't ticketed yet: gray italics, and an outlined
-   airline pill. */
-.trips tr.watching td {
-  font-style: italic;
+/* Flights being watched aren't ticketed yet: gray text. */
+.trips tr.watching :is(td, .day) {
   color: var(--muted);
-}
-.trips tr.watching .airline-pill {
-  background: none;
-  outline: 1px dashed currentColor;
-  outline-offset: -1px;
 }
 /* Group label rows (Upcoming, each year) get a soft warm tint, distinct
    from the blue week shading. */
@@ -683,7 +673,6 @@ html.auth-redirect body {
   padding: 0 0.25rem;
   border-radius: 999rem;
   font-size: 0.6875rem;
-  font-style: normal;
   font-weight: 700;
   line-height: 1.125rem;
   text-align: center;
@@ -713,6 +702,10 @@ html.auth-redirect body {
   .trips .upgrade-badge.ruc {
     background: #8abcf2;
   }
+}
+/* Cash paid along with points in the Cost column. */
+.trips .cost-fees {
+  color: var(--muted);
 }
 /* Day as colored text, one brown per day: sand, caramel, copper, rust,
    olive, umber, chocolate. They differ in warmth as well as lightness so

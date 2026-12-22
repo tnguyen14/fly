@@ -167,7 +167,7 @@ function airlineColor(code) {
 function airlinePill(code) {
   if (!code) return "";
   const [hue, sat] = airlineColor(code);
-  return `<span class="pill airline-pill" style="--hue: ${hue}; --sat: ${sat}">${esc(code)}</span>`;
+  return `<span class="pill" style="--hue: ${hue}; --sat: ${sat}">${esc(code)}</span>`;
 }
 
 function dayText(value) {
@@ -224,6 +224,21 @@ function cabins(f) {
 const text = (value) => esc(value ?? "");
 const number = (value) => (value == null ? "" : esc(whole.format(value)));
 
+// Points in thousands, to one decimal: 44,200 -> 44.2k.
+const thousands = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+const shortPoints = (points) =>
+  points < 1000 ? whole.format(points) : `${thousands.format(points / 1000)}k`;
+
+// What was paid, in cash, points or both: $147.40, 44.2k, or $5.60 · 44.2k,
+// with the exact points on hover. Cash paid along with points (usually fees)
+// is gray, and left out if zero.
+function cost({ usd_cents: cents, points }) {
+  const cash = cents == null ? "" : esc(usd.format(dollars(cents)));
+  if (!points) return cash;
+  const fees = cents ? `<span class="cost-fees">${cash} ·</span> ` : "";
+  return `${fees}<span title="${number(points)} points">${esc(shortPoints(points))}</span>`;
+}
+
 // Columns of the flights table, in order: header, cell HTML, and whether
 // the header is left blank, so the column is only as wide as its values
 // (AA, DL, 🏢, 🧳 make the column clear on their own). Flown is implied by
@@ -235,11 +250,7 @@ const COLUMNS = [
   { label: "Route", cell: route },
   { label: "PNR", cell: (f) => text(f.pnr) },
   { label: "Sched. Dep.", cell: (f) => text(formatTime12(f.sched_dep)) },
-  {
-    label: "USD",
-    cell: (f) => (f.usd_cents == null ? "" : usd.format(dollars(f.usd_cents))),
-  },
-  { label: "Points", cell: (f) => number(f.points) },
+  { label: "Cost", cell: cost },
   {
     label: "Credit Expiry",
     cell: (f) => text(f.credit_expires_on && formatDate(f.credit_expires_on)),
