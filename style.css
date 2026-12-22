@@ -1226,15 +1226,12 @@ html.auth-redirect body {
   flex-direction: column-reverse;
   gap: 0.625rem;
 }
-.editor-foot .btn,
-.editor-foot .link {
+.editor-foot .btn {
   min-height: 2.75rem;
 }
 .editor .danger {
-  color: var(--warn);
-}
-.editor .btn.danger {
   border-color: var(--warn);
+  color: var(--warn);
 }
 .editor .wide-only {
   display: none;
@@ -1308,11 +1305,10 @@ html.auth-redirect body {
     align-items: center;
     justify-content: flex-end;
   }
-  .editor-actions .link {
+  .editor-actions [data-action="cancel-flight"] {
     margin-right: auto;
   }
-  .editor-foot .btn,
-  .editor-foot .link {
+  .editor-foot .btn {
     min-height: 2.25rem;
   }
 }
