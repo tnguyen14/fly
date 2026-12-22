@@ -613,7 +613,10 @@ html.auth-redirect body {
 .trips tr.intended td:first-child {
   box-shadow: inset 0.25rem 0 0 var(--accent);
 }
-/* Flights being watched aren't ticketed yet: gray text. */
+/* Flights being watched aren't ticketed yet: gray text and bar. */
+.trips tr.watching td:first-child {
+  box-shadow: inset 0.25rem 0 0 var(--muted);
+}
 .trips tr.watching :is(td, .day) {
   color: var(--muted);
 }
@@ -961,11 +964,10 @@ html.auth-redirect body {
 .trips tr.open td {
   border-bottom-color: transparent;
 }
+/* As tall when empty as with a line of text. */
 .trips tr.details td {
+  height: 1.25rem;
   padding-top: 0;
-}
-.trips .no-details {
-  color: var(--muted);
 }
 .trips .edit-cell {
   position: sticky;

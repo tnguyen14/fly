@@ -239,14 +239,9 @@ function cost({ usd_cents: cents, points }) {
   return `${fees}<span title="${number(points)} points">${esc(shortPoints(points))}</span>`;
 }
 
-// The flight number with its airline, e.g. DL 5711. With no PNR either, say
-// so, since the expanded row would be blank.
+// The flight number with its airline, e.g. DL 5711.
 const flightNumber = (f) =>
-  f.flight_number
-    ? esc(`${f.airline} ${f.flight_number}`)
-    : f.pnr
-      ? ""
-      : `<span class="no-details">No details yet</span>`;
+  f.flight_number ? esc(`${f.airline} ${f.flight_number}`) : "";
 
 // Columns of the flights table, in order: header, cell HTML, HTML shown under
 // it when the row is expanded (if any), and whether the header is left blank,
