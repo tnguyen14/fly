@@ -229,18 +229,18 @@ const thousands = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 const shortPoints = (points) =>
   points < 1000 ? whole.format(points) : `${thousands.format(points / 1000)}k`;
 
-// What was paid, in cash, points or both: $147.40, 44.2k pts, or
-// $5.60 · 44.2k pts, with the exact points on hover. A zero next to the
-// other kind of payment is left out.
+// What was paid, in cash, points or both: $147.40, 44.2k, or
+// $5.60 · 44.2k, with the exact points on hover. A zero next to the other
+// kind of payment is left out.
 function cost({ usd_cents: cents, points }) {
   const parts = [];
   if (cents || (cents === 0 && !points))
     parts.push(esc(usd.format(dollars(cents))));
   if (points)
     parts.push(
-      `<span title="${number(points)} points">${esc(shortPoints(points))} <span class="cost-unit">pts</span></span>`,
+      `<span title="${number(points)} points">${esc(shortPoints(points))}</span>`,
     );
-  return parts.join(` <span class="cost-unit">·</span> `);
+  return parts.join(` <span class="cost-dot">·</span> `);
 }
 
 // Columns of the flights table, in order: header, cell HTML, and whether

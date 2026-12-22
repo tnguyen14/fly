@@ -609,10 +609,7 @@ html.auth-redirect body {
 .trips tr.alt-week td {
   background: color-mix(in srgb, var(--accent) 12%, var(--surface));
 }
-/* Intended flights (picked for travel): a bar on the left edge and bold. */
-.trips tr.intended td {
-  font-weight: 600;
-}
+/* Intended flights (picked for travel): a bar on the left edge. */
 .trips tr.intended td:first-child {
   box-shadow: inset 0.25rem 0 0 var(--accent);
 }
@@ -714,9 +711,8 @@ html.auth-redirect body {
     background: #8abcf2;
   }
 }
-/* "pts" and "·" in the Cost column, quieter than the amounts. */
-.trips .cost-unit {
-  font-weight: 400;
+/* The dot between cash and points in the Cost column. */
+.trips .cost-dot {
   color: var(--muted);
 }
 /* Day as colored text, one brown per day: sand, caramel, copper, rust,
