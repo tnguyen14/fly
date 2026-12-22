@@ -8,14 +8,14 @@ dry runs until the report is clean, then one write.
 
 ## Source
 
-The Credits tab, as of Dec 18, 2026:
+The Credits tab, as of Dec 22, 2026:
 
 | Item                  | Count                                                                                              |
 | --------------------- | -------------------------------------------------------------------------------------------------- |
-| Rows                  | 2,090, dated Sep 2023 to Dec 2026                                                                  |
-| Types                 | Purchase 1,283, Cancel 488, Transfer 237, Exchange 65, Wash 8, Currency Loss 5, Refund 3, Credit 1 |
+| Rows                  | 2,092, dated Sep 2023 to Dec 2026                                                                  |
+| Types                 | Purchase 1,285, Cancel 488, Transfer 237, Exchange 65, Wash 8, Currency Loss 5, Refund 3, Credit 1 |
 | Created credit labels | 678 (e.g. `120226-198.40-070327`)                                                                  |
-| Distinct flight refs  | 764, of which 339 are in Trips; most of the rest are cancelled flights                             |
+| Distinct flight refs  | 765, of which 298 are in Trips; most of the rest are cancelled flights                             |
 
 The summary cells at the top of the tab are sums over every row, e.g.
 `Delta Amex receivable` = rows crediting Delta Amex − rows debiting it.
@@ -123,18 +123,21 @@ and `liabilities:card:delta-amex`:
 
 | Row  | Credit              | Debit               |  Amount | Purpose |
 | ---- | ------------------- | ------------------- | ------: | ------- |
-| 1797 | `equity:adjustment` | card                |   $5.60 | commute |
-| 1798 | `equity:adjustment` | card                |  $54.99 | commute |
-| 1816 | card                | `equity:adjustment` | $153.47 | commute |
-| 1828 | card                | `equity:adjustment` |  $70.00 | commute |
-| 1829 | card                | `equity:adjustment` |  $72.00 | travel  |
-| 1923 | `equity:adjustment` | card                | $291.80 | commute |
-| 2002 | `equity:adjustment` | card                | $347.20 | commute |
-| 2032 | `equity:adjustment` | card                |   $1.61 | travel  |
+| 1799 | `equity:adjustment` | card                |   $5.60 | commute |
+| 1800 | `equity:adjustment` | card                |  $54.99 | commute |
+| 1818 | card                | `equity:adjustment` | $153.47 | commute |
+| 1830 | card                | `equity:adjustment` |  $70.00 | commute |
+| 1831 | card                | `equity:adjustment` |  $72.00 | travel  |
+| 1925 | `equity:adjustment` | card                | $291.80 | commute |
+| 2004 | `equity:adjustment` | card                | $347.20 | commute |
+| 2034 | `equity:adjustment` | card                |   $1.61 | travel  |
 
-- Purpose follows the funding column. Rows 1816, 1828 and 1829 have none, so
-  they take the purpose of the refund they offset (rows 1817, 1833 and 1834,
-  and 1830).
+- Purpose follows the funding column. Rows 1818, 1830 and 1831 have none, so
+  they take the purpose of the refund they offset (rows 1819, 1835 and 1836,
+  and 1832).
+- Row numbers are as of Dec 22, 2026. New rows are added at the top of the
+  sheet and shift them, so the script finds these rows by type, accounts and
+  amount.
 - The rows are undated. Each takes the date of the nearest dated row, or the
   row below on a tie, and `notes` says the date is estimated.
 
@@ -210,12 +213,12 @@ The dry run prints:
   WriteOff transactions (not created by the script).
 - Balances compared with the sheet's summary cells:
 
-| Computed                          | Sheet cell                   |            Today |
+| Computed                          | Sheet cell                   |  On Dec 22, 2026 |
 | --------------------------------- | ---------------------------- | ---------------: |
-| `liabilities:card:delta-amex`     | Delta Amex receivable        |          $354.89 |
-| `assets:credit:AA:commute`        | American Credits - PNC       |          $717.61 |
+| `liabilities:card:delta-amex`     | Delta Amex receivable        |          $702.45 |
+| `assets:credit:AA:commute`        | American Credits - PNC       |        $1,017.61 |
 | other `assets:credit:*` pools     | Delta / United Credits cells |            $0.00 |
-| Owed by purpose (commute, travel) | PNC payable, Travel payable  | $167.79, $187.10 |
+| Owed by purpose (commute, travel) | PNC payable, Travel payable  | $515.35, $187.10 |
 
 Fix rejected rows in the sheet and repeat until the report is clean.
 
@@ -228,8 +231,8 @@ Fix rejected rows in the sheet and repeat until the report is clean.
 
 ## Open questions
 
-1. Rows with no matching type (Credits tab row numbers):
-   - Credit: 1932, a $100 one-time card credit added to Delta Credits - PNC.
-   - Transfers from Delta Amex: 976 (to PNC, $77) and 1640 (to Travel,
+1. Rows with no matching type (Credits tab row numbers as of Dec 22, 2026):
+   - Credit: 1934, a $100 one-time card credit added to Delta Credits - PNC.
+   - Transfers from Delta Amex: 978 (to PNC, $77) and 1642 (to Travel,
      $228.52). The model's Transfer rules don't allow a card as the source.
-   - Currency Loss from Delta Credits - Travel with no credit named: 1948, 1950.
+   - Currency Loss from Delta Credits - Travel with no credit named: 1950, 1952.
