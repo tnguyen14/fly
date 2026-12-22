@@ -1125,12 +1125,6 @@ html.auth-redirect body {
   padding: 0;
   accent-color: var(--accent);
 }
-.upgrade {
-  align-items: end;
-}
-.upgrade .check {
-  min-height: 2.75rem;
-}
 
 /* Radio buttons as joined segments (Status) or pills (the others). The
    radio itself covers its label, invisible, so it keeps the keyboard and
@@ -1186,13 +1180,13 @@ html.auth-redirect body {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 16%, var(--surface));
 }
-.choices.cabins label:has(:checked) {
+.choices.tinted label:has(:checked) {
   border-color: hsl(var(--hue) calc(65% * var(--sat)) 45%);
   color: hsl(var(--hue) calc(65% * var(--sat)) 28%);
   background: hsl(var(--hue) calc(75% * var(--sat)) 88%);
 }
 @media (prefers-color-scheme: dark) {
-  .choices.cabins label:has(:checked) {
+  .choices.tinted label:has(:checked) {
     color: hsl(var(--hue) calc(80% * var(--sat)) 82%);
     background: hsl(var(--hue) calc(45% * var(--sat)) 24%);
   }
