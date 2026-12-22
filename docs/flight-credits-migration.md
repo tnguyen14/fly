@@ -22,20 +22,6 @@ The summary cells at the top of the tab are sums over every row, e.g.
 Summing the rows reproduces each cell exactly, so migrating the full history
 lets the result be checked against them.
 
-## Storage
-
-One list, `flight-credits/tri` (`/flight-credits/tri/items`), holds both
-models as items:
-
-| Item        | id     | Fields                                         |
-| ----------- | ------ | ---------------------------------------------- |
-| Transaction | `tr-N` | Transaction fields, with `entries` as an array |
-| Credit      | `cr-N` | Credit fields                                  |
-
-The id prefix tells the two apart. Accounts are not stored; the fixed list
-lives in the fly code. Numbers are assigned in date order, then sheet order
-(bottom to top) for rows on the same date.
-
 ## Approach
 
 ```text
@@ -53,6 +39,8 @@ lives in the fly code. Numbers are assigned in date order, then sheet order
 3. Convert. Map accounts, purpose and credits as in [Mapping](#mapping), and
    the listed rows as in [Special cases](#special-cases). A row that can't be
    converted is rejected with the reason; nothing is guessed.
+   Ids are numbered in date order, then sheet order (bottom to top) for rows
+   on the same date.
 4. Check. Run the checks in [Report](#report).
 5. Write. Dry run by default, writing `flight-credits-migration.json`.
    `--write` sends all items in one bulk call, refuses if the list is not
