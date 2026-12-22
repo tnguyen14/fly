@@ -1,6 +1,7 @@
 import { $, airportHue, esc } from "./lib/common.js";
 import { handleAuthRedirect, initAuth, isAuthRedirect } from "./lib/auth.js";
 import { offerConversion } from "./lib/convert-statuses.js";
+import { createEditor } from "./lib/editor.js";
 import {
   CABINS,
   STATUSES,
@@ -258,6 +259,9 @@ const COLUMNS = [
   },
 ];
 
+const editButton = (f) =>
+  `<button class="edit-btn" type="button" aria-label="${esc(`Edit ${formatFlightDate(f.date)} ${f.from} to ${f.to}`)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3z" /></svg></button>`;
+
 function flightsTable(groups) {
   // Leave out optional columns that no flight has a value for (e.g. PNR
   // before any are filled in).
@@ -278,7 +282,7 @@ function flightsTable(groups) {
   const body = groups
     .map(([title, list]) => {
       const open = yearStartsOpen(title);
-      const label = `<tr class="group"><th colspan="${columns.length}">${toggle(`${esc(title)} <span class="count">${list.length}</span>`, open)}</th></tr>`;
+      const label = `<tr class="group"><th colspan="${columns.length + 1}">${toggle(`${esc(title)} <span class="count">${list.length}</span>`, open)}</th></tr>`;
       // Alternate the background each time the week changes.
       let week;
       let shaded = true;
@@ -286,11 +290,14 @@ function flightsTable(groups) {
         const key = weekOf(f);
         if (key !== week) shaded = !shaded;
         week = key;
-        const cls = shaded ? ' class="alt-week"' : "";
-        return `<tr${cls}>${cellsOf
+        const cls = [
+          shaded && "alt-week",
+          f.id === editing && "editing",
+        ].filter(Boolean);
+        return `<tr class="${cls.join(" ")}" data-id="${esc(f.id)}">${cellsOf
           .get(f)
           .map((html) => `<td>${html}</td>`)
-          .join("")}</tr>`;
+          .join("")}<td class="edit-cell">${editButton(f)}</td></tr>`;
       });
       return `<tbody${open ? "" : ' class="collapsed"'}>${label}${rows.join("")}</tbody>`;
     })
@@ -298,7 +305,7 @@ function flightsTable(groups) {
   return `
     <div class="table-scroll trips">
       <table>
-        <thead><tr>${head}</tr></thead>
+        <thead><tr>${head}<th class="no-header edit-cell" aria-label="Edit"></th></tr></thead>
         ${body}
       </table>
     </div>`;
@@ -373,7 +380,10 @@ function toggle(label, open = true) {
 
 function onGroupToggle(e) {
   const row = e.target.closest(".trips tr.group, .summary tr.type");
-  if (!row) return;
+  if (row) toggleRow(row);
+}
+
+function toggleRow(row) {
   const button = row.querySelector(".row-toggle");
   const open = button.getAttribute("aria-expanded") !== "true";
   button.setAttribute("aria-expanded", String(open));
@@ -460,9 +470,14 @@ function summaries(upcoming, flown) {
 // Not flown yet.
 const UPCOMING = new Set(["watching", "booked"]);
 
+// Reservations from the lists API, and the id of the one open in the editor.
+let flights = [];
+let editing;
+
 // Those not flown yet show as Upcoming, flown ones by year. Cancelled ones
 // (kept for transactions to refer to) aren't shown.
-function renderFlights(flights) {
+function renderFlights() {
+  const $flights = $("flights");
   const sorted = [...flights].sort(byNewest);
   const upcoming = sorted.filter((f) => UPCOMING.has(f.status));
   const flown = sorted.filter((f) => f.status === "flown");
@@ -472,9 +487,43 @@ function renderFlights(flights) {
   Object.keys(years)
     .sort((a, b) => b - a)
     .forEach((year) => groups.push([year, years[year]]));
-  $("flights").innerHTML = groups.length
+  $flights.innerHTML = groups.length
     ? summaries(upcoming, flown) + flightsTable(groups)
     : `<p class="sub">No flights yet.</p>`;
+}
+
+const flightRow = (id) =>
+  id && $("flights").querySelector(`tr[data-id="${CSS.escape(id)}"]`);
+
+function setUpEditor(auth) {
+  let opener;
+  const editor = createEditor($("editor"), {
+    getToken: () => auth.getToken(),
+    onSaved: (flight) => {
+      flights = [...flights.filter((f) => f.id !== flight.id), flight];
+      renderFlights();
+      const row = flightRow(flight.id);
+      if (row.closest("tbody.collapsed"))
+        toggleRow(row.closest("tbody").querySelector("tr.group"));
+      row.scrollIntoView({ block: "nearest" });
+      // The row was drawn again, so its button lost the focus.
+      row.querySelector(".edit-btn").focus();
+    },
+    onToggle: (id) => {
+      flightRow(editing)?.classList.remove("editing");
+      editing = id;
+      flightRow(id)?.classList.add("editing");
+      document.body.classList.toggle("editing-flight", id !== undefined);
+      if (id === undefined) opener.focus();
+    },
+  });
+  $("flights").addEventListener("click", (e) => {
+    const row = e.target.closest("tr[data-id]");
+    // Selecting text in a row (such as a PNR to copy) doesn't open it.
+    if (!row || String(getSelection())) return;
+    opener = row.querySelector(".edit-btn");
+    editor.edit(flights.find((f) => f.id === row.dataset.id));
+  });
 }
 
 async function loadFlights(auth) {
@@ -482,9 +531,10 @@ async function loadFlights(auth) {
   $flights.textContent = "Loading flights…";
   $flights.addEventListener("click", onGroupToggle);
   try {
-    const flights = await getFlights(await auth.getToken());
+    flights = await getFlights(await auth.getToken());
     offerConversion($flights, flights, () => auth.getToken());
-    renderFlights(flights);
+    renderFlights();
+    setUpEditor(auth);
   } catch (e) {
     console.error("Couldn't load flights", e);
     $flights.textContent = `Couldn't load flights: ${e.message || e}`;
