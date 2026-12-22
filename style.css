@@ -876,6 +876,14 @@ html.auth-redirect body {
   outline-offset: 2px;
 }
 
+/* The flights heading, with the Add flight button. */
+.title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
 /* Flight rows open the editor. The pencil stays in view while the table
    scrolls sideways. */
 .trips tr[data-id] {
@@ -931,7 +939,7 @@ html.auth-redirect body {
   color: var(--surface);
 }
 
-/* Form to edit a flight: covers the page on narrow screens, and is a
+/* Form to add or edit a flight: covers the page on narrow screens, and is a
    panel beside the flights table from 60em (PANEL_QUERY in lib/editor.js). */
 .editor {
   --head-height: 3.5rem;
@@ -1008,6 +1016,12 @@ html.auth-redirect body {
 }
 .editor-id code {
   font: 500 0.75rem var(--mono);
+}
+.editor-note {
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
 }
 .field-set {
   display: grid;

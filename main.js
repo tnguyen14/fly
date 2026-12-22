@@ -487,19 +487,28 @@ const flightRow = (id) =>
   id && $("flights").querySelector(`tr[data-id="${CSS.escape(id)}"]`);
 
 function setUpEditor(auth) {
-  let opener;
+  const $add = $("addFlight");
+  let opener = $add;
   const editor = createEditor($("editor"), {
     getToken: () => auth.getToken(),
+    findFlight: async (id) => {
+      const find = () => flights.find((f) => f.id === id);
+      if (!find()) {
+        flights = await getFlights(await auth.getToken());
+        renderFlights();
+      }
+      return find();
+    },
     onSaved: (flight) => {
       flights = [...flights.filter((f) => f.id !== flight.id), flight];
       renderFlights();
       const row = flightRow(flight.id);
-      if (!row) return; // Cancelled, so it's no longer listed.
+      if (!row) return $add.focus(); // Cancelled, so it's no longer listed.
       if (row.closest("tbody.collapsed"))
         toggleRow(row.closest("tbody").querySelector("tr.group"));
       row.scrollIntoView({ block: "nearest" });
       // The row was drawn again, so its button lost the focus.
-      row.querySelector(".edit-btn").focus();
+      if (editing === undefined) row.querySelector(".edit-btn").focus();
     },
     onToggle: (id) => {
       flightRow(editing)?.classList.remove("editing");
@@ -509,6 +518,10 @@ function setUpEditor(auth) {
       if (id === undefined) opener.focus();
     },
   });
+  $add.onclick = () => {
+    opener = $add;
+    editor.add();
+  };
   $("flights").addEventListener("click", (e) => {
     const row = e.target.closest("tr[data-id]");
     // Selecting text in a row (such as a PNR to copy) doesn't open it.
@@ -516,6 +529,7 @@ function setUpEditor(auth) {
     opener = row.querySelector(".edit-btn");
     editor.edit(flights.find((f) => f.id === row.dataset.id));
   });
+  $add.hidden = false;
 }
 
 async function loadFlights(auth) {
