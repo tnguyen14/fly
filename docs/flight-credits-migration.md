@@ -72,16 +72,16 @@ first.
 
 ### Transaction type
 
-| Sheet type    | Transaction | Notes                                                     |
-| ------------- | ----------- | --------------------------------------------------------- |
-| Purchase      | Purchase    |                                                           |
-| Cancel        | Cancel      | Debit `Delta Amex` = refund to the card                   |
-| Refund        | Cancel      | Refund to the card                                        |
-| Exchange      | Exchange    | $0 rows are dropped and listed                            |
-| Transfer      | Transfer    | Rows crediting `Delta Amex` (2) are rejected, see below   |
-| Currency Loss | WriteOff    | Loss or gain by direction                                 |
-| Wash          | Adjustment  | See [Wash rows](#wash-rows); row 2032 is an open question |
-| Credit        | —           | Rejected, see below                                       |
+| Sheet type    | Transaction | Notes                                                   |
+| ------------- | ----------- | ------------------------------------------------------- |
+| Purchase      | Purchase    |                                                         |
+| Cancel        | Cancel      | Debit `Delta Amex` = refund to the card                 |
+| Refund        | Cancel      | Refund to the card                                      |
+| Exchange      | Exchange    | $0 rows are dropped and listed                          |
+| Transfer      | Transfer    | Rows crediting `Delta Amex` (2) are rejected, see below |
+| Currency Loss | WriteOff    | Loss or gain by direction                               |
+| Wash          | Adjustment  | See [Wash rows](#wash-rows)                             |
+| Credit        | —           | Rejected, see below                                     |
 
 ### Accounts
 
@@ -130,6 +130,7 @@ and `liabilities:card:delta-amex`:
 | 1829 | card                | `equity:adjustment` |  $72.00 | travel  |
 | 1923 | `equity:adjustment` | card                | $291.80 | commute |
 | 2002 | `equity:adjustment` | card                | $347.20 | commute |
+| 2032 | `equity:adjustment` | card                |   $1.61 | travel  |
 
 - Purpose follows the funding column. Rows 1816, 1828 and 1829 have none, so
   they take the purpose of the refund they offset (rows 1817, 1833 and 1834,
@@ -228,8 +229,6 @@ Fix rejected rows in the sheet and repeat until the report is clean.
 ## Open questions
 
 1. Rows with no matching type (Credits tab row numbers):
-   - Wash: 2032 (Travel to Delta Amex, $1.61), a currency loss. The model's
-     currency loss doesn't change the card balance, and this row lowers it.
    - Credit: 1932, a $100 one-time card credit added to Delta Credits - PNC.
    - Transfers from Delta Amex: 976 (to PNC, $77) and 1640 (to Travel,
      $228.52). The model's Transfer rules don't allow a card as the source.
