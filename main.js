@@ -197,13 +197,24 @@ function cabinClass(value) {
   return `<span class="pill class-pill" title="${esc(CABINS[value] ?? value)}" style="--hue: ${hue}; --sat: ${sat}">${esc(label)}</span>`;
 }
 
-// How a flight was upgraded: an arrow for a complimentary upgrade, and an
-// arrow with the certificate's name (GUC, RUC) when one was used.
-function upgradeMark(f) {
-  if (!f.comp_upgrade && !f.upgrade_cert) return "";
-  const cert = esc(f.upgrade_cert ?? "");
-  const title = cert ? `Upgraded with ${cert}` : "Complimentary upgrade";
-  return `<span class="upgrade-mark" title="${title}" role="img" aria-label="${title}">↑${cert && ` ${cert}`}</span>`;
+// How a flight was upgraded, as a small round badge: ↑ for a complimentary
+// upgrade, or the certificate's first letter, each with a color (in
+// style.css). Other certificates show their own text in gray.
+const CERTS = {
+  GUC: { letter: "G", name: "Global Upgrade Certificate (GUC)" },
+  RUC: { letter: "R", name: "Regional Upgrade Certificate (RUC)" },
+};
+
+function upgradeBadge(f) {
+  const cert = f.upgrade_cert;
+  if (!cert && !f.comp_upgrade) return "";
+  const known = CERTS[cert];
+  const kind = !cert ? "comp" : known ? cert.toLowerCase() : "other";
+  const label = cert ? (known?.letter ?? cert) : "↑";
+  const title = cert
+    ? `Upgraded with ${known?.name ?? cert}`
+    : "Complimentary upgrade";
+  return `<span class="upgrade-badge ${kind}" title="${esc(title)}" role="img" aria-label="${esc(title)}">${esc(label)}</span>`;
 }
 
 // The cabin actually flown, once flown (class_flown is only stored when it
@@ -211,8 +222,8 @@ function upgradeMark(f) {
 // shows as soon as it's recorded, even before the flight.
 function classFlown(f) {
   const cabin = f.status === "flown" ? cabinFlown(f) : f.class_flown;
-  const mark = upgradeMark(f);
-  return (f.status === "flown" || mark ? cabinClass(cabin) : "") + mark;
+  const badge = upgradeBadge(f);
+  return (f.status === "flown" || badge ? cabinClass(cabin) : "") + badge;
 }
 
 const text = (value) => esc(value ?? "");

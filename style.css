@@ -661,19 +661,43 @@ html.auth-redirect body {
 .trips .class-pill {
   font-weight: 500;
 }
-/* How a flight was upgraded, after the Class Flown pill: ↑ or ↑ GUC. */
-.trips .upgrade-mark {
-  font-size: 0.75rem;
-  font-weight: 600;
-  white-space: nowrap;
-  color: #2b7a3b;
+/* How a flight was upgraded, after the Class Flown pill: a small solid
+   circle, so it isn't mistaken for a cabin. */
+.trips .upgrade-badge {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 1.125rem;
+  padding: 0 0.25rem;
+  border-radius: 999rem;
+  font-size: 0.6875rem;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.125rem;
+  text-align: center;
+  color: var(--surface);
+  background: var(--muted);
 }
-.trips .class-pill + .upgrade-mark {
-  margin-left: 0.3125rem;
+.trips .class-pill + .upgrade-badge {
+  margin-left: 0.25rem;
+}
+.trips .upgrade-badge.comp {
+  background: #2b7a3b;
+}
+.trips .upgrade-badge.guc {
+  background: #7b3fb5;
+}
+.trips .upgrade-badge.ruc {
+  background: #1f63b0;
 }
 @media (prefers-color-scheme: dark) {
-  .trips .upgrade-mark {
-    color: #7fd08f;
+  .trips .upgrade-badge.comp {
+    background: #7fd08f;
+  }
+  .trips .upgrade-badge.guc {
+    background: #c9a2f0;
+  }
+  .trips .upgrade-badge.ruc {
+    background: #8abcf2;
   }
 }
 /* Day as colored text, one brown per day: sand, caramel, copper, rust,
