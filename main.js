@@ -494,6 +494,7 @@ function setUpEditor(auth) {
       flights = [...flights.filter((f) => f.id !== flight.id), flight];
       renderFlights();
       const row = flightRow(flight.id);
+      if (!row) return; // Cancelled, so it's no longer listed.
       if (row.closest("tbody.collapsed"))
         toggleRow(row.closest("tbody").querySelector("tr.group"));
       row.scrollIntoView({ block: "nearest" });
