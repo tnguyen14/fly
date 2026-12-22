@@ -72,16 +72,16 @@ first.
 
 ### Transaction type
 
-| Sheet type    | Transaction | Notes                                                   |
-| ------------- | ----------- | ------------------------------------------------------- |
-| Purchase      | Purchase    |                                                         |
-| Cancel        | Cancel      | Debit `Delta Amex` = refund to the card                 |
-| Refund        | Cancel      | Refund to the card                                      |
-| Exchange      | Exchange    | $0 rows are dropped and listed                          |
-| Transfer      | Transfer    | Rows crediting `Delta Amex` (2) are rejected, see below |
-| Currency Loss | WriteOff    | Loss or gain by direction                               |
-| Wash          | —           | Rejected, see below                                     |
-| Credit        | —           | Rejected, see below                                     |
+| Sheet type    | Transaction | Notes                                                     |
+| ------------- | ----------- | --------------------------------------------------------- |
+| Purchase      | Purchase    |                                                           |
+| Cancel        | Cancel      | Debit `Delta Amex` = refund to the card                   |
+| Refund        | Cancel      | Refund to the card                                        |
+| Exchange      | Exchange    | $0 rows are dropped and listed                            |
+| Transfer      | Transfer    | Rows crediting `Delta Amex` (2) are rejected, see below   |
+| Currency Loss | WriteOff    | Loss or gain by direction                                 |
+| Wash          | Adjustment  | See [Wash rows](#wash-rows); row 2032 is an open question |
+| Credit        | —           | Rejected, see below                                       |
 
 ### Accounts
 
@@ -115,6 +115,28 @@ Transfer from `assets:funding:pnc` pays for `commute`, and one from
 each purpose owes is its card purchases − card refunds − Transfers from its
 funding accounts to the card, the same netting as the sheet's payable cells.
 
+### Wash rows
+
+Wash rows were entered to make balances match and have no payment behind
+them. Each becomes an Adjustment with one entry between `equity:adjustment`
+and `liabilities:card:delta-amex`:
+
+| Row  | Credit              | Debit               |  Amount | Purpose |
+| ---- | ------------------- | ------------------- | ------: | ------- |
+| 1797 | `equity:adjustment` | card                |   $5.60 | commute |
+| 1798 | `equity:adjustment` | card                |  $54.99 | commute |
+| 1816 | card                | `equity:adjustment` | $153.47 | commute |
+| 1828 | card                | `equity:adjustment` |  $70.00 | commute |
+| 1829 | card                | `equity:adjustment` |  $72.00 | travel  |
+| 1923 | `equity:adjustment` | card                | $291.80 | commute |
+| 2002 | `equity:adjustment` | card                | $347.20 | commute |
+
+- Purpose follows the funding column. Rows 1816, 1828 and 1829 have none, so
+  they take the purpose of the refund they offset (rows 1817, 1833 and 1834,
+  and 1830).
+- The rows are undated. Each takes the date of the nearest dated row, or the
+  row below on a tie, and `notes` says the date is estimated.
+
 ### Flight ref
 
 `010627-DL-JFK-FCO-2025` → `2027-01-06-DL-JFK-FCO-2025`. A ref with no
@@ -144,13 +166,13 @@ same id, and are listed in the report.
 
 ### Other fields
 
-| Column         | Field          | Conversion                          |
-| -------------- | -------------- | ----------------------------------- |
-| Date           | `date`         | `2026-12-14`; blank → rejected (13) |
-| Amount         | entry `amount` | `$123.70` → `12370`                 |
-| eTicket Number | `ticketNumber` | as is, trimmed                      |
-| Reservation    | —              | already `pnr` on the flight         |
-| Notes          | `notes`        | as is                               |
+| Column         | Field          | Conversion                                                            |
+| -------------- | -------------- | --------------------------------------------------------------------- |
+| Date           | `date`         | `2026-12-14`; blank → rejected (5), except on [Wash rows](#wash-rows) |
+| Amount         | entry `amount` | `$123.70` → `12370`                                                   |
+| eTicket Number | `ticketNumber` | as is, trimmed                                                        |
+| Reservation    | —              | already `pnr` on the flight                                           |
+| Notes          | `notes`        | as is                                                                 |
 
 ### Credits
 
@@ -206,9 +228,8 @@ Fix rejected rows in the sheet and repeat until the report is clean.
 ## Open questions
 
 1. Rows with no matching type (Credits tab row numbers):
-   - Wash, undated: 1797, 1798, 1816, 1828, 1829, 1923, 2002, 2032. Several
-     equal a card charge or refund next to them, e.g. 2002 ($347.20) equals 2003
-     and 2004 together.
+   - Wash: 2032 (Travel to Delta Amex, $1.61), a currency loss. The model's
+     currency loss doesn't change the card balance, and this row lowers it.
    - Credit: 1932, a $100 one-time card credit added to Delta Credits - PNC.
    - Transfers from Delta Amex: 976 (to PNC, $77) and 1640 (to Travel,
      $228.52). The model's Transfer rules don't allow a card as the source.
