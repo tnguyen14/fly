@@ -1148,13 +1148,25 @@ html.auth-redirect body {
   font-size: 0.8125rem;
   color: var(--warn);
 }
+.editor-confirm {
+  display: grid;
+  gap: 0.625rem;
+  font-size: 0.875rem;
+}
 .editor-actions {
   display: flex;
   flex-direction: column-reverse;
   gap: 0.625rem;
 }
-.editor-foot .btn {
+.editor-foot .btn,
+.editor-foot .link {
   min-height: 2.75rem;
+}
+.editor .danger {
+  color: var(--warn);
+}
+.editor .btn.danger {
+  border-color: var(--warn);
 }
 .editor .wide-only {
   display: none;
@@ -1228,7 +1240,11 @@ html.auth-redirect body {
     align-items: center;
     justify-content: flex-end;
   }
-  .editor-foot .btn {
+  .editor-actions .link {
+    margin-right: auto;
+  }
+  .editor-foot .btn,
+  .editor-foot .link {
     min-height: 2.25rem;
   }
 }
