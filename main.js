@@ -4,7 +4,9 @@ import { offerConversion } from "./lib/convert-statuses.js";
 import { createEditor } from "./lib/editor.js";
 import {
   CABINS,
+  CABIN_PILLS,
   STATUSES,
+  TRAVEL_ICONS,
   TRAVEL_TYPES,
   byNewest,
   cabinFlown,
@@ -177,7 +179,6 @@ function dayText(value) {
 
 // Travel type shows as an emoji, with the word on hover and for screen
 // readers. Other values show as text.
-const TRAVEL_ICONS = { commute: "🏢", travel: "🧳" };
 const travelLabel = (value) => TRAVEL_TYPES[value] ?? String(value ?? "");
 
 function travelType(value) {
@@ -189,18 +190,10 @@ function travelType(value) {
 }
 
 // Cabin class (Class purchased, Class Flown) shows as a short pill, with the
-// full name on hover: [label, hue, saturation], muted so the airline pills
-// stand out more. Other values show as a gray pill with their own text.
-const CLASSES = {
-  economy: ["Econ", 212, 0.8], // blue
-  premium_economy: ["P. Econ", 140, 0.35], // soft green
-  business: ["Biz", 45, 0.6], // gold
-  first: ["First", 280, 0.35], // muted purple
-};
-
+// full name on hover. Other values show as a gray pill with their own text.
 function cabinClass(value) {
   if (!value) return "";
-  const [label, hue, sat] = CLASSES[value] ?? [value, 0, 0];
+  const [label, hue, sat] = CABIN_PILLS[value] ?? [value, 0, 0];
   return `<span class="pill class-pill" title="${esc(CABINS[value] ?? value)}" style="--hue: ${hue}; --sat: ${sat}">${esc(label)}</span>`;
 }
 

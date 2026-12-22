@@ -1054,18 +1054,30 @@ html.auth-redirect body {
   padding: 0;
   accent-color: var(--accent);
 }
+.upgrade {
+  align-items: end;
+}
+.upgrade .check {
+  min-height: 2.75rem;
+}
 
-/* Radio buttons as joined segments. The radio itself covers its label,
-   invisible, so it keeps the keyboard and the browser's "please select"
-   message. */
-.segments {
+/* Radio buttons as joined segments (Status) or pills (the others). The
+   radio itself covers its label, invisible, so it keeps the keyboard and
+   the browser's "please select" message. */
+.segments,
+.choices {
   display: flex;
+  gap: 0.375rem;
+}
+.segments {
+  gap: 0;
   border: 1px solid var(--border);
   border-radius: 0.5rem;
   background: var(--surface);
   overflow: hidden;
 }
-.segments label {
+.segments label,
+.choices label {
   position: relative;
   flex: 1;
   display: grid;
@@ -1079,7 +1091,13 @@ html.auth-redirect body {
 .segments label + label {
   border-left: 1px solid var(--border);
 }
-.segments input {
+.choices label {
+  border: 1px solid var(--border);
+  border-radius: 999rem;
+  background: var(--surface);
+}
+.segments input,
+.choices input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1093,8 +1111,28 @@ html.auth-redirect body {
   background: var(--accent);
   color: var(--surface);
 }
+.choices label:has(:checked) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+}
+.choices.cabins label:has(:checked) {
+  border-color: hsl(var(--hue) calc(65% * var(--sat)) 45%);
+  color: hsl(var(--hue) calc(65% * var(--sat)) 28%);
+  background: hsl(var(--hue) calc(75% * var(--sat)) 88%);
+}
+@media (prefers-color-scheme: dark) {
+  .choices.cabins label:has(:checked) {
+    color: hsl(var(--hue) calc(80% * var(--sat)) 82%);
+    background: hsl(var(--hue) calc(45% * var(--sat)) 24%);
+  }
+}
+.segments label:has(:focus-visible),
+.choices label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .segments label:has(:focus-visible) {
-  outline: 2px solid var(--fg);
+  outline-color: var(--fg);
   outline-offset: -3px;
 }
 
@@ -1165,10 +1203,12 @@ html.auth-redirect body {
     height: 2.375rem;
     font-size: 0.875rem;
   }
-  .segments label {
+  .segments label,
+  .choices label {
     min-height: 2.25rem;
   }
   .segments label,
+  .choices label,
   .check {
     font-size: 0.8125rem;
   }
