@@ -167,7 +167,7 @@ function airlineColor(code) {
 function airlinePill(code) {
   if (!code) return "";
   const [hue, sat] = airlineColor(code);
-  return `<span class="pill airline-pill" style="--hue: ${hue}; --sat: ${sat}">${esc(code)}</span>`;
+  return `<span class="pill" style="--hue: ${hue}; --sat: ${sat}">${esc(code)}</span>`;
 }
 
 function dayText(value) {

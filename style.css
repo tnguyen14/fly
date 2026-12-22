@@ -613,15 +613,9 @@ html.auth-redirect body {
 .trips tr.intended td:first-child {
   box-shadow: inset 0.25rem 0 0 var(--accent);
 }
-/* Flights being watched aren't ticketed yet: gray text, and an outlined
-   airline pill. */
+/* Flights being watched aren't ticketed yet: gray text. */
 .trips tr.watching :is(td, .day) {
   color: var(--muted);
-}
-.trips tr.watching .airline-pill {
-  background: none;
-  outline: 1px dashed currentColor;
-  outline-offset: -1px;
 }
 /* Group label rows (Upcoming, each year) get a soft warm tint, distinct
    from the blue week shading. */
