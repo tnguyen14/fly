@@ -102,7 +102,7 @@ export function convert(rows, today) {
       item.status === "booked" &&
       String(cells.get("flag") ?? "").trim() === "I"
     )
-      item.status = "intended";
+      item.intended = true;
     item.travel_type = field("Travel type", (v) =>
       choice(new Set(["commute", "travel"]))(v.toLowerCase()),
     );

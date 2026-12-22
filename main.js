@@ -2,13 +2,13 @@ import { $, airportHue, esc } from "./lib/common.js";
 import { handleAuthRedirect, initAuth, isAuthRedirect } from "./lib/auth.js";
 import {
   CABINS,
-  FLIGHTS_ITEMS,
   STATUSES,
-  LISTS_API,
   TRAVEL_TYPES,
   byNewest,
   cabinFlown,
   dayOf,
+  getFlights,
+  isIntended,
   weekOf,
   yearOf,
 } from "./lib/flights.js";
@@ -87,19 +87,6 @@ async function copyToken() {
     $btn.textContent = "Press ⌘C / Ctrl+C";
   }
   setTimeout(() => ($btn.textContent = "Copy"), 2000);
-}
-
-// Reservations from the lists API (list flights/tri), one item each. Those
-// not flown yet show as Upcoming, flown ones by year. Cancelled ones (kept
-// for transactions to refer to) aren't shown.
-async function getFlights(token) {
-  const res = await fetch(`${LISTS_API}${FLIGHTS_ITEMS}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) throw new Error(`${FLIGHTS_ITEMS} returned ${res.status}`);
-  const items = await res.json();
-  if (!Array.isArray(items)) throw new Error("Expected a list of flights");
-  return items;
 }
 
 // YYYY-MM-DD -> MM/DD/YY, e.g. 2027-01-01 -> 01/01/27.
@@ -258,13 +245,15 @@ const COLUMNS = [
   },
   { label: "Accruals", cell: (f) => number(f.accruals) },
   // Upcoming reservations that aren't simply booked: Intended (picked for
-  // travel, the sheet's Flag "I") or Open (not ticketed yet).
+  // travel) or Watching (not ticketed yet).
   {
     label: "Status",
     cell: (f) =>
-      f.status === "intended" || f.status === "open"
-        ? text(STATUSES[f.status])
-        : "",
+      isIntended(f)
+        ? "Intended"
+        : f.status === "watching"
+          ? text(STATUSES.watching)
+          : "",
   },
 ];
 
@@ -444,7 +433,7 @@ function summaryTable(label, flightsByYear, { collapseOld = false } = {}) {
 // those booked), and flown ones: side by side on medium screens, stacked on
 // phones and in the sidebar.
 function summaries(upcoming, flown) {
-  const intended = upcoming.filter((f) => f.status === "intended");
+  const intended = upcoming.filter(isIntended);
   // Beside the flights table on wide screens (open), above it on narrow
   // ones (closed), so the flights list stays the main view.
   const open = matchMedia(SIDEBAR_QUERY).matches ? " open" : "";
@@ -467,9 +456,11 @@ function summaries(upcoming, flown) {
     </details>`;
 }
 
-// Not flown yet: planned, ticketed, or ticketed and picked for travel.
-const UPCOMING = new Set(["open", "booked", "intended"]);
+// Not flown yet.
+const UPCOMING = new Set(["watching", "booked"]);
 
+// Those not flown yet show as Upcoming, flown ones by year. Cancelled ones
+// (kept for transactions to refer to) aren't shown.
 function renderFlights(flights) {
   const sorted = [...flights].sort(byNewest);
   const upcoming = sorted.filter((f) => UPCOMING.has(f.status));

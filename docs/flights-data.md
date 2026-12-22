@@ -13,10 +13,12 @@ trip, which can include connecting flights.
 | `date`              | string       | yes      | `2027-01-19`                 | Date of the first departure, local to its airport, `YYYY-MM-DD` |
 | `sched_dep`         | string       | yes      | `06:05`                      | Scheduled time of the first departure, local, 24-hour `HH:MM`   |
 | `airline`           | `Airline`    | yes      | `DL`                         | Airline the reservation is with                                 |
+| `flight_number`     | string       | no       | `2105`                       | Number of the first flight, without the airline code            |
 | `pnr`               | string       | no       | `JEAQ3N`                     | Reservation code (PNR) from the airline                         |
 | `from`              | `Airport`    | yes      | `BOS`                        | Origin airport                                                  |
 | `to`                | `Airport`    | yes      | `JFK`                        | Final destination airport                                       |
 | `status`            | `Status`     | yes      | `booked`                     | Reservation status                                              |
+| `intended`          | boolean      | no       | `true`                       | Picked for travel, only for `booked` reservations               |
 | `travel_type`       | `TravelType` | yes      | `commute`                    | Purpose of the trip                                             |
 | `class_purchased`   | `Cabin`      | yes      | `economy`                    | Cabin booked                                                    |
 | `class_flown`       | `Cabin`      | no       | `premium_economy`            | Cabin flown, only when it differs from `class_purchased`        |
@@ -77,19 +79,24 @@ airport list the site already uses, rather than a list kept by hand.
 
 ### `Status`
 
-| Value       | Meaning                                            |
-| ----------- | -------------------------------------------------- |
-| `open`      | Planned, not ticketed yet                          |
-| `booked`    | Ticketed, not flown yet                            |
-| `intended`  | Ticketed reservation currently selected for travel |
-| `flown`     | Flown                                              |
-| `cancelled` | Cancelled                                          |
+| Value       | Meaning                      |
+| ----------- | ---------------------------- |
+| `watching`  | Watching fares, not ticketed |
+| `booked`    | Ticketed, not flown yet      |
+| `flown`     | Flown                        |
+| `cancelled` | Cancelled                    |
 
-Ticketing changes `open` to `booked`. A ticketed reservation can switch
-between `booked` and `intended` as plans change. Either becomes `flown`
+Ticketing changes `watching` to `booked`, and `booked` becomes `flown`
 after travel.
 When a flight is cancelled, its status becomes `cancelled` and the item is
 kept, so transactions can reference it.
+
+### Intended
+
+`intended` is a separate yes/no on a `booked` reservation: ticketed and
+currently picked for travel. It can be switched on and off as plans change
+without changing the status. It isn't stored on other statuses (sent as
+`null` when a reservation stops being `booked`).
 
 ### `TravelType`
 
