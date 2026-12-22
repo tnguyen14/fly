@@ -2,12 +2,14 @@ import { $, airportHue, esc } from "./lib/common.js";
 import { handleAuthRedirect, initAuth, isAuthRedirect } from "./lib/auth.js";
 import { createEditor } from "./lib/editor.js";
 import {
+  AIRLINES,
   CABINS,
   CABIN_PILLS,
   STATUSES,
   TRAVEL_ICONS,
   TRAVEL_TYPES,
   UPGRADES,
+  advanceDays,
   byNewest,
   dayOf,
   getFlights,
@@ -170,15 +172,6 @@ function airlinePill(code) {
   return `<span class="pill" style="--hue: ${hue}; --sat: ${sat}">${esc(code)}</span>`;
 }
 
-// The airline pill in the flights table. If the flight has a PNR, the pill is
-// a button that shows it in a small popover (placed under it in style.css).
-function airline(f) {
-  if (!f.pnr) return airlinePill(f.airline);
-  const [hue, sat] = airlineColor(f.airline);
-  const id = esc(`pnr-${f.id}`);
-  return `<button class="pill pnr-btn" type="button" popovertarget="${id}" title="Show PNR" aria-label="${esc(f.airline)}, show PNR" style="--hue: ${hue}; --sat: ${sat}">${esc(f.airline)}</button><span class="pnr" id="${id}" popover>${esc(f.pnr)}</span>`;
-}
-
 function dayText(value) {
   return DAYS.has(value)
     ? `<span class="day ${value.toLowerCase()}">${esc(value)}</span>`
@@ -251,11 +244,17 @@ function cost({ usd_cents: cents, points }) {
 // Columns of the flights table, in order: header, cell HTML, and whether
 // the header is left blank, so the column is only as wide as its values
 // (AA, DL, 🏢, 🧳 make the column clear on their own). Flown is implied by
-// the group a flight is in, and Advance days is left out to save room.
+// the group a flight is in. What isn't here is in the row's details. Day is
+// the button that shows them, for the keyboard; a press anywhere on the row
+// does the same.
 const COLUMNS = [
-  { label: "Day", cell: (f) => dayText(dayOf(f)) },
+  {
+    label: "Day",
+    cell: (f) =>
+      `<button class="details-btn" type="button" aria-expanded="false">${dayText(dayOf(f))}</button>`,
+  },
   { label: "Date", cell: (f) => text(formatFlightDate(f.date)) },
-  { label: "Airline", noHeader: true, cell: airline },
+  { label: "Airline", noHeader: true, cell: (f) => airlinePill(f.airline) },
   { label: "Route", cell: route },
   { label: "Sched. Dep.", cell: (f) => text(formatTime12(f.sched_dep)) },
   { label: "Cost", cell: cost },
@@ -275,6 +274,45 @@ const COLUMNS = [
   },
   { label: "Accruals", cell: (f) => number(f.accruals) },
 ];
+
+// Shown under a flight's row when it's pressed: label, value HTML.
+const DETAILS = [
+  { label: "PNR", value: (f) => f.pnr && `<code>${esc(f.pnr)}</code>` },
+  {
+    label: "Flight",
+    value: (f) =>
+      esc(
+        [AIRLINES[f.airline] ?? f.airline, f.flight_number]
+          .filter(Boolean)
+          .join(" "),
+      ),
+  },
+  {
+    label: "Purchased",
+    value: (f) => {
+      const days = advanceDays(f);
+      return days == null ? "" : `${days} ${days === 1 ? "day" : "days"} ahead`;
+    },
+  },
+];
+
+function toggleDetails(row, f) {
+  const open = row.classList.toggle("open");
+  row.querySelector(".details-btn").setAttribute("aria-expanded", String(open));
+  if (!open) return row.nextElementSibling.remove();
+  const items = DETAILS.map(
+    ({ label, value }) =>
+      `<div><dt>${esc(label)}</dt><dd>${value(f) || "–"}</dd></div>`,
+  ).join("");
+  // Shaded and marked like the flight's own row.
+  const cls = ["alt-week", "intended", "watching"].filter((c) =>
+    row.classList.contains(c),
+  );
+  row.insertAdjacentHTML(
+    "afterend",
+    `<tr class="${["details", ...cls].join(" ")}"><td colspan="${row.cells.length}"><dl>${items}</dl></td></tr>`,
+  );
+}
 
 const editButton = (f) =>
   `<button class="edit-btn" type="button" aria-label="${esc(`Edit ${formatFlightDate(f.date)} ${f.from} to ${f.to}`)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3z" /></svg></button>`;
@@ -556,23 +594,18 @@ function setUpEditor(auth) {
     opener = $add;
     editor.add();
   };
-  // A click that closes an open PNR shouldn't also open the row under it. The
-  // PNR is already closed by the time of the click, so check when it starts.
-  let closingPnr = false;
-  document.addEventListener(
-    "pointerdown",
-    () => (closingPnr = !!document.querySelector(".pnr:popover-open")),
-    true,
-  );
   $("flights").addEventListener("click", (e) => {
     const row = e.target.closest("tr[data-id]");
-    // Showing the PNR, or selecting text in a row, doesn't open it.
-    if (!row || e.target.closest(".pnr-btn, .pnr") || String(getSelection()))
-      return;
-    // Clicks from the keyboard (detail 0) have no pointerdown.
-    if (closingPnr && e.detail) return;
-    opener = row.querySelector(".edit-btn");
-    editor.edit(flights.find((f) => f.id === row.dataset.id));
+    if (!row) return;
+    const flight = flights.find((f) => f.id === row.dataset.id);
+    const pencil = e.target.closest(".edit-btn");
+    if (pencil) {
+      opener = pencil;
+      editor.edit(flight);
+    } else if (!String(getSelection())) {
+      // Selecting text in a row doesn't show its details.
+      toggleDetails(row, flight);
+    }
   });
   $add.hidden = false;
 }
