@@ -714,6 +714,11 @@ html.auth-redirect body {
     background: #8abcf2;
   }
 }
+/* "pts" and "+" in the Cost column, quieter than the amounts. */
+.trips .cost-unit {
+  font-weight: 400;
+  color: var(--muted);
+}
 /* Day as colored text, one brown per day: sand, caramel, copper, rust,
    olive, umber, chocolate. They differ in warmth as well as lightness so
    each day is easy to tell apart. */

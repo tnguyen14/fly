@@ -224,6 +224,17 @@ function cabins(f) {
 const text = (value) => esc(value ?? "");
 const number = (value) => (value == null ? "" : esc(whole.format(value)));
 
+// What was paid, in cash, points or both: $147.40, 44,200 pts, or
+// $5.60 + 44,200 pts. A zero next to the other kind of payment is left out.
+function cost({ usd_cents: cents, points }) {
+  const parts = [];
+  if (cents || (cents === 0 && !points))
+    parts.push(esc(usd.format(dollars(cents))));
+  if (points)
+    parts.push(`${number(points)} <span class="cost-unit">pts</span>`);
+  return parts.join(` <span class="cost-unit">+</span> `);
+}
+
 // Columns of the flights table, in order: header, cell HTML, and whether
 // the header is left blank, so the column is only as wide as its values
 // (AA, DL, 🏢, 🧳 make the column clear on their own). Flown is implied by
@@ -235,11 +246,7 @@ const COLUMNS = [
   { label: "Route", cell: route },
   { label: "PNR", cell: (f) => text(f.pnr) },
   { label: "Sched. Dep.", cell: (f) => text(formatTime12(f.sched_dep)) },
-  {
-    label: "USD",
-    cell: (f) => (f.usd_cents == null ? "" : usd.format(dollars(f.usd_cents))),
-  },
-  { label: "Points", cell: (f) => number(f.points) },
+  { label: "Cost", cell: cost },
   {
     label: "Credit Expiry",
     cell: (f) => text(f.credit_expires_on && formatDate(f.credit_expires_on)),
