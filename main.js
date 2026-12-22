@@ -1,5 +1,6 @@
 import { $, airportHue, esc } from "./lib/common.js";
 import { handleAuthRedirect, initAuth, isAuthRedirect } from "./lib/auth.js";
+import { offerConversion } from "./lib/convert-upgrades.js";
 import { createEditor } from "./lib/editor.js";
 import {
   CABINS,
@@ -13,7 +14,6 @@ import {
   dayOf,
   getFlights,
   isIntended,
-  upgradeOf,
   weekOf,
   yearOf,
 } from "./lib/flights.js";
@@ -202,7 +202,7 @@ function cabinClass(value) {
 // upgrade, or the certificate's first letter, each with a color (in
 // style.css). Other certificates show their own text in gray.
 function upgradeBadge(f) {
-  const upgrade = upgradeOf(f);
+  const { upgrade } = f;
   if (!upgrade) return "";
   const known = UPGRADES[upgrade];
   const title = `Upgrade: ${known?.name ?? upgrade}`;
@@ -552,6 +552,7 @@ async function loadFlights(auth) {
   $flights.addEventListener("click", onGroupToggle);
   try {
     flights = await getFlights(await auth.getToken());
+    offerConversion($flights, flights, () => auth.getToken());
     renderFlights();
     setUpEditor(auth);
   } catch (e) {

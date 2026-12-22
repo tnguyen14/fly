@@ -110,8 +110,8 @@ export function convert(rows, today) {
     const flown = field("Class Flown", cabin, true);
     if (flown && flown !== item.class_purchased) item.class_flown = flown;
     for (const [header, key, parse] of [
-      ["Comp. Upgrade", "comp_upgrade", () => true],
-      ["Cert.", "upgrade_cert", String],
+      ["Comp. Upgrade", "upgrade", () => "comp"],
+      ["Cert.", "upgrade", String],
       ["USD", "usd_cents", (v) => amount(v, true)],
       ["Points", "points", amount],
       ["Accruals", "accruals", amount],

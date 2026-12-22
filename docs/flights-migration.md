@@ -54,8 +54,8 @@ migration can be repeated until the report is clean.
 | Travel type     | `travel_type`       | `Commute` → `commute`, `Travel` → `travel`      |
 | Class Purchased | `class_purchased`   | `Premium Economy` → `premium_economy`           |
 | Class Flown     | `class_flown`       | same as above; left out when equal to purchased |
-| Comp. Upgrade   | `comp_upgrade`      | any value → `true`; blank → left out            |
-| Cert.           | `upgrade_cert`      | as is; blank → left out                         |
+| Comp. Upgrade   | `upgrade`           | any value → `comp`; blank → left out            |
+| Cert.           | `upgrade`           | as is, over `comp`; blank → left out            |
 | USD             | `usd_cents`         | `$1,147.40` → `114740`; blank → left out        |
 | Points          | `points`            | `44,200` → `44200`; blank → left out            |
 | Accruals        | `accruals`          | `1,000` → `1000`; blank → left out              |
