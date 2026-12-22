@@ -48,6 +48,16 @@ The page checks each entry when it loads: an entry with a code that isn't in
 field, or a pair listed twice is left out of the list and shown at the top of
 the page with what to fix.
 
+## Home screen app
+
+The site can be installed from the browser (Add to Home Screen, or Install) and
+opens on Flights in its own window. `public/manifest.webmanifest` holds the
+name, colors and icons. There is no service worker, so it needs a connection.
+
+The PNG icons in `public/` are exports of `favicon.svg`. `apple-touch-icon.png`
+and `icon-maskable-512.png` have square corners and a smaller plane, because
+the phone cuts them to its own shape.
+
 ## Auth setup
 
 Sign-in uses the "Auth" SPA application in Auth0 (`tridnguyen.auth0.com`),
