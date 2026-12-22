@@ -274,7 +274,7 @@ function flightsTable(groups) {
   const body = groups
     .map(([title, list]) => {
       const open = yearStartsOpen(title);
-      const label = `<tr class="group"><th colspan="${columns.length + 1}">${toggle(`${esc(title)} <span class="count">${list.length}</span>`, open)}</th></tr>`;
+      const label = `<tr class="group"><th colspan="${columns.length + 1}">${toggle(`${esc(title)} <span class="count">${list.length}</span>`, `flights/${title}`, open)}</th></tr>`;
       // Alternate the background each time the week changes.
       let week;
       let shaded = true;
@@ -366,8 +366,10 @@ function yearStartsOpen(title) {
 
 // Year rows (flights table and summaries) and travel type rows (summaries)
 // collapse the rows under them; the row itself keeps its label and totals.
-function toggle(label, open = true) {
-  return `<button class="row-toggle" type="button" aria-expanded="${open}">${label}</button>`;
+// `key` names the row, so it stays open or collapsed when the tables are
+// drawn again after a change.
+function toggle(label, key, open = true) {
+  return `<button class="row-toggle" type="button" data-key="${esc(key)}" aria-expanded="${open}">${label}</button>`;
 }
 
 function onGroupToggle(e) {
@@ -402,14 +404,14 @@ function summaryTable(label, flightsByYear, { collapseOld = false } = {}) {
       const flights = flightsByYear[year];
       const open = !collapseOld || yearStartsOpen(year);
       const rows = [
-        `<tr class="group"><th scope="rowgroup">${toggle(esc(year), open)}</th>${sumCells(flights)}</tr>`,
+        `<tr class="group"><th scope="rowgroup">${toggle(esc(year), `${label}/${year}`, open)}</th>${sumCells(flights)}</tr>`,
       ];
       groupBy(flights, "travel_type").forEach(([type, typeFlights], i) => {
         const icon = TRAVEL_ICONS[type]
           ? `<span aria-hidden="true">${TRAVEL_ICONS[type]}</span> `
           : "";
         rows.push(
-          `<tr class="type" data-type="${i}"><th scope="row">${toggle(`${icon}<span class="type-name">${esc(travelLabel(type) || "Other")}</span>`)}</th>${sumCells(typeFlights)}</tr>`,
+          `<tr class="type" data-type="${i}"><th scope="row">${toggle(`${icon}<span class="type-name">${esc(travelLabel(type) || "Other")}</span>`, `${label}/${year}/${type}`)}</th>${sumCells(typeFlights)}</tr>`,
         );
         for (const [airline, airlineFlights] of groupBy(
           typeFlights,
@@ -479,9 +481,38 @@ function renderFlights() {
   Object.keys(years)
     .sort((a, b) => b - a)
     .forEach((year) => groups.push([year, years[year]]));
+  const restore = keepView($flights);
   $flights.innerHTML = groups.length
     ? summaries(upcoming, flown) + flightsTable(groups)
     : `<p class="sub">No flights yet.</p>`;
+  restore();
+}
+
+// Remember what's open and how far the flights table is scrolled sideways.
+// Returns a function that puts it back after the tables are drawn again.
+function keepView($flights) {
+  const table = () => $flights.querySelector(":scope > .trips");
+  const left = table()?.scrollLeft;
+  const toggles = () => $flights.querySelectorAll(".row-toggle");
+  const rows = new Map(
+    [...toggles()].map((b) => [b.dataset.key, b.getAttribute("aria-expanded")]),
+  );
+  const details = [".summary", ".flown"].map((selector) => [
+    selector,
+    $flights.querySelector(selector)?.open,
+  ]);
+  return () => {
+    for (const b of toggles()) {
+      const was = rows.get(b.dataset.key);
+      if (was && was !== b.getAttribute("aria-expanded"))
+        toggleRow(b.closest("tr"));
+    }
+    for (const [selector, open] of details) {
+      const el = $flights.querySelector(selector);
+      if (el && open !== undefined) el.open = open;
+    }
+    if (left) table().scrollLeft = left;
+  };
 }
 
 const flightRow = (id) =>
