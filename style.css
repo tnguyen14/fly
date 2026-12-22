@@ -661,9 +661,20 @@ html.auth-redirect body {
 .trips .class-pill {
   font-weight: 500;
 }
-/* The arrow for a complimentary upgrade, in the Class Flown pill. */
-.trips .comp-upgrade {
-  font-weight: 700;
+/* How a flight was upgraded, after the Class Flown pill: ↑ or ↑ GUC. */
+.trips .upgrade-mark {
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #2b7a3b;
+}
+.trips .class-pill + .upgrade-mark {
+  margin-left: 0.3125rem;
+}
+@media (prefers-color-scheme: dark) {
+  .trips .upgrade-mark {
+    color: #7fd08f;
+  }
 }
 /* Day as colored text, one brown per day: sand, caramel, copper, rust,
    olive, umber, chocolate. They differ in warmth as well as lightness so
