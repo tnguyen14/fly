@@ -54,9 +54,9 @@ The site can be installed from the browser (Add to Home Screen, or Install) and
 opens on Flights in its own window. `public/manifest.webmanifest` holds the
 name, colors and icons. There is no service worker, so it needs a connection.
 
-`public/favicon.svg` is the browser tab icon, and `public/icon.png` is the
-installed app's icon. The PNG has square corners and a smaller plane, because
-phones cut it to their own shape.
+`public/favicon.svg` is the only icon, for browser tabs and the installed app.
+Its background fills the square and the plane stays near the middle, because
+phones cut the icon to their own shape.
 
 ## Auth setup
 
