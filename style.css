@@ -1008,13 +1008,16 @@ html.auth-redirect body {
   margin: 0;
   padding: 0;
   border: 0;
+  /* The dialog itself scrolls, not the form in it: phones can fail to scroll
+     a box nested in another full-screen one. */
+  overflow: hidden auto;
+  overscroll-behavior: contain;
   background: var(--bg);
   color: var(--fg);
 }
-.editor form {
-  height: 100%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+/* While it covers the page, only the form scrolls. */
+html:has(.editor:modal) {
+  overflow: hidden;
 }
 .editor fieldset {
   min-width: 0;
