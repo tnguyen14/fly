@@ -197,7 +197,7 @@ function cabinClass(value) {
   return `<span class="pill class-pill" title="${esc(CABINS[value] ?? value)}" style="--hue: ${hue}; --sat: ${sat}">${esc(label)}</span>`;
 }
 
-// How a flight was upgraded, as a small round badge: ↑ for a complimentary
+// How a flight was upgraded, as a small round badge: C for a complimentary
 // upgrade, or the certificate's first letter, each with a color (in
 // style.css). Other certificates show their own text in gray.
 const CERTS = {
@@ -210,7 +210,7 @@ function upgradeBadge(f) {
   if (!cert && !f.comp_upgrade) return "";
   const known = CERTS[cert];
   const kind = !cert ? "comp" : known ? cert.toLowerCase() : "other";
-  const label = cert ? (known?.letter ?? cert) : "↑";
+  const label = cert ? (known?.letter ?? cert) : "C";
   const title = cert
     ? `Upgraded with ${known?.name ?? cert}`
     : "Complimentary upgrade";
