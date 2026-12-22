@@ -22,11 +22,6 @@ The summary cells at the top of the tab are sums over every row, e.g.
 Summing the rows reproduces each cell exactly, so migrating the full history
 lets the result be checked against them.
 
-## Scope
-
-All rows are migrated, from Sep 2023. Nothing is summarized into opening
-balances.
-
 ## Storage
 
 One list, `flight-credits/tri` (`/flight-credits/tri/items`), holds both
@@ -55,7 +50,8 @@ lives in the fly code. Numbers are assigned in date order, then sheet order
 2. Group. Rows with the same date, type and eTicket Number form one
    transaction. A row without an eTicket Number (Transfer, Currency Loss) is
    its own transaction. Each row becomes one entry.
-3. Convert. Map accounts, purpose and credits as below. A row that can't be
+3. Convert. Map accounts, purpose and credits as in [Mapping](#mapping), and
+   the listed rows as in [Special cases](#special-cases). A row that can't be
    converted is rejected with the reason; nothing is guessed.
 4. Check. Run the checks in [Report](#report).
 5. Write. Dry run by default, writing `flight-credits-migration.json`.
@@ -113,6 +109,71 @@ Transfer from `assets:funding:pnc` pays for `commute`, and one from
 each purpose owes is its card purchases − card refunds − Transfers from its
 funding accounts to the card, plus or minus its card corrections. This is the
 same netting as the sheet's payable cells.
+
+### Flight ref
+
+`010627-DL-JFK-FCO-2025` → `2027-01-06-DL-JFK-FCO-2025`. A ref with no
+flight item gets a cancelled flight item if the ref has a Cancel, Exchange or
+Refund row (see [Cancelled flights](#cancelled-flights)). Otherwise it is
+listed. A ref that matches a flight on the same date and route at a different
+time is also listed.
+
+### Cancelled flights
+
+415 flight refs have a Cancel, Exchange or Refund row and are not in Trips. The
+script creates a `cancelled` item in `flights/tri` for each, so
+transactions can reference it:
+
+| Field                                              | Source                        |
+| -------------------------------------------------- | ----------------------------- |
+| `id`, `date`, `airline`, `from`, `to`, `sched_dep` | The flight ref                |
+| `status`                                           | `cancelled`                   |
+| `pnr`                                              | Reservation; blank → left out |
+| `travel_type`                                      | The purchase's purpose        |
+| `usd_cents`                                        | Sum of the purchase's entries |
+| `purchased_on`                                     | The purchase's date           |
+
+`class_purchased` is not in the Credits tab and is left out, so it becomes
+optional for `cancelled` items in [flights-data.md](flights-data.md). These
+items go in one bulk call to `flights/tri`, which replaces items with the
+same id, and are listed in the report.
+
+### Other fields
+
+| Column         | Field          | Conversion                                                            |
+| -------------- | -------------- | --------------------------------------------------------------------- |
+| Date           | `date`         | `2026-12-14`; blank → rejected (5), except on [Wash rows](#wash-rows) |
+| Amount         | entry `amount` | `$123.70` → `12370`                                                   |
+| eTicket Number | `ticketNumber` | as is, trimmed                                                        |
+| Reservation    | —              | already `pnr` on the flight                                           |
+| Notes          | `notes`        | as is                                                                 |
+
+### Credits
+
+One credit per distinct pair of Created Credit label and number. Labels alone
+repeat: 9 are shared by more than one row.
+
+| Source                         | Credit field                                     |
+| ------------------------------ | ------------------------------------------------ |
+| Label `MMDDYY-amount[-MMDDYY]` | `issuedDate`, `originalAmount`, `expirationDate` |
+| Created Credit #               | `creditNumber`                                   |
+| Entry's debit account          | `airline`, `purpose`                             |
+| The row                        | `createdFrom`                                    |
+| Flight's `credit_expires_on`   | `expirationDate` when the label has none         |
+
+- A Used Credit label and number set the entry's `usedCreditId` to the credit
+  with the same pair. If only the number matches, the number is used and the
+  row is listed (row 1725).
+- A Purchase row with a Created Credit whose number differs from the used
+  credit's is a remainder: a new credit created from that entry.
+- When the number is the same (United partial use), no new credit is created.
+  The new label is an alias for the same credit, and its amount must equal
+  the credit's remaining amount.
+- For a Cancel or Exchange, the label amount must equal the row amount.
+
+## Special cases
+
+Rows that don't follow the mapping above.
 
 ### Wash rows
 
@@ -194,67 +255,6 @@ Row 1934 is a $100 one-time credit from the card, used in full the same day by
 row 1933. It is treated as cash: row 1933 credits `assets:cash` instead of
 `assets:credit:DL:commute`, with row 1934's note on its transaction. Row 1934
 is left out, and no credit record is created.
-
-### Flight ref
-
-`010627-DL-JFK-FCO-2025` → `2027-01-06-DL-JFK-FCO-2025`. A ref with no
-flight item gets a cancelled flight item if the ref has a Cancel, Exchange or
-Refund row (see [Cancelled flights](#cancelled-flights)). Otherwise it is
-listed. A ref that matches a flight on the same date and route at a different
-time is also listed.
-
-### Cancelled flights
-
-415 flight refs have a Cancel, Exchange or Refund row and are not in Trips. The
-script creates a `cancelled` item in `flights/tri` for each, so
-transactions can reference it:
-
-| Field                                              | Source                        |
-| -------------------------------------------------- | ----------------------------- |
-| `id`, `date`, `airline`, `from`, `to`, `sched_dep` | The flight ref                |
-| `status`                                           | `cancelled`                   |
-| `pnr`                                              | Reservation; blank → left out |
-| `travel_type`                                      | The purchase's purpose        |
-| `usd_cents`                                        | Sum of the purchase's entries |
-| `purchased_on`                                     | The purchase's date           |
-
-`class_purchased` is not in the Credits tab and is left out, so it becomes
-optional for `cancelled` items in [flights-data.md](flights-data.md). These
-items go in one bulk call to `flights/tri`, which replaces items with the
-same id, and are listed in the report.
-
-### Other fields
-
-| Column         | Field          | Conversion                                                            |
-| -------------- | -------------- | --------------------------------------------------------------------- |
-| Date           | `date`         | `2026-12-14`; blank → rejected (5), except on [Wash rows](#wash-rows) |
-| Amount         | entry `amount` | `$123.70` → `12370`                                                   |
-| eTicket Number | `ticketNumber` | as is, trimmed                                                        |
-| Reservation    | —              | already `pnr` on the flight                                           |
-| Notes          | `notes`        | as is                                                                 |
-
-### Credits
-
-One credit per distinct pair of Created Credit label and number. Labels alone
-repeat: 9 are shared by more than one row.
-
-| Source                         | Credit field                                     |
-| ------------------------------ | ------------------------------------------------ |
-| Label `MMDDYY-amount[-MMDDYY]` | `issuedDate`, `originalAmount`, `expirationDate` |
-| Created Credit #               | `creditNumber`                                   |
-| Entry's debit account          | `airline`, `purpose`                             |
-| The row                        | `createdFrom`                                    |
-| Flight's `credit_expires_on`   | `expirationDate` when the label has none         |
-
-- A Used Credit label and number set the entry's `usedCreditId` to the credit
-  with the same pair. If only the number matches, the number is used and the
-  row is listed (row 1725).
-- A Purchase row with a Created Credit whose number differs from the used
-  credit's is a remainder: a new credit created from that entry.
-- When the number is the same (United partial use), no new credit is created.
-  The new label is an alias for the same credit, and its amount must equal
-  the credit's remaining amount.
-- For a Cancel or Exchange, the label amount must equal the row amount.
 
 ## Report
 
