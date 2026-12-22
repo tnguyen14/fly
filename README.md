@@ -6,7 +6,7 @@ Flight tools, published with GitHub Pages at
 - [Flights](https://tridnguyen.com/fly/) (the root page): for signed-in users
   only. Lists flight reservations from the lists API (`flights/tri`, fields in
   `docs/flights-data.md`) with a summary of flown ones. Clicking a row
-  edits it (`lib/editor.js`).
+  edits or cancels it (`lib/editor.js`).
 - [Airport codes](https://tridnguyen.com/fly/airports/) (`airports/`): search
   by IATA code (`BOS`), ICAO code (`KBOS`), or part of an airport or city name.
 - [Route miles](https://tridnguyen.com/fly/miles/) (`miles/`): miles between
