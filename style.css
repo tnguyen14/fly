@@ -993,7 +993,8 @@ html.auth-redirect body {
 }
 
 /* Form to add or edit a flight: covers the page on narrow screens, and is a
-   panel beside the flights table from 60em (PANEL_QUERY in lib/editor.js). */
+   panel over the right side of the page from 60em (PANEL_QUERY in
+   lib/editor.js). The page under it doesn't move, and can still be used. */
 .editor {
   --head-height: 3.5rem;
   position: fixed;
@@ -1250,20 +1251,7 @@ html.auth-redirect body {
     width: 26rem;
     background: var(--surface);
     border-left: 1px solid var(--line);
-    box-shadow: -0.5rem 0 1.5rem rgb(0 0 0 / 6%);
-  }
-  /* Make room for the panel, and put the summary under the flights. */
-  body.editing-flight {
-    padding-right: 26rem;
-  }
-  .editing-flight #flights:has(.summary) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .editing-flight .summary {
-    grid-area: auto;
-    order: 1;
-    position: static;
-    max-height: none;
+    box-shadow: -0.5rem 0 1.5rem rgb(0 0 0 / 16%);
   }
   .editor .wide-only {
     display: inline;
