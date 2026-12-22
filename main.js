@@ -2,14 +2,12 @@ import { $, airportHue, esc } from "./lib/common.js";
 import { handleAuthRedirect, initAuth, isAuthRedirect } from "./lib/auth.js";
 import { createEditor } from "./lib/editor.js";
 import {
-  AIRLINES,
   CABINS,
   CABIN_PILLS,
   STATUSES,
   TRAVEL_ICONS,
   TRAVEL_TYPES,
   UPGRADES,
-  advanceDays,
   byNewest,
   dayOf,
   getFlights,
@@ -241,12 +239,21 @@ function cost({ usd_cents: cents, points }) {
   return `${fees}<span title="${number(points)} points">${esc(shortPoints(points))}</span>`;
 }
 
-// Columns of the flights table, in order: header, cell HTML, and whether
-// the header is left blank, so the column is only as wide as its values
-// (AA, DL, 🏢, 🧳 make the column clear on their own). Flown is implied by
-// the group a flight is in. What isn't here is in the row's details. Day is
-// the button that shows them, for the keyboard; a press anywhere on the row
-// does the same.
+// The flight number with its airline, e.g. DL 5711. With no PNR either, say
+// so, since the expanded row would be blank.
+const flightNumber = (f) =>
+  f.flight_number
+    ? esc(`${f.airline} ${f.flight_number}`)
+    : f.pnr
+      ? ""
+      : `<span class="no-details">No details yet</span>`;
+
+// Columns of the flights table, in order: header, cell HTML, HTML shown under
+// it when the row is expanded (if any), and whether the header is left blank,
+// so the column is only as wide as its values (AA, DL, 🏢, 🧳 make the column
+// clear on their own). Flown is implied by the group a flight is in, and
+// Advance days is left out to save room. Day is the button that expands the
+// row, for the keyboard; a press anywhere on the row does the same.
 const COLUMNS = [
   {
     label: "Day",
@@ -255,8 +262,12 @@ const COLUMNS = [
   },
   { label: "Date", cell: (f) => text(formatFlightDate(f.date)) },
   { label: "Airline", noHeader: true, cell: (f) => airlinePill(f.airline) },
-  { label: "Route", cell: route },
-  { label: "Sched. Dep.", cell: (f) => text(formatTime12(f.sched_dep)) },
+  { label: "Route", cell: route, detail: flightNumber },
+  {
+    label: "Sched. Dep.",
+    cell: (f) => text(formatTime12(f.sched_dep)),
+    detail: (f) => text(f.pnr),
+  },
   { label: "Cost", cell: cost },
   {
     label: "Credit Expiry",
@@ -275,43 +286,13 @@ const COLUMNS = [
   { label: "Accruals", cell: (f) => number(f.accruals) },
 ];
 
-// Shown under a flight's row when it's pressed: label, value HTML.
-const DETAILS = [
-  { label: "PNR", value: (f) => f.pnr && `<code>${esc(f.pnr)}</code>` },
-  {
-    label: "Flight",
-    value: (f) =>
-      esc(
-        [AIRLINES[f.airline] ?? f.airline, f.flight_number]
-          .filter(Boolean)
-          .join(" "),
-      ),
-  },
-  {
-    label: "Purchased",
-    value: (f) => {
-      const days = advanceDays(f);
-      return days == null ? "" : `${days} ${days === 1 ? "day" : "days"} ahead`;
-    },
-  },
-];
-
-function toggleDetails(row, f) {
-  const open = row.classList.toggle("open");
-  row.querySelector(".details-btn").setAttribute("aria-expanded", String(open));
-  if (!open) return row.nextElementSibling.remove();
-  const items = DETAILS.map(
-    ({ label, value }) =>
-      `<div><dt>${esc(label)}</dt><dd>${value(f) || "–"}</dd></div>`,
-  ).join("");
-  // Shaded and marked like the flight's own row.
-  const cls = ["alt-week", "intended", "watching"].filter((c) =>
-    row.classList.contains(c),
-  );
-  row.insertAdjacentHTML(
-    "afterend",
-    `<tr class="${["details", ...cls].join(" ")}"><td colspan="${row.cells.length}"><dl>${items}</dl></td></tr>`,
-  );
+function toggleDetails(row) {
+  const details = row.nextElementSibling;
+  details.hidden = !details.hidden;
+  row.classList.toggle("open", !details.hidden);
+  row
+    .querySelector(".details-btn")
+    .setAttribute("aria-expanded", String(!details.hidden));
 }
 
 const editButton = (f) =>
@@ -352,16 +333,13 @@ function flightsTable(groups) {
         if (key !== week) shaded = !shaded;
         week = key;
         const mark = markOf(f);
-        const cls = [
-          shaded && "alt-week",
-          mark,
-          f.id === editing && "editing",
-        ].filter(Boolean);
+        const cls = [shaded && "alt-week", mark].filter(Boolean).join(" ");
         const title = mark ? ` title="${MARKS[mark]}"` : "";
-        return `<tr class="${cls.join(" ")}" data-id="${esc(f.id)}"${title}>${cellsOf
-          .get(f)
-          .map((html) => `<td>${html}</td>`)
-          .join("")}<td class="edit-cell">${editButton(f)}</td></tr>`;
+        const values = cellsOf.get(f).map((html) => `<td>${html}</td>`);
+        const details = columns.map((c) => `<td>${c.detail?.(f) ?? ""}</td>`);
+        return `
+          <tr class="${cls}${f.id === editing ? " editing" : ""}" data-id="${esc(f.id)}"${title}>${values.join("")}<td class="edit-cell">${editButton(f)}</td></tr>
+          <tr class="details ${cls}" hidden>${details.join("")}<td></td></tr>`;
       });
       return `<tbody${open ? "" : ' class="collapsed"'}>${label}${rows.join("")}</tbody>`;
     })
@@ -604,7 +582,7 @@ function setUpEditor(auth) {
       editor.edit(flight);
     } else if (!String(getSelection())) {
       // Selecting text in a row doesn't show its details.
-      toggleDetails(row, flight);
+      toggleDetails(row);
     }
   });
   $add.hidden = false;

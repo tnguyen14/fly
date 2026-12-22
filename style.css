@@ -775,7 +775,8 @@ html.auth-redirect body {
   color: var(--muted);
   background: color-mix(in srgb, var(--muted) 14%, transparent);
 }
-.trips tbody:last-child tr:last-child > * {
+.trips tbody:last-child tr:last-child > *,
+.trips tbody:last-child tr:has(+ tr.details[hidden]:last-child) > * {
   border-bottom: 0;
 }
 
@@ -961,29 +962,10 @@ html.auth-redirect body {
   border-bottom-color: transparent;
 }
 .trips tr.details td {
-  padding-top: 0.125rem;
-  padding-bottom: 0.625rem;
+  padding-top: 0;
 }
-/* Stays in view while the table scrolls sideways. */
-.trips .details dl {
-  position: sticky;
-  left: 0.625rem;
-  display: flex;
-  gap: 1.5rem;
-  width: max-content;
-  margin: 0;
-}
-.trips .details dt {
-  font-size: 0.6875rem;
+.trips .no-details {
   color: var(--muted);
-}
-.trips .details dd {
-  margin: 0;
-  font-weight: 500;
-}
-.trips .details code {
-  font: 600 0.8125rem var(--mono);
-  letter-spacing: 0.04em;
 }
 .trips .edit-cell {
   position: sticky;
