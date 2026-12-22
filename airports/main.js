@@ -5,9 +5,9 @@ import {
   bindQuery,
   esc,
   formatDate,
-  pulledAt,
-  searchAirports,
+  norm,
   source,
+  pulledAt,
 } from "../lib/common.js";
 
 const EXAMPLES = ["BOS", "JFK", "LHR", "SGN"];
@@ -16,6 +16,7 @@ const MAX_RESULTS = 60;
 const $q = $("q");
 const $list = $("list");
 const $count = $("count");
+const index = airports.map((a) => norm(`${a[2]} ${a[3]} ${a[4]}`));
 
 $("src").innerHTML =
   `Data pulled <b>${formatDate(pulledAt)}</b> from ` +
@@ -26,9 +27,22 @@ $("foot").textContent =
   `scheduled airline service, heliports excluded. OurAirports is ` +
   `community-maintained, so a few entries may be out of date.`;
 
-function search(q) {
+// Exact code matches first, then code prefixes, then name/city/country.
+function search(raw) {
+  const q = raw.trim();
   if (!q) return airports.filter((a) => EXAMPLES.includes(a[0]));
-  return searchAirports(q);
+  const upper = q.toUpperCase();
+  const n = norm(q);
+  const hits = [];
+  airports.forEach((a, i) => {
+    let rank = -1;
+    if (a[0] === upper || a[1] === upper) rank = 0;
+    else if (a[0].startsWith(upper) || a[1].startsWith(upper)) rank = 1;
+    else if (n.length >= 2 && index[i].includes(n)) rank = 2;
+    if (rank >= 0) hits.push([rank, a]);
+  });
+  hits.sort((x, y) => x[0] - y[0] || x[1][0].localeCompare(y[1][0]));
+  return hits.map((h) => h[1]);
 }
 
 function row(a) {
