@@ -25,9 +25,7 @@ lets the result be checked against them.
 ## Scope
 
 All rows are migrated, from Sep 2023. Nothing is summarized into opening
-balances, except credits used in the sheet but never created in it (one
-label, `063024-30.01`), which get a credit created from an `equity:opening`
-entry.
+balances.
 
 ## Storage
 
@@ -165,7 +163,7 @@ The comparison with those cells does the same.
 
 ### Currency losses
 
-Each becomes a WriteOff debiting `expenses:loss:currency`:
+Three rows become a WriteOff debiting `expenses:loss:currency`:
 
 | Row  | Credit                    | Amount | `usedCreditId`                       |
 | ---- | ------------------------- | -----: | ------------------------------------ |
@@ -175,7 +173,16 @@ Each becomes a WriteOff debiting `expenses:loss:currency`:
 
 The sheet doesn't name a credit for rows 1950 and 1952. Each amount is what
 is missing from that credit after its use and remainder, so both credits end
-at $0. Rows 280 and 318 are an [open question](#open-questions).
+at $0.
+Rows 280 and 318 even out a refund that differs slightly from its purchase,
+and also change the card balance. So that the balances match the sheet
+exactly, each becomes an Adjustment for travel instead of a WriteOff, with
+"currency loss" in `notes`:
+
+| Row | Credit                        | Debit                         | Amount |
+| --- | ----------------------------- | ----------------------------- | -----: |
+| 280 | `equity:adjustment`           | `liabilities:card:delta-amex` |  $0.12 |
+| 318 | `liabilities:card:delta-amex` | `equity:adjustment`           |  $0.60 |
 
 ### Card credit
 
@@ -187,13 +194,14 @@ is left out, and no credit record is created.
 ### Flight ref
 
 `010627-DL-JFK-FCO-2025` → `2027-01-06-DL-JFK-FCO-2025`. A ref with no
-flight item gets a cancelled flight item (see
-[Cancelled flights](#cancelled-flights)). A ref that matches a flight on the same
+flight item gets a cancelled flight item if the ref has a Cancel, Exchange or
+Refund row (see [Cancelled flights](#cancelled-flights)). Otherwise it is
+listed. A ref that matches a flight on the same
 date and route at a different time is listed.
 
 ### Cancelled flights
 
-About 410 flight refs are cancelled flights that Trips no longer has. The
+415 flight refs have a Cancel, Exchange or Refund row and are not in Trips. The
 script creates a `cancelled` item in `flights/tri` for each, so
 transactions can reference it:
 
@@ -223,7 +231,8 @@ same id, and are listed in the report.
 
 ### Credits
 
-One credit per distinct Created Credit label.
+One credit per distinct pair of Created Credit label and number. Labels alone
+repeat: 9 are shared by more than one row.
 
 | Source                         | Credit field                                     |
 | ------------------------------ | ------------------------------------------------ |
@@ -233,8 +242,9 @@ One credit per distinct Created Credit label.
 | The row                        | `createdFrom`                                    |
 | Flight's `credit_expires_on`   | `expirationDate` when the label has none         |
 
-- A Used Credit label sets the entry's `usedCreditId` to the credit with that
-  label.
+- A Used Credit label and number set the entry's `usedCreditId` to the credit
+  with the same pair. If only the number matches, the number is used and the
+  row is listed (row 1725).
 - A Purchase row with a Created Credit whose number differs from the used
   credit's is a remainder: a new credit created from that entry.
 - When the number is the same (United partial use), no new credit is created.
@@ -247,7 +257,7 @@ One credit per distinct Created Credit label.
 The dry run prints:
 
 - Rejected rows, with the sheet position, date, type, amount and reason.
-- Duplicate created credit labels (9), with the rows that create them.
+- Rows that create the same credit label and number (717 and 724).
 - Credits whose remaining amount goes negative, and used labels with no
   matching credit.
 - Purchases whose total differs from the flight's `usd_cents`.
@@ -274,7 +284,7 @@ Fix rejected rows in the sheet and repeat until the report is clean.
 
 ## Open questions
 
-1. Rows with no matching type (Credits tab row numbers as of Dec 22, 2026):
-   - Currency Loss between Travel and Delta Amex: 280 ($0.12, lowers the card
-     balance) and 318 ($0.60, raises it). The model's currency loss doesn't
-     change the card balance.
+1. Flight refs with no flight item and no Cancel, Exchange or Refund row: 52.
+   25 match a flight on the same date and route at another time. Of the other
+   27, some look like typos, e.g. `081926-DL-LGA_BOS-1859`, and two are
+   purchases from Dec 21, 2026 that are not in Trips yet.
