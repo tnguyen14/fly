@@ -197,6 +197,35 @@ function cabinClass(value) {
   return `<span class="pill class-pill" title="${esc(CABINS[value] ?? value)}" style="--hue: ${hue}; --sat: ${sat}">${esc(label)}</span>`;
 }
 
+// How a flight was upgraded, as a small round badge: C for a complimentary
+// upgrade, or the certificate's first letter, each with a color (in
+// style.css). Other certificates show their own text in gray.
+const CERTS = {
+  GUC: { letter: "G", name: "Global Upgrade Certificate (GUC)" },
+  RUC: { letter: "R", name: "Regional Upgrade Certificate (RUC)" },
+};
+
+function upgradeBadge(f) {
+  const cert = f.upgrade_cert;
+  if (!cert && !f.comp_upgrade) return "";
+  const known = CERTS[cert];
+  const kind = !cert ? "comp" : known ? cert.toLowerCase() : "other";
+  const label = cert ? (known?.letter ?? cert) : "C";
+  const title = cert
+    ? `Upgraded with ${known?.name ?? cert}`
+    : "Complimentary upgrade";
+  return `<span class="upgrade-badge ${kind}" title="${esc(title)}" role="img" aria-label="${esc(title)}">${esc(label)}</span>`;
+}
+
+// The cabin actually flown, once flown (class_flown is only stored when it
+// differs from the cabin purchased), and how it was upgraded. An upgrade
+// shows as soon as it's recorded, even before the flight.
+function classFlown(f) {
+  const cabin = f.status === "flown" ? cabinFlown(f) : f.class_flown;
+  const badge = upgradeBadge(f);
+  return (f.status === "flown" || badge ? cabinClass(cabin) : "") + badge;
+}
+
 const text = (value) => esc(value ?? "");
 const number = (value) => (value == null ? "" : esc(whole.format(value)));
 
@@ -226,14 +255,7 @@ const COLUMNS = [
     cell: (f) => (f.travel_type ? travelType(f.travel_type) : ""),
   },
   { label: "Class Purchased", cell: (f) => cabinClass(f.class_purchased) },
-  // The cabin actually flown, once flown: class_flown is only stored when
-  // it differs from the cabin purchased.
-  {
-    label: "Class Flown",
-    cell: (f) => (f.status === "flown" ? cabinClass(cabinFlown(f)) : ""),
-  },
-  { label: "Comp. Upgrade", cell: (f) => (f.comp_upgrade ? "Y" : "") },
-  { label: "Cert.", cell: (f) => text(f.upgrade_cert) },
+  { label: "Class Flown", cell: classFlown },
   {
     label: "Purchase date",
     cell: (f) => text(f.purchased_on && formatDate(f.purchased_on)),
