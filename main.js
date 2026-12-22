@@ -10,7 +10,6 @@ import {
   TRAVEL_TYPES,
   UPGRADES,
   byNewest,
-  cabinFlown,
   dayOf,
   getFlights,
   isIntended,
@@ -190,7 +189,7 @@ function travelType(value) {
     : label;
 }
 
-// Cabin class (Class purchased, Class Flown) shows as a short pill, with the
+// Cabin class shows as a short pill, with the
 // full name on hover. Other values show as a gray pill with their own text.
 function cabinClass(value) {
   if (!value) return "";
@@ -209,13 +208,20 @@ function upgradeBadge(f) {
   return `<span class="upgrade-badge ${known ? upgrade.toLowerCase() : "other"}" title="${esc(title)}" role="img" aria-label="${esc(title)}">${esc(known?.letter ?? upgrade)}</span>`;
 }
 
-// The cabin actually flown, once flown (class_flown is only stored when it
-// differs from the cabin purchased), and how it was upgraded. An upgrade
-// shows as soon as it's recorded, even before the flight.
-function classFlown(f) {
-  const cabin = f.status === "flown" ? cabinFlown(f) : f.class_flown;
+// The cabin purchased and, if it's different, the one flown, with how it was
+// upgraded between them: [Econ] (G) [Biz], or an arrow for a change that
+// wasn't an upgrade of those kinds. An upgrade shows as soon as it's
+// recorded, even before the new cabin is known.
+function cabins(f) {
+  const purchased = cabinClass(f.class_purchased);
+  const changed = f.class_flown && f.class_flown !== f.class_purchased;
   const badge = upgradeBadge(f);
-  return (f.status === "flown" || badge ? cabinClass(cabin) : "") + badge;
+  if (!changed) return purchased + badge;
+  return (
+    purchased +
+    (badge || `<span class="route-arrow" aria-label="to">→</span>`) +
+    cabinClass(f.class_flown)
+  );
 }
 
 const text = (value) => esc(value ?? "");
@@ -246,8 +252,7 @@ const COLUMNS = [
     noHeader: true,
     cell: (f) => (f.travel_type ? travelType(f.travel_type) : ""),
   },
-  { label: "Class Purchased", cell: (f) => cabinClass(f.class_purchased) },
-  { label: "Class Flown", cell: classFlown },
+  { label: "Class", cell: cabins },
   {
     label: "Purchase date",
     cell: (f) => text(f.purchased_on && formatDate(f.purchased_on)),

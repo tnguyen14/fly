@@ -661,7 +661,7 @@ html.auth-redirect body {
 .trips .class-pill {
   font-weight: 500;
 }
-/* How a flight was upgraded, after the Class Flown pill: a small solid
+/* How a flight was upgraded, in the Class column: a small solid
    circle, so it isn't mistaken for a cabin. */
 .trips .upgrade-badge {
   display: inline-block;
@@ -677,7 +677,8 @@ html.auth-redirect body {
   color: var(--surface);
   background: var(--muted);
 }
-.trips .class-pill + .upgrade-badge {
+.trips .class-pill + .upgrade-badge,
+.trips .upgrade-badge + .class-pill {
   margin-left: 0.25rem;
 }
 .trips .upgrade-badge.comp {
