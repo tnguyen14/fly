@@ -170,6 +170,15 @@ function airlinePill(code) {
   return `<span class="pill" style="--hue: ${hue}; --sat: ${sat}">${esc(code)}</span>`;
 }
 
+// The airline pill in the flights table. If the flight has a PNR, the pill is
+// a button that shows it in a small popover (placed under it in style.css).
+function airline(f) {
+  if (!f.pnr) return airlinePill(f.airline);
+  const [hue, sat] = airlineColor(f.airline);
+  const id = esc(`pnr-${f.id}`);
+  return `<button class="pill pnr-btn" type="button" popovertarget="${id}" title="Show PNR" aria-label="${esc(f.airline)}, show PNR" style="--hue: ${hue}; --sat: ${sat}">${esc(f.airline)}</button><span class="pnr" id="${id}" popover>${esc(f.pnr)}</span>`;
+}
+
 function dayText(value) {
   return DAYS.has(value)
     ? `<span class="day ${value.toLowerCase()}">${esc(value)}</span>`
@@ -246,9 +255,8 @@ function cost({ usd_cents: cents, points }) {
 const COLUMNS = [
   { label: "Day", cell: (f) => dayText(dayOf(f)) },
   { label: "Date", cell: (f) => text(formatFlightDate(f.date)) },
-  { label: "Airline", noHeader: true, cell: (f) => airlinePill(f.airline) },
+  { label: "Airline", noHeader: true, cell: airline },
   { label: "Route", cell: route },
-  { label: "PNR", cell: (f) => text(f.pnr) },
   { label: "Sched. Dep.", cell: (f) => text(formatTime12(f.sched_dep)) },
   { label: "Cost", cell: cost },
   {
@@ -278,8 +286,8 @@ const markOf = (f) =>
   isIntended(f) ? "intended" : f.status === "watching" ? "watching" : "";
 
 function flightsTable(groups) {
-  // Leave out optional columns that no flight has a value for (e.g. PNR
-  // before any are filled in).
+  // Leave out optional columns that no flight has a value for (e.g. Credit
+  // Expiry before any are filled in).
   const flights = groups.flatMap(([, list]) => list);
   const cells = flights.map((f) => COLUMNS.map((c) => c.cell(f)));
   const shown = COLUMNS.map((_, i) => cells.some((row) => row[i]));
@@ -548,10 +556,21 @@ function setUpEditor(auth) {
     opener = $add;
     editor.add();
   };
+  // A click that closes an open PNR shouldn't also open the row under it. The
+  // PNR is already closed by the time of the click, so check when it starts.
+  let closingPnr = false;
+  document.addEventListener(
+    "pointerdown",
+    () => (closingPnr = !!document.querySelector(".pnr:popover-open")),
+    true,
+  );
   $("flights").addEventListener("click", (e) => {
     const row = e.target.closest("tr[data-id]");
-    // Selecting text in a row (such as a PNR to copy) doesn't open it.
-    if (!row || String(getSelection())) return;
+    // Showing the PNR, or selecting text in a row, doesn't open it.
+    if (!row || e.target.closest(".pnr-btn, .pnr") || String(getSelection()))
+      return;
+    // Clicks from the keyboard (detail 0) have no pointerdown.
+    if (closingPnr && e.detail) return;
     opener = row.querySelector(".edit-btn");
     editor.edit(flights.find((f) => f.id === row.dataset.id));
   });
