@@ -72,16 +72,16 @@ first.
 
 ### Transaction type
 
-| Sheet type    | Transaction | Notes                                                                |
-| ------------- | ----------- | -------------------------------------------------------------------- |
-| Purchase      | Purchase    |                                                                      |
-| Cancel        | Cancel      | Debit `Delta Amex` = refund to the card                              |
-| Refund        | Cancel      | Refund to the card                                                   |
-| Exchange      | Exchange    | $0 rows are dropped and listed                                       |
-| Transfer      | Transfer    | Row 978 is left out; row 1642 is an [open question](#open-questions) |
-| Currency Loss | WriteOff    | Loss or gain by direction                                            |
-| Wash          | Adjustment  | See [Wash rows](#wash-rows)                                          |
-| Credit        | —           | Rejected, see below                                                  |
+| Sheet type    | Transaction | Notes                                                                                |
+| ------------- | ----------- | ------------------------------------------------------------------------------------ |
+| Purchase      | Purchase    |                                                                                      |
+| Cancel        | Cancel      | Debit `Delta Amex` = refund to the card                                              |
+| Refund        | Cancel      | Refund to the card                                                                   |
+| Exchange      | Exchange    | $0 rows are dropped and listed                                                       |
+| Transfer      | Transfer    | See [Train payment](#train-payment); row 1642 is an [open question](#open-questions) |
+| Currency Loss | WriteOff    | Loss or gain by direction                                                            |
+| Wash          | Adjustment  | See [Wash rows](#wash-rows)                                                          |
+| Credit        | —           | Rejected, see below                                                                  |
 
 ### Accounts
 
@@ -140,6 +140,13 @@ and `liabilities:card:delta-amex`:
   amount.
 - The rows are undated. Each takes the date of the nearest dated row, or the
   row below on a tie, and `notes` says the date is estimated.
+
+### Train payment
+
+Row 978 is a $77 train payment on the card, recorded as a Transfer from Delta
+Amex to PNC. It is not a flight transaction and is left out. Row 970, the
+$260.91 Transfer from PNC to Delta Amex on 2025-08-27, repaid it, so row 970
+is migrated as $183.91. The balances still match the sheet.
 
 ### Flight ref
 
@@ -236,6 +243,3 @@ Fix rejected rows in the sheet and repeat until the report is clean.
    - Transfer from Delta Amex to Travel: 1642 ($228.52). The model's Transfer
      rules don't allow a card as the source.
    - Currency Loss from Delta Credits - Travel with no credit named: 1950, 1952.
-2. Row 970, a $260.91 Transfer from PNC to Delta Amex. $77 of it repaid the
-   train payment in row 978, which is left out. Migrated in full, the card and
-   commute balances would be $77 lower than the sheet's.
