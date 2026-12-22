@@ -1,6 +1,5 @@
 import { $, airportHue, esc } from "./lib/common.js";
 import { handleAuthRedirect, initAuth, isAuthRedirect } from "./lib/auth.js";
-import { offerConversion } from "./lib/convert-upgrades.js";
 import { createEditor } from "./lib/editor.js";
 import {
   CABINS,
@@ -552,7 +551,6 @@ async function loadFlights(auth) {
   $flights.addEventListener("click", onGroupToggle);
   try {
     flights = await getFlights(await auth.getToken());
-    offerConversion($flights, flights, () => auth.getToken());
     renderFlights();
     setUpEditor(auth);
   } catch (e) {
