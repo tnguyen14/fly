@@ -78,7 +78,7 @@ first.
 | Exchange      | Exchange    | $0 rows are dropped and listed                                            |
 | Transfer      | Transfer    | See [Train payment](#train-payment) and [Split transfer](#split-transfer) |
 | Currency Loss | WriteOff    | See [Currency losses](#currency-losses)                                   |
-| Wash          | Adjustment  | See [Wash rows](#wash-rows)                                               |
+| Wash          | WriteOff    | See [Wash rows](#wash-rows)                                               |
 | Credit        | —           | See [Card credit](#card-credit)                                           |
 
 ### Accounts
@@ -111,12 +111,13 @@ Transfers are migrated as they are, without `relatedTransactions`. A
 Transfer from `assets:funding:pnc` pays for `commute`, and one from
 `assets:funding:travel` or `assets:funding:savings` pays for `travel`. What
 each purpose owes is its card purchases − card refunds − Transfers from its
-funding accounts to the card, the same netting as the sheet's payable cells.
+funding accounts to the card, plus or minus its card corrections. This is the
+same netting as the sheet's payable cells.
 
 ### Wash rows
 
 Wash rows were entered to make balances match and have no payment behind
-them. Each becomes an Adjustment with one entry between `equity:adjustment`
+them. Each becomes a WriteOff with one entry between `equity:adjustment`
 and `liabilities:card:delta-amex`:
 
 | Row  | Credit              | Debit               |  Amount | Purpose |
@@ -176,14 +177,16 @@ is missing from that credit after its use and remainder, so both credits end
 at $0.
 
 Rows 280 and 318 even out a refund that differs slightly from its purchase,
-and also change the card balance. So that the balances match the sheet
-exactly, each becomes an Adjustment for travel instead of a WriteOff, with
-"currency loss" in `notes`:
+and also change the card balance. Each becomes one WriteOff for travel with
+two entries: the currency loss or gain, and a card correction so that the
+balances match the sheet exactly.
 
-| Row | Credit                        | Debit                         | Amount |
-| --- | ----------------------------- | ----------------------------- | -----: |
-| 280 | `equity:adjustment`           | `liabilities:card:delta-amex` |  $0.12 |
-| 318 | `liabilities:card:delta-amex` | `equity:adjustment`           |  $0.60 |
+| Row | Entry | Credit                        | Debit                         | Amount | `relatedTransactions` |
+| --- | ----- | ----------------------------- | ----------------------------- | -----: | --------------------- |
+| 280 | 1     | `expenses:flight:travel`      | `expenses:loss:currency`      |  $0.12 | rows 396 and 281      |
+| 280 | 2     | `equity:adjustment`           | `liabilities:card:delta-amex` |  $0.12 |                       |
+| 318 | 1     | `income:gain:currency`        | `expenses:flight:travel`      |  $0.60 | rows 349 and 319      |
+| 318 | 2     | `liabilities:card:delta-amex` | `equity:adjustment`           |  $0.60 |                       |
 
 ### Card credit
 
