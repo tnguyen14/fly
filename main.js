@@ -1,5 +1,6 @@
 import { $, airportHue, esc } from "./lib/common.js";
 import { handleAuthRedirect, initAuth, isAuthRedirect } from "./lib/auth.js";
+import { offerConversion } from "./lib/convert-statuses.js";
 import {
   CABINS,
   STATUSES,
@@ -481,7 +482,9 @@ async function loadFlights(auth) {
   $flights.textContent = "Loading flights…";
   $flights.addEventListener("click", onGroupToggle);
   try {
-    renderFlights(await getFlights(await auth.getToken()));
+    const flights = await getFlights(await auth.getToken());
+    offerConversion($flights, flights, () => auth.getToken());
+    renderFlights(flights);
   } catch (e) {
     console.error("Couldn't load flights", e);
     $flights.textContent = `Couldn't load flights: ${e.message || e}`;
