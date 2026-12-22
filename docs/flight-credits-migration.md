@@ -81,7 +81,7 @@ first.
 | Transfer      | Transfer    | See [Train payment](#train-payment) and [Split transfer](#split-transfer) |
 | Currency Loss | WriteOff    | See [Currency losses](#currency-losses)                                   |
 | Wash          | Adjustment  | See [Wash rows](#wash-rows)                                               |
-| Credit        | —           | Rejected, see below                                                       |
+| Credit        | —           | See [Card credit](#card-credit)                                           |
 
 ### Accounts
 
@@ -177,6 +177,13 @@ The sheet doesn't name a credit for rows 1950 and 1952. Each amount is what
 is missing from that credit after its use and remainder, so both credits end
 at $0. Rows 280 and 318 are an [open question](#open-questions).
 
+### Card credit
+
+Row 1934 is a $100 one-time credit from the card, used in full the same day by
+row 1933. It is treated as cash: row 1933 credits `assets:cash` instead of
+`assets:credit:DL:commute`, with row 1934's note on its transaction. Row 1934
+is left out, and no credit record is created.
+
 ### Flight ref
 
 `010627-DL-JFK-FCO-2025` → `2027-01-06-DL-JFK-FCO-2025`. A ref with no
@@ -268,7 +275,6 @@ Fix rejected rows in the sheet and repeat until the report is clean.
 ## Open questions
 
 1. Rows with no matching type (Credits tab row numbers as of Dec 22, 2026):
-   - Credit: 1934, a $100 one-time card credit added to Delta Credits - PNC.
    - Currency Loss between Travel and Delta Amex: 280 ($0.12, lowers the card
      balance) and 318 ($0.60, raises it). The model's currency loss doesn't
      change the card balance.
