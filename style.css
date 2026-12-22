@@ -661,6 +661,19 @@ html.auth-redirect body {
 .trips .class-pill {
   font-weight: 500;
 }
+/* Two cabins joined in one pill: purchased, then flown. */
+.trips .split-pill {
+  display: inline-flex;
+  gap: 1px;
+}
+.trips .split-pill .class-pill:not(:last-child) {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.trips .split-pill .class-pill:not(:first-child) {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
 /* How a flight was upgraded, in the Class column: a small solid
    circle, so it isn't mistaken for a cabin. */
 .trips .upgrade-badge {
@@ -678,7 +691,7 @@ html.auth-redirect body {
   background: var(--muted);
 }
 .trips .class-pill + .upgrade-badge,
-.trips .upgrade-badge + .class-pill {
+.trips .split-pill + .upgrade-badge {
   margin-left: 0.25rem;
 }
 .trips .upgrade-badge.comp {

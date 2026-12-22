@@ -189,12 +189,14 @@ function travelType(value) {
     : label;
 }
 
-// Cabin class shows as a short pill, with the
-// full name on hover. Other values show as a gray pill with their own text.
-function cabinClass(value) {
+// Cabin class shows as a short pill, with the full name on hover, after what
+// it is (such as "Purchased") if given. Other values show as a gray pill with
+// their own text.
+function cabinClass(value, what = "") {
   if (!value) return "";
   const [label, hue, sat] = CABIN_PILLS[value] ?? [value, 0, 0];
-  return `<span class="pill class-pill" title="${esc(CABINS[value] ?? value)}" style="--hue: ${hue}; --sat: ${sat}">${esc(label)}</span>`;
+  const title = (what && `${what}: `) + (CABINS[value] ?? value);
+  return `<span class="pill class-pill" title="${esc(title)}" style="--hue: ${hue}; --sat: ${sat}">${esc(label)}</span>`;
 }
 
 // How a flight was upgraded, as a small round badge: C for a complimentary
@@ -208,20 +210,16 @@ function upgradeBadge(f) {
   return `<span class="upgrade-badge ${known ? upgrade.toLowerCase() : "other"}" title="${esc(title)}" role="img" aria-label="${esc(title)}">${esc(known?.letter ?? upgrade)}</span>`;
 }
 
-// The cabin purchased and, if it's different, the one flown, with how it was
-// upgraded between them: [Econ] (G) [Biz], or an arrow for a change that
-// wasn't an upgrade of those kinds. An upgrade shows as soon as it's
-// recorded, even before the new cabin is known.
+// The cabin purchased or, if the one flown is different, both in one split
+// pill: [Econ|Biz]. How it was upgraded comes after, and shows as soon as
+// it's recorded, even before the new cabin is known.
 function cabins(f) {
-  const purchased = cabinClass(f.class_purchased);
-  const changed = f.class_flown && f.class_flown !== f.class_purchased;
-  const badge = upgradeBadge(f);
-  if (!changed) return purchased + badge;
-  return (
-    purchased +
-    (badge || `<span class="route-arrow" aria-label="to">→</span>`) +
-    cabinClass(f.class_flown)
-  );
+  const { class_purchased: purchased, class_flown: flown } = f;
+  const pill =
+    flown && flown !== purchased
+      ? `<span class="split-pill">${cabinClass(purchased, "Purchased")}${cabinClass(flown, f.status === "flown" ? "Flown" : "Changed to")}</span>`
+      : cabinClass(purchased);
+  return pill + upgradeBadge(f);
 }
 
 const text = (value) => esc(value ?? "");
