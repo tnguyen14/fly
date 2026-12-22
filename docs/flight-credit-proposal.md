@@ -43,17 +43,17 @@ One record per transaction, containing one or more entries. A purchase paid
 with two airline credits and a card is one transaction with three entries.
 The transaction amount is the sum of its entries.
 
-| Field               | Description                                          |
-| ------------------- | ---------------------------------------------------- |
-| transactionId       | Id prefixed with `tr-`, e.g. `tr-501`                |
-| date                | Transaction date                                     |
-| type                | Purchase, Cancel, Exchange, Transfer or WriteOff     |
-| purpose             | `commute` or `travel`; on Purchase, Cancel, Exchange |
-| flightRef           | Flight item id, e.g. `2027-01-19-DL-BOS-JFK-0605`    |
-| ticketNumber        | Ticket number, string                                |
-| entries             | Nonempty list of entries                             |
-| relatedTransactions | Optional list of related transaction ids             |
-| notes               | Optional                                             |
+| Field               | Description                                                      |
+| ------------------- | ---------------------------------------------------------------- |
+| transactionId       | Id prefixed with `tr-`, e.g. `tr-501`                            |
+| date                | Transaction date                                                 |
+| type                | Purchase, Cancel, Exchange, Transfer, WriteOff or Adjustment     |
+| purpose             | `commute` or `travel`; on Purchase, Cancel, Exchange, Adjustment |
+| flightRef           | Flight item id, e.g. `2027-01-19-DL-BOS-JFK-0605`                |
+| ticketNumber        | Ticket number, string                                            |
+| entries             | Nonempty list of entries                                         |
+| relatedTransactions | Optional list of related transaction ids                         |
+| notes               | Optional                                                         |
 
 - On a Purchase, Cancel or Exchange, every entry's `expenses:flight` account
   matches the transaction's `purpose`.
@@ -87,6 +87,7 @@ Rules by transaction type:
 | Transfer         | `assets:funding:*`                                       | `liabilities:card:*` or `assets:funding:*`               |
 | WriteOff         | `assets:credit:*` or `expenses:flight:*`                 | `expenses:loss:*`                                        |
 | WriteOff (gain)  | `income:gain:currency`                                   | `expenses:flight:*`                                      |
+| Adjustment       | `equity:adjustment` or `liabilities:card:*`              | `liabilities:card:*` or `equity:adjustment`              |
 
 - A Cancel or Exchange that issues a credit debits
   `assets:credit:<airline>:<purpose>`, using the cancelled flight's airline
@@ -100,6 +101,10 @@ Rules by transaction type:
     refund.
 - A Transfer usually has one entry. It has more when it settles more than one
   account at once, e.g. one entry per card paid.
+- An Adjustment changes a card balance, and what its `purpose` owes, by the
+  same amount, without a payment. One side of each entry is
+  `equity:adjustment`. Debiting the card lowers both; crediting it raises
+  both.
 
 ### Credit
 
@@ -166,7 +171,8 @@ An account name is a path, `<kind>:<group>:<name>[:<sub>]`, and a balance can
 be read at any level of the path, e.g. `assets:credit` (all credits),
 `assets:credit:DL` (Delta) or `assets:credit:DL:commute` (one pool). The kind
 is one of `assets` (value held), `liabilities` (amounts owed), `expenses`
-(amounts spent, by reason), `income` (gains) or `equity` (opening balances).
+(amounts spent, by reason), `income` (gains) or `equity` (opening balances
+and adjustments).
 
 | Account                             | Meaning                                          |
 | ----------------------------------- | ------------------------------------------------ |
@@ -182,6 +188,7 @@ is one of `assets` (value held), `liabilities` (amounts owed), `expenses`
 | `expenses:loss:currency`            | Currency losses                                  |
 | `income:gain:currency`              | Currency gains                                   |
 | `equity:opening`                    | Opening balances when importing the sheet        |
+| `equity:adjustment`                 | Corrections with no payment behind them          |
 
 An `assets:credit` account exists for each airline and purpose that has a
 credit. The other accounts are a fixed list; a new card or funding source is
@@ -192,12 +199,12 @@ added to it.
 An account's balance is its debits minus its credits. The balances of all
 accounts sum to zero. Liability and income balances are usually negative.
 
-| Balance               | From                                                                                                                                                                                    | Sheet equivalent                                   |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| Card balance          | `liabilities:card:*`                                                                                                                                                                    | Delta Amex receivable                              |
-| Credit pools          | `assets:credit:<airline>:<purpose>`                                                                                                                                                     | Delta Credits - PNC, … (grouped by funding source) |
-| Unsettled balances    | Each purpose's card purchases and credit used from another purpose's pool, against Transfers from its funding account; shows the accounts whose totals don't match, with the difference | PNC payable, Travel payable                        |
-| Currency gain or loss | `expenses:loss:currency`, `income:gain:currency`                                                                                                                                        | —                                                  |
+| Balance               | From                                                                                                                                                                                                        | Sheet equivalent                                   |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Card balance          | `liabilities:card:*`                                                                                                                                                                                        | Delta Amex receivable                              |
+| Credit pools          | `assets:credit:<airline>:<purpose>`                                                                                                                                                                         | Delta Credits - PNC, … (grouped by funding source) |
+| Unsettled balances    | Each purpose's card purchases and credit used from another purpose's pool, against Transfers from its funding account and its Adjustments; shows the accounts whose totals don't match, with the difference | PNC payable, Travel payable                        |
+| Currency gain or loss | `expenses:loss:currency`, `income:gain:currency`                                                                                                                                                            | —                                                  |
 
 ## Examples
 
