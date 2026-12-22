@@ -79,7 +79,7 @@ first.
 | Refund        | Cancel      | Refund to the card                                                        |
 | Exchange      | Exchange    | $0 rows are dropped and listed                                            |
 | Transfer      | Transfer    | See [Train payment](#train-payment) and [Split transfer](#split-transfer) |
-| Currency Loss | WriteOff    | Loss or gain by direction                                                 |
+| Currency Loss | WriteOff    | See [Currency losses](#currency-losses)                                   |
 | Wash          | Adjustment  | See [Wash rows](#wash-rows)                                               |
 | Credit        | —           | Rejected, see below                                                       |
 
@@ -162,6 +162,20 @@ Entry 2 lowers what commute owes and raises what travel owes. The sheet's
 payable cells include it through these two rows, but leave out the other
 Transfers between PNC and Travel, which settle credit used across purposes.
 The comparison with those cells does the same.
+
+### Currency losses
+
+Each becomes a WriteOff debiting `expenses:loss:currency`:
+
+| Row  | Credit                    | Amount | `usedCreditId`                       |
+| ---- | ------------------------- | -----: | ------------------------------------ |
+| 1671 | `expenses:flight:travel`  | $14.29 | —                                    |
+| 1950 | `assets:credit:DL:travel` |  $5.23 | $272.83 credit, number 0062200014751 |
+| 1952 | `assets:credit:DL:travel` |  $6.51 | $358.31 credit, number 0062200776109 |
+
+The sheet doesn't name a credit for rows 1950 and 1952. Each amount is what
+is missing from that credit after its use and remainder, so both credits end
+at $0. Rows 280 and 318 are an [open question](#open-questions).
 
 ### Flight ref
 
@@ -255,4 +269,6 @@ Fix rejected rows in the sheet and repeat until the report is clean.
 
 1. Rows with no matching type (Credits tab row numbers as of Dec 22, 2026):
    - Credit: 1934, a $100 one-time card credit added to Delta Credits - PNC.
-   - Currency Loss from Delta Credits - Travel with no credit named: 1950, 1952.
+   - Currency Loss between Travel and Delta Amex: 280 ($0.12, lowers the card
+     balance) and 318 ($0.60, raises it). The model's currency loss doesn't
+     change the card balance.
