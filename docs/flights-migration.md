@@ -42,30 +42,31 @@ migration can be repeated until the report is clean.
 
 ## Column mapping
 
-| Sheet column    | Field               | Conversion                                                          |
-| --------------- | ------------------- | ------------------------------------------------------------------- |
-| Date            | `date`              | `1/19/2027` → `2027-01-19`                                          |
-| Sched. Dep.     | `sched_dep`         | `6:05 AM` → `06:05`                                                 |
-| Airline         | `airline`           | must be an `Airline` value                                          |
-| PNR             | `pnr`               | omit when blank or the column is absent                             |
-| From, To        | `from`, `to`        | must be codes in `airports.json`                                    |
-| Flown, Flag     | `status`            | Flown `Y` → `flown`, otherwise Flag `I` → `intended`, else `booked` |
-| Travel type     | `travel_type`       | `Commute` → `commute`, `Travel` → `travel`                          |
-| Class Purchased | `class_purchased`   | `Premium Economy` → `premium_economy`                               |
-| Class Flown     | `class_flown`       | same as above; left out when equal to purchased                     |
-| Comp. Upgrade   | `comp_upgrade`      | any value → `true`; blank → left out                                |
-| Cert.           | `upgrade_cert`      | as is; blank → left out                                             |
-| USD             | `usd_cents`         | `$1,147.40` → `114740`; blank → left out                            |
-| Points          | `points`            | `44,200` → `44200`; blank → left out                                |
-| Accruals        | `accruals`          | `1,000` → `1000`; blank → left out                                  |
-| Purchase date   | `purchased_on`      | `11/29/2026` → `2026-11-29`; blank → left out                       |
-| Credit Expiry   | `credit_expires_on` | `9/23/2027` → `2027-09-23`; blank → left out                        |
+| Sheet column    | Field               | Conversion                                      |
+| --------------- | ------------------- | ----------------------------------------------- |
+| Date            | `date`              | `1/19/2027` → `2027-01-19`                      |
+| Sched. Dep.     | `sched_dep`         | `6:05 AM` → `06:05`                             |
+| Airline         | `airline`           | must be an `Airline` value                      |
+| PNR             | `pnr`               | omit when blank or the column is absent         |
+| From, To        | `from`, `to`        | must be codes in `airports.json`                |
+| Flown           | `status`            | `Y` → `flown`, blank → `booked`                 |
+| Flag            | `intended`          | `I` on a booked flight → `true`, else left out  |
+| Travel type     | `travel_type`       | `Commute` → `commute`, `Travel` → `travel`      |
+| Class Purchased | `class_purchased`   | `Premium Economy` → `premium_economy`           |
+| Class Flown     | `class_flown`       | same as above; left out when equal to purchased |
+| Comp. Upgrade   | `comp_upgrade`      | any value → `true`; blank → left out            |
+| Cert.           | `upgrade_cert`      | as is; blank → left out                         |
+| USD             | `usd_cents`         | `$1,147.40` → `114740`; blank → left out        |
+| Points          | `points`            | `44,200` → `44200`; blank → left out            |
+| Accruals        | `accruals`          | `1,000` → `1000`; blank → left out              |
+| Purchase date   | `purchased_on`      | `11/29/2026` → `2026-11-29`; blank → left out   |
+| Credit Expiry   | `credit_expires_on` | `9/23/2027` → `2027-09-23`; blank → left out    |
 
 `id` is built from the converted `date`, `airline`, `from`, `to` and
 `sched_dep`.
 
 The Day and Advance days columns aren't copied, because both are derived.
-Trips contains ticketed reservations, so no row becomes `open`.
+Trips contains ticketed reservations, so no row becomes `watching`.
 
 ## Report
 
@@ -80,7 +81,7 @@ The dry run prints:
   travel type, or a Flown value other than `Y` or blank.
 - **Duplicate ids:** two rows that produce the same id. Both are rejected,
   since writing them would keep only one.
-- **Booked or intended flights in the past:** rows not marked flown whose date has
+- **Booked flights in the past:** rows not marked flown whose date has
   passed. They are listed so they can be marked
   flown in the sheet first.
 - **Totals:** for each year and status, the number of flights and the sums
