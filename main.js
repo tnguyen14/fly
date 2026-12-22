@@ -524,7 +524,7 @@ function setUpEditor(auth) {
         toggleRow(row.closest("tbody").querySelector("tr.group"));
       row.scrollIntoView({ block: "nearest" });
       // The row was drawn again, so its button lost the focus.
-      if (editing === undefined) row.querySelector(".edit-btn").focus();
+      row.querySelector(".edit-btn").focus();
     },
     onToggle: (id) => {
       flightRow(editing)?.classList.remove("editing");
