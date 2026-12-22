@@ -530,7 +530,6 @@ function setUpEditor(auth) {
       flightRow(editing)?.classList.remove("editing");
       editing = id;
       flightRow(id)?.classList.add("editing");
-      document.body.classList.toggle("editing-flight", id !== undefined);
       if (id === undefined) opener.focus();
     },
   });
