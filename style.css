@@ -613,10 +613,9 @@ html.auth-redirect body {
 .trips tr.intended td:first-child {
   box-shadow: inset 0.25rem 0 0 var(--accent);
 }
-/* Flights being watched aren't ticketed yet: gray italics, and an outlined
+/* Flights being watched aren't ticketed yet: gray text, and an outlined
    airline pill. */
-.trips tr.watching td {
-  font-style: italic;
+.trips tr.watching :is(td, .day) {
   color: var(--muted);
 }
 .trips tr.watching .airline-pill {
@@ -680,7 +679,6 @@ html.auth-redirect body {
   padding: 0 0.25rem;
   border-radius: 999rem;
   font-size: 0.6875rem;
-  font-style: normal;
   font-weight: 700;
   line-height: 1.125rem;
   text-align: center;
@@ -711,8 +709,8 @@ html.auth-redirect body {
     background: #8abcf2;
   }
 }
-/* The dot between cash and points in the Cost column. */
-.trips .cost-dot {
+/* Cash paid along with points in the Cost column. */
+.trips .cost-fees {
   color: var(--muted);
 }
 /* Day as colored text, one brown per day: sand, caramel, copper, rust,
