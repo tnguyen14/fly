@@ -661,6 +661,10 @@ html.auth-redirect body {
 .trips .class-pill {
   font-weight: 500;
 }
+/* The arrow for a complimentary upgrade, in the Class Flown pill. */
+.trips .comp-upgrade {
+  font-weight: 700;
+}
 /* Day as colored text, one brown per day: sand, caramel, copper, rust,
    olive, umber, chocolate. They differ in warmth as well as lightness so
    each day is easy to tell apart. */

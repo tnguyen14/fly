@@ -191,10 +191,15 @@ function travelType(value) {
 
 // Cabin class (Class purchased, Class Flown) shows as a short pill, with the
 // full name on hover. Other values show as a gray pill with their own text.
-function cabinClass(value) {
+// A complimentary upgrade adds an arrow in the pill.
+function cabinClass(value, compUpgrade = false) {
   if (!value) return "";
   const [label, hue, sat] = CABIN_PILLS[value] ?? [value, 0, 0];
-  return `<span class="pill class-pill" title="${esc(CABINS[value] ?? value)}" style="--hue: ${hue}; --sat: ${sat}">${esc(label)}</span>`;
+  const title = `${CABINS[value] ?? value}${compUpgrade ? ", complimentary upgrade" : ""}`;
+  const mark = compUpgrade
+    ? ` <span class="comp-upgrade" role="img" aria-label="complimentary upgrade">↑</span>`
+    : "";
+  return `<span class="pill class-pill" title="${esc(title)}" style="--hue: ${hue}; --sat: ${sat}">${esc(label)}${mark}</span>`;
 }
 
 const text = (value) => esc(value ?? "");
@@ -227,12 +232,15 @@ const COLUMNS = [
   },
   { label: "Class Purchased", cell: (f) => cabinClass(f.class_purchased) },
   // The cabin actually flown, once flown: class_flown is only stored when
-  // it differs from the cabin purchased.
+  // it differs from the cabin purchased. An upgrade shows as soon as it's
+  // recorded, even before the flight.
   {
     label: "Class Flown",
-    cell: (f) => (f.status === "flown" ? cabinClass(cabinFlown(f)) : ""),
+    cell: (f) =>
+      f.status === "flown" || f.comp_upgrade
+        ? cabinClass(cabinFlown(f), f.comp_upgrade)
+        : "",
   },
-  { label: "Comp. Upgrade", cell: (f) => (f.comp_upgrade ? "Y" : "") },
   { label: "Cert.", cell: (f) => text(f.upgrade_cert) },
   {
     label: "Purchase date",
