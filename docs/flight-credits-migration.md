@@ -174,6 +174,7 @@ Three rows become a WriteOff debiting `expenses:loss:currency`:
 The sheet doesn't name a credit for rows 1950 and 1952. Each amount is what
 is missing from that credit after its use and remainder, so both credits end
 at $0.
+
 Rows 280 and 318 even out a refund that differs slightly from its purchase,
 and also change the card balance. So that the balances match the sheet
 exactly, each becomes an Adjustment for travel instead of a WriteOff, with
@@ -196,8 +197,8 @@ is left out, and no credit record is created.
 `010627-DL-JFK-FCO-2025` → `2027-01-06-DL-JFK-FCO-2025`. A ref with no
 flight item gets a cancelled flight item if the ref has a Cancel, Exchange or
 Refund row (see [Cancelled flights](#cancelled-flights)). Otherwise it is
-listed. A ref that matches a flight on the same
-date and route at a different time is listed.
+listed. A ref that matches a flight on the same date and route at a different
+time is also listed.
 
 ### Cancelled flights
 
