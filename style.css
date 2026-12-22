@@ -20,6 +20,8 @@
   --warn-bg: #fff4ec;
   /* Year and Upcoming rows in the flights and summary tables. */
   --group-bg: color-mix(in srgb, var(--board-fg) 14%, var(--surface));
+  /* The expanded flight, and the one being edited. */
+  --selected-bg: #e6defa;
   --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   color-scheme: light;
@@ -41,6 +43,7 @@
     --dot: #ff922b;
     --warn-bg: #2a1a10;
     --group-bg: color-mix(in srgb, var(--board-fg) 12%, var(--surface));
+    --selected-bg: #3a2f5c;
     color-scheme: dark;
   }
 }
@@ -934,20 +937,21 @@ html.auth-redirect body {
   gap: 1rem;
 }
 
-/* Pressing a flight's row shows its details under it, and the pencil opens
-   the editor. The pencil stays in view while the table scrolls sideways. */
-.trips tr[data-id] {
+/* Pressing a flight's row shows its details (if any) under it, and the
+   pencil opens the editor. The pencil stays in view while the table scrolls
+   sideways. */
+.trips tr:has(.details-btn) {
   cursor: pointer;
 }
-.trips tr[data-id]:hover td {
+.trips tr:has(.details-btn):hover td {
   background: color-mix(in srgb, var(--accent) 7%, var(--surface));
 }
-.trips tr.alt-week[data-id]:hover td {
+.trips tr.alt-week:has(.details-btn):hover td {
   background: color-mix(in srgb, var(--accent) 17%, var(--surface));
 }
-.trips tr.editing td,
-.trips tr.editing:hover td {
-  background: color-mix(in srgb, var(--accent) 26%, var(--surface));
+.trips tr[data-id]:is(.open, .editing):is(tr, :hover) td,
+.trips tr.open + .details td {
+  background: var(--selected-bg);
 }
 .details-btn {
   padding: 0;
@@ -964,9 +968,7 @@ html.auth-redirect body {
 .trips tr.open td {
   border-bottom-color: transparent;
 }
-/* As tall when empty as with a line of text. */
 .trips tr.details td {
-  height: 1.25rem;
   padding-top: 0;
 }
 .trips .edit-cell {
@@ -974,7 +976,7 @@ html.auth-redirect body {
   right: 0;
   padding: 0 0.25rem;
 }
-.trips tr:not(.alt-week, .editing) td.edit-cell {
+.trips tr:not(.alt-week, .editing, .open) td.edit-cell {
   background: var(--surface);
 }
 .edit-btn {

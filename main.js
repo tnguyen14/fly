@@ -247,13 +247,16 @@ const flightNumber = (f) =>
 // it when the row is expanded (if any), and whether the header is left blank,
 // so the column is only as wide as its values (AA, DL, 🏢, 🧳 make the column
 // clear on their own). Flown is implied by the group a flight is in, and
-// Advance days is left out to save room. Day is the button that expands the
-// row, for the keyboard; a press anywhere on the row does the same.
+// Advance days is left out to save room. If the row has details, Day is the
+// button that expands it, for the keyboard; a press anywhere on the row does
+// the same.
 const COLUMNS = [
   {
     label: "Day",
     cell: (f) =>
-      `<button class="details-btn" type="button" aria-expanded="false">${dayText(dayOf(f))}</button>`,
+      hasDetails(f)
+        ? `<button class="details-btn" type="button" aria-expanded="false">${dayText(dayOf(f))}</button>`
+        : dayText(dayOf(f)),
   },
   { label: "Date", cell: (f) => text(formatFlightDate(f.date)) },
   { label: "Airline", noHeader: true, cell: (f) => airlinePill(f.airline) },
@@ -280,6 +283,8 @@ const COLUMNS = [
   },
   { label: "Accruals", cell: (f) => number(f.accruals) },
 ];
+
+const hasDetails = (f) => COLUMNS.some((c) => c.detail?.(f));
 
 function toggleDetails(row) {
   const details = row.nextElementSibling;
@@ -332,9 +337,10 @@ function flightsTable(groups) {
         const title = mark ? ` title="${MARKS[mark]}"` : "";
         const values = cellsOf.get(f).map((html) => `<td>${html}</td>`);
         const details = columns.map((c) => `<td>${c.detail?.(f) ?? ""}</td>`);
+        const detailsRow = `<tr class="details ${cls}" hidden>${details.join("")}<td></td></tr>`;
         return `
           <tr class="${cls}${f.id === editing ? " editing" : ""}" data-id="${esc(f.id)}"${title}>${values.join("")}<td class="edit-cell">${editButton(f)}</td></tr>
-          <tr class="details ${cls}" hidden>${details.join("")}<td></td></tr>`;
+          ${hasDetails(f) ? detailsRow : ""}`;
       });
       return `<tbody${open ? "" : ' class="collapsed"'}>${label}${rows.join("")}</tbody>`;
     })
@@ -570,12 +576,11 @@ function setUpEditor(auth) {
   $("flights").addEventListener("click", (e) => {
     const row = e.target.closest("tr[data-id]");
     if (!row) return;
-    const flight = flights.find((f) => f.id === row.dataset.id);
     const pencil = e.target.closest(".edit-btn");
     if (pencil) {
       opener = pencil;
-      editor.edit(flight);
-    } else if (!String(getSelection())) {
+      editor.edit(flights.find((f) => f.id === row.dataset.id));
+    } else if (row.querySelector(".details-btn") && !String(getSelection())) {
       // Selecting text in a row doesn't show its details.
       toggleDetails(row);
     }
