@@ -857,3 +857,342 @@ html.auth-redirect body {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* Flight rows open the editor. The pencil stays in view while the table
+   scrolls sideways. */
+.trips tr[data-id] {
+  cursor: pointer;
+}
+.trips tr[data-id]:hover td {
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+.trips tr.alt-week:hover td {
+  background: color-mix(in srgb, var(--accent) 17%, var(--surface));
+}
+.trips tr.editing td,
+.trips tr.editing:hover td {
+  background: color-mix(in srgb, var(--accent) 26%, var(--surface));
+}
+.trips .edit-cell {
+  position: sticky;
+  right: 0;
+  padding: 0 0.25rem;
+}
+.trips tr:not(.alt-week, .editing) td.edit-cell {
+  background: var(--surface);
+}
+.edit-btn {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.375rem;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.edit-btn svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.edit-btn:hover {
+  color: var(--accent);
+}
+.edit-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.trips tr.editing .edit-btn {
+  background: var(--accent);
+  color: var(--surface);
+}
+
+/* Form to edit a flight: covers the page on narrow screens, and is a
+   panel beside the flights table from 60em (PANEL_QUERY in lib/editor.js). */
+.editor {
+  --head-height: 3.5rem;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--bg);
+  color: var(--fg);
+}
+.editor form {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.editor fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.editor fieldset:disabled {
+  opacity: 0.6;
+}
+.editor-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-height: var(--head-height);
+  padding: env(safe-area-inset-top, 0px) 1rem 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.editor-head h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.editor-head .btn {
+  justify-self: end;
+}
+.editor-close {
+  justify-self: start;
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+  font: 400 1rem var(--sans);
+  color: var(--accent);
+  cursor: pointer;
+}
+.editor-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.125rem;
+  padding: 1rem;
+}
+.editor-body p,
+.editor-foot p {
+  margin: 0;
+}
+.editor-id {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.editor-id code {
+  font: 500 0.75rem var(--mono);
+}
+.field-set {
+  display: grid;
+  gap: 0.625rem;
+}
+.field {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.field-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.pair-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.airline-row {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+/* 1rem text, since phones zoom in on inputs with smaller text. */
+.editor .field input:not([type="radio"]),
+.editor select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 2.75rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--fg);
+  font: 400 1rem var(--sans);
+  letter-spacing: normal;
+}
+/* Safari centers dates and sizes them to their text otherwise. */
+.editor input[type="date"],
+.editor input[type="time"] {
+  appearance: none;
+  text-align: left;
+}
+.editor input.upper:not(:placeholder-shown) {
+  text-transform: uppercase;
+}
+.editor select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.75rem;
+  font-size: 0.875rem;
+}
+.check input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+
+/* Radio buttons as joined segments. The radio itself covers its label,
+   invisible, so it keeps the keyboard and the browser's "please select"
+   message. */
+.segments {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  overflow: hidden;
+}
+.segments label {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 2.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.segments label + label {
+  border-left: 1px solid var(--border);
+}
+.segments input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.segments label:has(:checked) {
+  background: var(--accent);
+  color: var(--surface);
+}
+.segments label:has(:focus-visible) {
+  outline: 2px solid var(--fg);
+  outline-offset: -3px;
+}
+
+.editor-foot {
+  display: grid;
+  gap: 0.625rem;
+  padding: 0.25rem 1rem max(1.5rem, env(safe-area-inset-bottom, 0px));
+}
+.editor-error {
+  font-size: 0.8125rem;
+  color: var(--warn);
+}
+.editor-actions {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.625rem;
+}
+.editor-foot .btn {
+  min-height: 2.75rem;
+}
+.editor .wide-only {
+  display: none;
+}
+@media (min-width: 60em) {
+  .editor {
+    inset: 0 0 0 auto;
+    width: 26rem;
+    background: var(--surface);
+    border-left: 1px solid var(--line);
+    box-shadow: -0.5rem 0 1.5rem rgb(0 0 0 / 6%);
+  }
+  /* Make room for the panel, and put the summary under the flights. */
+  body.editing-flight {
+    padding-right: 26rem;
+  }
+  .editing-flight #flights:has(.summary) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .editing-flight .summary {
+    grid-area: auto;
+    order: 1;
+    position: static;
+    max-height: none;
+  }
+  .editor .wide-only {
+    display: inline;
+  }
+  .editor .narrow-only {
+    display: none;
+  }
+  .editor-head {
+    grid-template-columns: 1fr auto;
+    padding-inline: 1.25rem 0.75rem;
+  }
+  .editor-close {
+    order: 1;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border-radius: 0.5rem;
+    color: var(--muted);
+  }
+  .editor-body {
+    padding: 1rem 1.25rem;
+  }
+  .editor .field input:not([type="radio"]),
+  .editor select {
+    height: 2.375rem;
+    font-size: 0.875rem;
+  }
+  .segments label {
+    min-height: 2.25rem;
+  }
+  .segments label,
+  .check {
+    font-size: 0.8125rem;
+  }
+  .editor-foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding: 0.75rem 1.25rem;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+  }
+  .editor-actions {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .editor-foot .btn {
+    min-height: 2.25rem;
+  }
+}
+.editor-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
