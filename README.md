@@ -54,9 +54,9 @@ The site can be installed from the browser (Add to Home Screen, or Install) and
 opens on Flights in its own window. `public/manifest.webmanifest` holds the
 name, colors and icons. There is no service worker, so it needs a connection.
 
-The PNG icons in `public/` are exports of `favicon.svg`. `apple-touch-icon.png`
-and `icon-maskable-512.png` have square corners and a smaller plane, because
-the phone cuts them to its own shape.
+`public/favicon.svg` is the browser tab icon, and `public/icon.png` is the
+installed app's icon. The PNG has square corners and a smaller plane, because
+phones cut it to their own shape.
 
 ## Auth setup
 
