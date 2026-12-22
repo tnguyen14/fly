@@ -22,8 +22,7 @@ trip, which can include connecting flights.
 | `travel_type`       | `TravelType` | yes      | `commute`                    | Purpose of the trip                                             |
 | `class_purchased`   | `Cabin`      | yes      | `economy`                    | Cabin booked                                                    |
 | `class_flown`       | `Cabin`      | no       | `premium_economy`            | Cabin flown, only when it differs from `class_purchased`        |
-| `comp_upgrade`      | boolean      | no       | `true`                       | Upgraded for free (complimentary upgrade)                       |
-| `upgrade_cert`      | string       | no       | `GUC`                        | Certificate used for the upgrade                                |
+| `upgrade`           | `Upgrade`    | no       | `GUC`                        | How the flight was upgraded, left out when it wasn't            |
 | `usd_cents`         | integer      | no       | `14740`                      | Cash paid for the reservation, in cents                         |
 | `points`            | integer      | no       | `44200`                      | Miles or points paid for the reservation                        |
 | `accruals`          | integer      | no       | `700`                        | Miles earned for the reservation                                |
@@ -113,6 +112,14 @@ without changing the status. It isn't stored on other statuses (sent as
 | `premium_economy` | Premium Economy |
 | `business`        | Business        |
 | `first`           | First           |
+
+### `Upgrade`
+
+| Value  | Meaning                      |
+| ------ | ---------------------------- |
+| `comp` | Complimentary upgrade        |
+| `GUC`  | Global Upgrade Certificate   |
+| `RUC`  | Regional Upgrade Certificate |
 
 ## Derived values
 
