@@ -168,7 +168,7 @@ function airlineColor(code) {
 function airlinePill(code) {
   if (!code) return "";
   const [hue, sat] = airlineColor(code);
-  return `<span class="pill" style="--hue: ${hue}; --sat: ${sat}">${esc(code)}</span>`;
+  return `<span class="pill airline-pill" style="--hue: ${hue}; --sat: ${sat}">${esc(code)}</span>`;
 }
 
 function dayText(value) {
@@ -239,21 +239,16 @@ const COLUMNS = [
     cell: (f) => text(f.purchased_on && formatDate(f.purchased_on)),
   },
   { label: "Accruals", cell: (f) => number(f.accruals) },
-  // Upcoming reservations that aren't simply booked: Intended (picked for
-  // travel) or Watching (not ticketed yet).
-  {
-    label: "Status",
-    cell: (f) =>
-      isIntended(f)
-        ? "Intended"
-        : f.status === "watching"
-          ? text(STATUSES.watching)
-          : "",
-  },
 ];
 
 const editButton = (f) =>
   `<button class="edit-btn" type="button" aria-label="${esc(`Edit ${formatFlightDate(f.date)} ${f.from} to ${f.to}`)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3z" /></svg></button>`;
+
+// Upcoming reservations that aren't simply booked have a look of their own
+// (in style.css), with the word on hover.
+const MARKS = { intended: "Intended", watching: STATUSES.watching };
+const markOf = (f) =>
+  isIntended(f) ? "intended" : f.status === "watching" ? "watching" : "";
 
 function flightsTable(groups) {
   // Leave out optional columns that no flight has a value for (e.g. PNR
@@ -283,11 +278,14 @@ function flightsTable(groups) {
         const key = weekOf(f);
         if (key !== week) shaded = !shaded;
         week = key;
+        const mark = markOf(f);
         const cls = [
           shaded && "alt-week",
+          mark,
           f.id === editing && "editing",
         ].filter(Boolean);
-        return `<tr class="${cls.join(" ")}" data-id="${esc(f.id)}">${cellsOf
+        const title = mark ? ` title="${MARKS[mark]}"` : "";
+        return `<tr class="${cls.join(" ")}" data-id="${esc(f.id)}"${title}>${cellsOf
           .get(f)
           .map((html) => `<td>${html}</td>`)
           .join("")}<td class="edit-cell">${editButton(f)}</td></tr>`;
