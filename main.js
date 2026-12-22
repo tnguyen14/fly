@@ -239,17 +239,33 @@ function cost({ usd_cents: cents, points }) {
   return `${fees}<span title="${number(points)} points">${esc(shortPoints(points))}</span>`;
 }
 
-// Columns of the flights table, in order: header, cell HTML, and whether
-// the header is left blank, so the column is only as wide as its values
-// (AA, DL, 🏢, 🧳 make the column clear on their own). Flown is implied by
-// the group a flight is in, and Advance days is left out to save room.
+// The flight number with its airline, e.g. DL 5711.
+const flightNumber = (f) =>
+  f.flight_number ? esc(`${f.airline} ${f.flight_number}`) : "";
+
+// Columns of the flights table, in order: header, cell HTML, HTML shown under
+// it when the row is expanded (if any), and whether the header is left blank,
+// so the column is only as wide as its values (AA, DL, 🏢, 🧳 make the column
+// clear on their own). Flown is implied by the group a flight is in, and
+// Advance days is left out to save room. If the row has details, Day is the
+// button that expands it, for the keyboard; a press anywhere on the row does
+// the same.
 const COLUMNS = [
-  { label: "Day", cell: (f) => dayText(dayOf(f)) },
+  {
+    label: "Day",
+    cell: (f) =>
+      hasDetails(f)
+        ? `<button class="details-btn" type="button" aria-expanded="false">${dayText(dayOf(f))}</button>`
+        : dayText(dayOf(f)),
+  },
   { label: "Date", cell: (f) => text(formatFlightDate(f.date)) },
   { label: "Airline", noHeader: true, cell: (f) => airlinePill(f.airline) },
-  { label: "Route", cell: route },
-  { label: "PNR", cell: (f) => text(f.pnr) },
-  { label: "Sched. Dep.", cell: (f) => text(formatTime12(f.sched_dep)) },
+  { label: "Route", cell: route, detail: flightNumber },
+  {
+    label: "Sched. Dep.",
+    cell: (f) => text(formatTime12(f.sched_dep)),
+    detail: (f) => text(f.pnr),
+  },
   { label: "Cost", cell: cost },
   {
     label: "Credit Expiry",
@@ -268,6 +284,17 @@ const COLUMNS = [
   { label: "Accruals", cell: (f) => number(f.accruals) },
 ];
 
+const hasDetails = (f) => COLUMNS.some((c) => c.detail?.(f));
+
+function toggleDetails(row) {
+  const details = row.nextElementSibling;
+  details.hidden = !details.hidden;
+  row.classList.toggle("open", !details.hidden);
+  row
+    .querySelector(".details-btn")
+    .setAttribute("aria-expanded", String(!details.hidden));
+}
+
 const editButton = (f) =>
   `<button class="edit-btn" type="button" aria-label="${esc(`Edit ${formatFlightDate(f.date)} ${f.from} to ${f.to}`)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3z" /></svg></button>`;
 
@@ -278,8 +305,8 @@ const markOf = (f) =>
   isIntended(f) ? "intended" : f.status === "watching" ? "watching" : "";
 
 function flightsTable(groups) {
-  // Leave out optional columns that no flight has a value for (e.g. PNR
-  // before any are filled in).
+  // Leave out optional columns that no flight has a value for (e.g. Credit
+  // Expiry before any are filled in).
   const flights = groups.flatMap(([, list]) => list);
   const cells = flights.map((f) => COLUMNS.map((c) => c.cell(f)));
   const shown = COLUMNS.map((_, i) => cells.some((row) => row[i]));
@@ -306,16 +333,14 @@ function flightsTable(groups) {
         if (key !== week) shaded = !shaded;
         week = key;
         const mark = markOf(f);
-        const cls = [
-          shaded && "alt-week",
-          mark,
-          f.id === editing && "editing",
-        ].filter(Boolean);
+        const cls = [shaded && "alt-week", mark].filter(Boolean).join(" ");
         const title = mark ? ` title="${MARKS[mark]}"` : "";
-        return `<tr class="${cls.join(" ")}" data-id="${esc(f.id)}"${title}>${cellsOf
-          .get(f)
-          .map((html) => `<td>${html}</td>`)
-          .join("")}<td class="edit-cell">${editButton(f)}</td></tr>`;
+        const values = cellsOf.get(f).map((html) => `<td>${html}</td>`);
+        const details = columns.map((c) => `<td>${c.detail?.(f) ?? ""}</td>`);
+        const detailsRow = `<tr class="details ${cls}" hidden>${details.join("")}<td></td></tr>`;
+        return `
+          <tr class="${cls}${f.id === editing ? " editing" : ""}" data-id="${esc(f.id)}"${title}>${values.join("")}<td class="edit-cell">${editButton(f)}</td></tr>
+          ${hasDetails(f) ? detailsRow : ""}`;
       });
       return `<tbody${open ? "" : ' class="collapsed"'}>${label}${rows.join("")}</tbody>`;
     })
@@ -550,10 +575,15 @@ function setUpEditor(auth) {
   };
   $("flights").addEventListener("click", (e) => {
     const row = e.target.closest("tr[data-id]");
-    // Selecting text in a row (such as a PNR to copy) doesn't open it.
-    if (!row || String(getSelection())) return;
-    opener = row.querySelector(".edit-btn");
-    editor.edit(flights.find((f) => f.id === row.dataset.id));
+    if (!row) return;
+    const pencil = e.target.closest(".edit-btn");
+    if (pencil) {
+      opener = pencil;
+      editor.edit(flights.find((f) => f.id === row.dataset.id));
+    } else if (row.querySelector(".details-btn") && !String(getSelection())) {
+      // Selecting text in a row doesn't show its details.
+      toggleDetails(row);
+    }
   });
   $add.hidden = false;
 }
