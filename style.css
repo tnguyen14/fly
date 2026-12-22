@@ -21,7 +21,7 @@
   /* Year and Upcoming rows in the flights and summary tables. */
   --group-bg: color-mix(in srgb, var(--board-fg) 14%, var(--surface));
   /* The expanded flight, and the one being edited. */
-  --selected-bg: #e6defa;
+  --selected-bg: #dff3e0;
   --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   color-scheme: light;
@@ -43,7 +43,7 @@
     --dot: #ff922b;
     --warn-bg: #2a1a10;
     --group-bg: color-mix(in srgb, var(--board-fg) 12%, var(--surface));
-    --selected-bg: #3a2f5c;
+    --selected-bg: #1f4030;
     color-scheme: dark;
   }
 }
