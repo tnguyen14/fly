@@ -1280,7 +1280,6 @@ html:has(.editor:modal) {
   .editor .field input:not([type="radio"]),
   .editor select {
     height: 2.375rem;
-    font-size: 0.875rem;
   }
   .segments label,
   .choices label {
@@ -1309,6 +1308,13 @@ html:has(.editor:modal) {
   }
   .editor-foot .btn {
     min-height: 2.25rem;
+  }
+}
+/* Smaller text only with a mouse: tablets zoom in on it like phones do. */
+@media (min-width: 60em) and (not (pointer: coarse)) {
+  .editor .field input:not([type="radio"]),
+  .editor select {
+    font-size: 0.875rem;
   }
 }
 .editor-close:focus-visible {
