@@ -168,16 +168,15 @@ Status transitions:
 
 ## Storage
 
-Transactions and credits are items in one list, `flight-credits/tri`
-(`/flight-credits/tri/items`):
+Each model has its own list in the lists API:
 
-| Item        | `id`                             | Fields                                                |
-| ----------- | -------------------------------- | ----------------------------------------------------- |
-| Transaction | The `transactionId`, e.g. `tr-1` | Transaction fields, with its entries inside `entries` |
-| Credit      | The `creditId`, e.g. `cr-1`      | Credit fields                                         |
+| List               | Items        | `id`                             |
+| ------------------ | ------------ | -------------------------------- |
+| `fly/transactions` | Transactions | The `transactionId`, e.g. `tr-1` |
+| `fly/credits`      | Credits      | The `creditId`, e.g. `cr-1`      |
 
-The id prefix tells the two apart. Accounts are not stored in the list; they
-are defined in the code.
+Entries are stored inside their transaction, in `entries`. Accounts are not
+stored in a list; they are defined in the code.
 
 ## Accounts
 
