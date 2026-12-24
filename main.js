@@ -1,5 +1,6 @@
 import { $, airportHue, esc } from "./lib/common.js";
 import { handleAuthRedirect, initAuth, isAuthRedirect } from "./lib/auth.js";
+import { offerCopy } from "./lib/copy-flights.js";
 import { createEditor } from "./lib/editor.js";
 import {
   CABINS,
@@ -596,6 +597,7 @@ async function loadFlights(auth) {
     flights = await getFlights(await auth.getToken());
     renderFlights();
     setUpEditor(auth);
+    offerCopy($flights, () => auth.getToken());
   } catch (e) {
     console.error("Couldn't load flights", e);
     $flights.textContent = `Couldn't load flights: ${e.message || e}`;

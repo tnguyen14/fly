@@ -2,7 +2,7 @@
 
 A proposed structure for storing flights in the lists API
 (`https://lists.cloud.tridnguyen.com`), as items in the list with type
-`flights` and name `tri`. Each item is one reservation, usually a one-way
+`fly` and name `trips`. Each item is one reservation, usually a one-way
 trip, which can include connecting flights.
 
 ## Flight item
