@@ -1,7 +1,7 @@
 # Flight credits migration
 
 A proposed approach for moving the Credits tab of the "Flights" Google Sheet
-into the `flight-credits/tri` list, in the model described in
+into the `fly/transactions` and `fly/credits` lists, in the model described in
 [flight-credit-proposal.md](flight-credit-proposal.md). It follows the same
 pattern as the [flights migration](flights-migration.md): a one-time script,
 dry runs until the report is clean, then one write.
@@ -25,10 +25,11 @@ lets the result be checked against them.
 ## Approach
 
 ```text
- Sheets API          convert + check            flight-credits/tri
- Credits rows ---> transactions, credits ---> POST .../items/bulk
- Trips rows    |   report                 |
- flights/tri --+                          +-> flights/tri (cancelled flights)
+ Sheets API          convert + check       bulk POST
+ Credits rows --+--> transactions -------> fly/transactions
+ Trips rows ----+    credits ------------> fly/credits
+ flights/tri ---+    cancelled flights --> flights/tri
+                     report
 ```
 
 1. Read. Fetch the Credits rows from the sheets API and the flight items
@@ -43,12 +44,12 @@ lets the result be checked against them.
    on the same date.
 4. Check. Run the checks in [Report](#report).
 5. Write. Dry run by default, writing `flight-credits-migration.json`.
-   `--write` sends all items in one bulk call, refuses if the list is not
-   empty, and reads the list back to compare.
+   `--write` refuses if `fly/transactions` or `fly/credits` is not empty,
+   sends one bulk call to each, and reads both back to compare.
 
 Because ids are numbered, a fix in the sheet can shift them. Writing only to
-an empty list avoids leaving stale items. To redo a write, clear the list
-first.
+empty lists avoids leaving stale items. To redo a write, or if one of the two
+calls fails, clear both lists first.
 
 ## Mapping
 
@@ -272,7 +273,7 @@ Fix rejected rows in the sheet and repeat until the report is clean.
 1. Dry runs until there are no rejected rows and the balances match.
 2. Stop editing the Credits tab.
 3. Run with `--write`.
-4. From then on, transactions and credits change only in the list.
+4. From then on, transactions and credits change only in the lists.
 
 ## Open questions
 
