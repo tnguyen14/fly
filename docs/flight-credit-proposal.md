@@ -168,7 +168,7 @@ Status transitions:
 
 ## Storage
 
-Each model has its own list in the lists API:
+Transactions and credits each have their own list in the lists API:
 
 | List               | Items        | `id`                             |
 | ------------------ | ------------ | -------------------------------- |
