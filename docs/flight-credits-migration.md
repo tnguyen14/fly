@@ -101,11 +101,19 @@ same netting as the sheet's payable cells.
 
 ### Flight ref
 
-`010627-DL-JFK-FCO-2025` → `2027-01-06-DL-JFK-FCO-2025`. A ref with no
-flight item gets a cancelled flight item if the ref has a Cancel, Exchange or
-Refund row (see [Cancelled flights](#cancelled-flights)). Otherwise it is
-listed. A ref that matches a flight on the same date and route at a different
-time is also listed.
+A flight ref like `010627-DL-JFK-FCO-2025` only finds the flight item. The
+transaction's `flightRef` is that item's id, e.g.
+`2027-01-06-DL-JFK-FCO-2025`. The first rule that applies is used:
+
+1. A flight has the same id, or the same date, airline, route and time. Both
+   are checked because a flight whose time is edited in the app keeps its id.
+2. The ref has a Cancel, Exchange or Refund row: a cancelled flight item is
+   created (see [Cancelled flights](#cancelled-flights)).
+3. Exactly one flight has the same date, airline and route at another time:
+   the ref is linked to it. 25 refs match this way. 19 are confirmed; the
+   other 6 are listed until decided (rows 1091, 1152, 1225, 1577, 1604 and
+   2019).
+4. Otherwise the ref is listed.
 
 ### Cancelled flights
 
@@ -254,7 +262,8 @@ The dry run prints:
 - Credits whose remaining amount goes negative, and used labels with no
   matching credit.
 - Purchases whose total differs from the flight's `usd_cents`.
-- Flight refs with no flight item, and near matches.
+- Flight refs with no flight item, and refs linked to a flight at another
+  time.
 - Credits past `expirationDate` with an amount remaining, as candidates for
   WriteOff transactions (not created by the script).
 - Balances compared with the sheet's summary cells:
@@ -277,7 +286,8 @@ Fix rejected rows in the sheet and repeat until the report is clean.
 
 ## Open questions
 
-1. Flight refs with no flight item and no Cancel, Exchange or Refund row: 52.
-   25 match a flight on the same date and route at another time. Of the other
-   27, some look like typos, e.g. `081926-DL-LGA_BOS-1859`, and two are
+1. How to migrate the 6 refs listed in [Flight ref](#flight-ref) that match a
+   flight at another time but also differ in another way, e.g. the amount.
+2. 27 flight refs have no matching flight and no Cancel, Exchange or Refund
+   row. Some look like typos, e.g. `081926-DL-LGA_BOS-1859`, and two are
    purchases from Dec 21, 2026 that are not in Trips yet.
