@@ -166,6 +166,18 @@ Status transitions:
      +----------+
 ```
 
+## Storage
+
+Transactions and credits each have their own list in the lists API:
+
+| List               | Items        | `id`                             |
+| ------------------ | ------------ | -------------------------------- |
+| `fly/transactions` | Transactions | The `transactionId`, e.g. `tr-1` |
+| `fly/credits`      | Credits      | The `creditId`, e.g. `cr-1`      |
+
+Entries are stored inside their transaction, in `entries`. Accounts are not
+stored in a list; they are defined in the code.
+
 ## Accounts
 
 An account name is a path, `<kind>:<group>:<name>[:<sub>]`, and a balance can
