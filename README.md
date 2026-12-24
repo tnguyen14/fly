@@ -4,7 +4,7 @@ Flight tools, published with GitHub Pages at
 [tridnguyen.com/fly](https://tridnguyen.com/fly/):
 
 - [Flights](https://tridnguyen.com/fly/) (the root page): for signed-in users
-  only. Lists flight reservations from the lists API (`flights/tri`, fields in
+  only. Lists flight reservations from the lists API (`fly/trips`, fields in
   `docs/flights-data.md`) with a summary of flown ones. **Add flight** adds a
   reservation, and clicking a row edits or cancels it (`lib/editor.js`).
 - [Airport codes](https://tridnguyen.com/fly/airports/) (`airports/`): search
@@ -53,7 +53,7 @@ the page with what to fix.
 Sign-in uses the "Auth" SPA application in Auth0 (`tridnguyen.auth0.com`),
 with its client ID in `lib/auth.js`. It requests access tokens for the lists
 API (audience `https://lists.cloud.tridnguyen.com`), where the Flights page
-reads and saves flights in the `flights/tri` list. The account menu on the Flights page shows
+reads and saves flights in the `fly/trips` list. The account menu on the Flights page shows
 the current token, for trying out API calls. Its settings need:
 
 - Allowed Callback URLs and Allowed Logout URLs: `https://tridnguyen.com/fly/`
