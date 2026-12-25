@@ -117,8 +117,8 @@ transaction's `flightRefs` has that item's id, e.g.
 2. The ref has a Cancel, Exchange or Refund row: a cancelled flight item is
    created (see [Cancelled flights](#cancelled-flights)).
 3. Exactly one flight has the same date, airline and route at another time:
-   the ref is linked to it. 21 refs match this way. 19 are confirmed; the
-   other 2 are listed until decided (rows 1091 and 1152).
+   the ref is linked to it. 21 refs match this way. 20 are confirmed; the
+   other one, on row 1152, is listed until decided.
 4. Otherwise the ref is listed.
 
 ### Cancelled flights
@@ -225,18 +225,19 @@ payable cells include it through these two rows, but leave out the other
 Transfers between PNC and Travel, which settle credit used across purposes.
 The comparison with those cells does the same.
 
-### Round trip
+### Round trips
 
-Rows 1225 and 1226 are one round-trip ticket. Their flight ref,
-`032725-DL-BOS-BWI-BOS`, has no departure time and names no single flight.
-They become one Purchase with two entries and both flights in `flightRefs`:
+Each of these tickets becomes one Purchase with two entries and both flights
+in `flightRefs`. The flights' costs add up to the ticket's total.
 
-| Flight                       |   Cost |
-| ---------------------------- | -----: |
-| `2025-03-27-DL-BOS-BWI-1715` | $99.49 |
-| `2025-03-31-DL-BWI-BOS-1936` | $98.48 |
+| Rows          |   Total | Flights                                                    | Costs            |
+| ------------- | ------: | ---------------------------------------------------------- | ---------------- |
+| 1225 and 1226 | $197.97 | `2025-03-27-DL-BOS-BWI-1715`, `2025-03-31-DL-BWI-BOS-1936` | $99.49, $98.48   |
+| 1091 and 1090 | $446.97 | `2025-09-11-DL-BOS-LAX-1630`, `2025-09-20-DL-LAX-BOS-1100` | $263.49, $183.48 |
 
-The two costs add up to the ticket's $197.97.
+- Rows 1225 and 1226 have the flight ref `032725-DL-BOS-BWI-BOS`, which has
+  no departure time and names no single flight.
+- Row 1091's flight ref has the time 17:00. The flight left at 16:30.
 
 ### Currency losses
 
@@ -305,8 +306,8 @@ Fix rejected rows in the sheet and repeat until the report is clean.
 
 ## Open questions
 
-1. How to migrate the 2 refs listed in [Flight ref](#flight-ref) that match a
-   flight at another time but also differ in another way, e.g. the amount.
+1. How to migrate row 1152, whose flight ref matches a flight at another time
+   but with a different amount.
 2. 27 flight refs have no matching flight and no Cancel, Exchange or Refund
    row. Some look like typos, e.g. `081926-DL-LGA_BOS-1859`, and two are
    purchases from Dec 21, 2026 that are not in Trips yet.
