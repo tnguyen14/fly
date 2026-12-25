@@ -107,14 +107,17 @@ transaction's `flightRef` is that item's id, e.g.
 
 1. A flight has the same id, or the same date, airline, route and time. Both
    are checked because a flight whose time is edited in the app keeps its id.
-   For example, `2024-09-06-DL-LGA-BOS-2000` now departs at 18:59, so the
-   18:59 ticket (row 1604) matches it by time and the cancelled 20:00 ticket
-   (rows 1602 and 1552) by id. Together they net to $88.48.
+   Two flights were edited this way, and each gets the ticket for its new time
+   as well as the cancelled ticket for its old time:
+   - `2024-09-06-DL-LGA-BOS-2000`, now 18:59: rows 1604, 1602 and 1552, net
+     $88.48.
+   - `2024-10-11-AC-BOS-YHZ-1815`, now 18:10: rows 1577, 1637 and 1578, net
+     $226.88.
 2. The ref has a Cancel, Exchange or Refund row: a cancelled flight item is
    created (see [Cancelled flights](#cancelled-flights)).
 3. Exactly one flight has the same date, airline and route at another time:
-   the ref is linked to it. 23 refs match this way. 19 are confirmed; the
-   other 4 are listed until decided (rows 1091, 1152, 1225 and 1577).
+   the ref is linked to it. 22 refs match this way. 19 are confirmed; the
+   other 3 are listed until decided (rows 1091, 1152 and 1225).
 4. Otherwise the ref is listed.
 
 ### Cancelled flights
@@ -287,7 +290,7 @@ Fix rejected rows in the sheet and repeat until the report is clean.
 
 ## Open questions
 
-1. How to migrate the 4 refs listed in [Flight ref](#flight-ref) that match a
+1. How to migrate the 3 refs listed in [Flight ref](#flight-ref) that match a
    flight at another time but also differ in another way, e.g. the amount.
 2. 27 flight refs have no matching flight and no Cancel, Exchange or Refund
    row. Some look like typos, e.g. `081926-DL-LGA_BOS-1859`, and two are
