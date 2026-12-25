@@ -15,7 +15,7 @@ The Credits tab, as of Dec 25, 2026:
 | Rows                  | 2,092, dated Sep 2023 to Dec 2026                                                                  |
 | Types                 | Purchase 1,285, Cancel 489, Transfer 237, Exchange 65, Wash 7, Currency Loss 5, Refund 3, Credit 1 |
 | Created credit labels | 678 (e.g. `120226-198.40-070327`)                                                                  |
-| Distinct flight refs  | 765, of which 299 are in Trips; most of the rest are cancelled flights                             |
+| Distinct flight refs  | 766, of which 301 are in Trips; most of the rest are cancelled flights                             |
 
 The summary cells at the top of the tab are sums over every row, e.g.
 `Delta Amex receivable` = rows crediting Delta Amex − rows debiting it.
@@ -316,6 +316,6 @@ Fix rejected rows in the sheet and repeat until the report is clean.
    ("times 2"), and row 1140 uses $384.79 of it but leaves $170.00. The later
    rows use all of the $170.00, so by the row amounts the JetBlue credits end
    at −$75.00 instead of $0. No summary cell in the sheet includes them.
-2. 26 flight refs have no matching flight and no Cancel, Exchange or Refund
+2. 25 flight refs have no matching flight and no Cancel, Exchange or Refund
    row. Some look like typos, e.g. `081926-DL-LGA_BOS-1859`, and two are
    purchases from Dec 21, 2026 that are not in Trips yet.
