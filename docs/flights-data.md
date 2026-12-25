@@ -20,7 +20,7 @@ trip, which can include connecting flights.
 | `status`            | `Status`     | yes      | `booked`                     | Reservation status                                              |
 | `intended`          | boolean      | no       | `true`                       | Picked for travel, only for `booked` reservations               |
 | `travel_type`       | `TravelType` | yes      | `commute`                    | Purpose of the trip                                             |
-| `class_purchased`   | `Cabin`      | yes      | `economy`                    | Cabin booked                                                    |
+| `class_purchased`   | `Cabin`      | yes      | `economy`                    | Cabin booked; may be left out on a `cancelled` item             |
 | `class_flown`       | `Cabin`      | no       | `premium_economy`            | Cabin flown, only when it differs from `class_purchased`        |
 | `upgrade`           | `Upgrade`    | no       | `GUC`                        | How the flight was upgraded, left out when it wasn't            |
 | `usd_cents`         | integer      | no       | `14740`                      | Cash paid for the reservation, in cents                         |
