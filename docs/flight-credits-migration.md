@@ -8,12 +8,12 @@ dry runs until the report is clean, then one write.
 
 ## Source
 
-The Credits tab, as of Dec 22, 2026:
+The Credits tab, as of Dec 25, 2026:
 
 | Item                  | Count                                                                                              |
 | --------------------- | -------------------------------------------------------------------------------------------------- |
 | Rows                  | 2,092, dated Sep 2023 to Dec 2026                                                                  |
-| Types                 | Purchase 1,285, Cancel 488, Transfer 237, Exchange 65, Wash 8, Currency Loss 5, Refund 3, Credit 1 |
+| Types                 | Purchase 1,285, Cancel 489, Transfer 237, Exchange 65, Wash 7, Currency Loss 5, Refund 3, Credit 1 |
 | Created credit labels | 678 (e.g. `120226-198.40-070327`)                                                                  |
 | Distinct flight refs  | 765, of which 298 are in Trips; most of the rest are cancelled flights                             |
 
@@ -110,14 +110,13 @@ transaction's `flightRef` is that item's id, e.g.
 2. The ref has a Cancel, Exchange or Refund row: a cancelled flight item is
    created (see [Cancelled flights](#cancelled-flights)).
 3. Exactly one flight has the same date, airline and route at another time:
-   the ref is linked to it. 25 refs match this way. 19 are confirmed; the
-   other 6 are listed until decided (rows 1091, 1152, 1225, 1577, 1604 and
-   2019).
+   the ref is linked to it. 24 refs match this way. 19 are confirmed; the
+   other 5 are listed until decided (rows 1091, 1152, 1225, 1577 and 1604).
 4. Otherwise the ref is listed.
 
 ### Cancelled flights
 
-415 flight refs have a Cancel, Exchange or Refund row and are not in Trips. The
+416 flight refs have a Cancel, Exchange or Refund row and are not in Trips. The
 script creates a `cancelled` item in `flights/tri` for each, so
 transactions can reference it:
 
@@ -180,19 +179,18 @@ and `liabilities:card:delta-amex`:
 
 | Row  | Credit              | Debit               |  Amount | Purpose |
 | ---- | ------------------- | ------------------- | ------: | ------- |
-| 1799 | `equity:adjustment` | card                |   $5.60 | commute |
-| 1800 | `equity:adjustment` | card                |  $54.99 | commute |
-| 1818 | card                | `equity:adjustment` | $153.47 | commute |
-| 1830 | card                | `equity:adjustment` |  $70.00 | commute |
-| 1831 | card                | `equity:adjustment` |  $72.00 | travel  |
-| 1925 | `equity:adjustment` | card                | $291.80 | commute |
-| 2004 | `equity:adjustment` | card                | $347.20 | commute |
+| 1799 | `equity:adjustment` | card                |  $54.99 | commute |
+| 1817 | card                | `equity:adjustment` | $153.47 | commute |
+| 1829 | card                | `equity:adjustment` |  $70.00 | commute |
+| 1830 | card                | `equity:adjustment` |  $72.00 | travel  |
+| 1924 | `equity:adjustment` | card                | $291.80 | commute |
+| 2003 | `equity:adjustment` | card                | $347.20 | commute |
 | 2034 | `equity:adjustment` | card                |   $1.61 | travel  |
 
-- Purpose follows the funding column. Rows 1818, 1830 and 1831 have none, so
-  they take the purpose of the refund they offset (rows 1819, 1835 and 1836,
-  and 1832).
-- Row numbers are as of Dec 22, 2026. New rows are added at the top of the
+- Purpose follows the funding column. Rows 1817, 1829 and 1830 have none, so
+  they take the purpose of the refund they offset (rows 1818, 1834 and 1835,
+  and 1831).
+- Row numbers are as of Dec 25, 2026. New rows are added at the top of the
   sheet and shift them, so the script finds these rows by type, accounts and
   amount.
 - The rows are undated. Each takes the date of the nearest dated row, or the
@@ -227,10 +225,10 @@ Three rows become a WriteOff debiting `expenses:loss:currency`:
 | Row  | Credit                    | Amount | `usedCreditId`                       |
 | ---- | ------------------------- | -----: | ------------------------------------ |
 | 1671 | `expenses:flight:travel`  | $14.29 | —                                    |
-| 1950 | `assets:credit:DL:travel` |  $5.23 | $272.83 credit, number 0062200014751 |
-| 1952 | `assets:credit:DL:travel` |  $6.51 | $358.31 credit, number 0062200776109 |
+| 1949 | `assets:credit:DL:travel` |  $5.23 | $272.83 credit, number 0062200014751 |
+| 1951 | `assets:credit:DL:travel` |  $6.51 | $358.31 credit, number 0062200776109 |
 
-The sheet doesn't name a credit for rows 1950 and 1952. Each amount is what
+The sheet doesn't name a credit for rows 1949 and 1951. Each amount is what
 is missing from that credit after its use and remainder, so both credits end
 at $0.
 
@@ -248,9 +246,9 @@ balances match the sheet exactly.
 
 ### Card credit
 
-Row 1934 is a $100 one-time credit from the card, used in full the same day by
-row 1933. It is treated as cash: row 1933 credits `assets:cash` instead of
-`assets:credit:DL:commute`, with row 1934's note on its transaction. Row 1934
+Row 1933 is a $100 one-time credit from the card, used in full the same day by
+row 1932. It is treated as cash: row 1932 credits `assets:cash` instead of
+`assets:credit:DL:commute`, with row 1933's note on its transaction. Row 1933
 is left out, and no credit record is created.
 
 ## Report
@@ -268,7 +266,7 @@ The dry run prints:
   WriteOff transactions (not created by the script).
 - Balances compared with the sheet's summary cells:
 
-| Computed                          | Sheet cell                   |  On Dec 22, 2026 |
+| Computed                          | Sheet cell                   |  On Dec 25, 2026 |
 | --------------------------------- | ---------------------------- | ---------------: |
 | `liabilities:card:delta-amex`     | Delta Amex receivable        |          $702.45 |
 | `assets:credit:AA:commute`        | American Credits - PNC       |        $1,017.61 |
@@ -286,7 +284,7 @@ Fix rejected rows in the sheet and repeat until the report is clean.
 
 ## Open questions
 
-1. How to migrate the 6 refs listed in [Flight ref](#flight-ref) that match a
+1. How to migrate the 5 refs listed in [Flight ref](#flight-ref) that match a
    flight at another time but also differ in another way, e.g. the amount.
 2. 27 flight refs have no matching flight and no Cancel, Exchange or Refund
    row. Some look like typos, e.g. `081926-DL-LGA_BOS-1859`, and two are
