@@ -36,7 +36,8 @@ lets the result be checked against them.
    from `flights/tri`.
 2. Group. Rows with the same date, type and eTicket Number form one
    transaction. A row without an eTicket Number (Transfer, Currency Loss) is
-   its own transaction. Each row becomes one entry.
+   its own transaction. Each row becomes one entry. The transaction's
+   `flightRefs` lists the flight of each row, without duplicates.
 3. Convert. Map accounts, purpose and credits as in [Mapping](#mapping), and
    the listed rows as in [Special cases](#special-cases). A row that can't be
    converted is rejected with the reason; nothing is guessed.
@@ -102,7 +103,7 @@ same netting as the sheet's payable cells.
 ### Flight ref
 
 A flight ref like `010627-DL-JFK-FCO-2025` only finds the flight item. The
-transaction's `flightRef` is that item's id, e.g.
+transaction's `flightRefs` has that item's id, e.g.
 `2027-01-06-DL-JFK-FCO-2025`. The first rule that applies is used:
 
 1. A flight has the same id, or the same date, airline, route and time. Both
@@ -116,8 +117,8 @@ transaction's `flightRef` is that item's id, e.g.
 2. The ref has a Cancel, Exchange or Refund row: a cancelled flight item is
    created (see [Cancelled flights](#cancelled-flights)).
 3. Exactly one flight has the same date, airline and route at another time:
-   the ref is linked to it. 22 refs match this way. 19 are confirmed; the
-   other 3 are listed until decided (rows 1091, 1152 and 1225).
+   the ref is linked to it. 21 refs match this way. 19 are confirmed; the
+   other 2 are listed until decided (rows 1091 and 1152).
 4. Otherwise the ref is listed.
 
 ### Cancelled flights
@@ -224,6 +225,19 @@ payable cells include it through these two rows, but leave out the other
 Transfers between PNC and Travel, which settle credit used across purposes.
 The comparison with those cells does the same.
 
+### Round trip
+
+Rows 1225 and 1226 are one round-trip ticket. Their flight ref,
+`032725-DL-BOS-BWI-BOS`, has no departure time and names no single flight.
+They become one Purchase with two entries and both flights in `flightRefs`:
+
+| Flight                       |   Cost |
+| ---------------------------- | -----: |
+| `2025-03-27-DL-BOS-BWI-1715` | $99.49 |
+| `2025-03-31-DL-BWI-BOS-1936` | $98.48 |
+
+The two costs add up to the ticket's $197.97.
+
 ### Currency losses
 
 Three rows become a WriteOff debiting `expenses:loss:currency`:
@@ -265,7 +279,8 @@ The dry run prints:
 - Rows that create the same credit label and number (717 and 724).
 - Credits whose remaining amount goes negative, and used labels with no
   matching credit.
-- Purchases whose total differs from the flight's `usd_cents`.
+- Purchases whose total differs from the `usd_cents` of their flights, added
+  up.
 - Flight refs with no flight item, and refs linked to a flight at another
   time.
 - Credits past `expirationDate` with an amount remaining, as candidates for
@@ -290,7 +305,7 @@ Fix rejected rows in the sheet and repeat until the report is clean.
 
 ## Open questions
 
-1. How to migrate the 3 refs listed in [Flight ref](#flight-ref) that match a
+1. How to migrate the 2 refs listed in [Flight ref](#flight-ref) that match a
    flight at another time but also differ in another way, e.g. the amount.
 2. 27 flight refs have no matching flight and no Cancel, Exchange or Refund
    row. Some look like typos, e.g. `081926-DL-LGA_BOS-1859`, and two are
