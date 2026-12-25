@@ -1,0 +1,321 @@
+# Flight credits migration
+
+A proposed approach for moving the Credits tab of the "Flights" Google Sheet
+into the `fly/transactions` and `fly/credits` lists, in the model described in
+[flight-credit-proposal.md](flight-credit-proposal.md). It follows the same
+pattern as the [flights migration](flights-migration.md): a one-time script,
+dry runs until the report is clean, then one write.
+
+## Source
+
+The Credits tab, as of Dec 25, 2026:
+
+| Item                  | Count                                                                                              |
+| --------------------- | -------------------------------------------------------------------------------------------------- |
+| Rows                  | 2,092, dated Sep 2023 to Dec 2026                                                                  |
+| Types                 | Purchase 1,285, Cancel 489, Transfer 237, Exchange 65, Wash 7, Currency Loss 5, Refund 3, Credit 1 |
+| Created credit labels | 678 (e.g. `120226-198.40-070327`)                                                                  |
+| Distinct flight refs  | 765, of which 301 are in Trips; most of the rest are cancelled flights                             |
+
+The summary cells at the top of the tab are sums over every row, e.g.
+`Delta Amex receivable` = rows crediting Delta Amex − rows debiting it.
+Summing the rows reproduces each cell exactly, so migrating the full history
+lets the result be checked against them.
+
+## Approach
+
+```text
+ Sheets API          convert + check       bulk POST
+ Credits rows --+--> transactions -------> fly/transactions
+ Trips rows ----+    credits ------------> fly/credits
+ flights/tri ---+    cancelled flights --> flights/tri
+                     report
+```
+
+1. Read. Fetch the Credits rows from the sheets API and the flight items
+   from `flights/tri`.
+2. Group. Rows with the same date, type and eTicket Number form one
+   transaction. A row without an eTicket Number (Transfer, Currency Loss) is
+   its own transaction. Each row becomes one entry. The transaction's
+   `flightRefs` lists the flight of each row, without duplicates.
+3. Convert. Map accounts, purpose and credits as in [Mapping](#mapping), and
+   the listed rows as in [Special cases](#special-cases). A row that can't be
+   converted is rejected with the reason; nothing is guessed.
+   Ids are numbered in date order, then sheet order (bottom to top) for rows
+   on the same date.
+4. Check. Run the checks in [Report](#report).
+5. Write. Dry run by default, writing `flight-credits-migration.json`.
+   `--write` refuses if `fly/transactions` or `fly/credits` is not empty,
+   sends one bulk call to each, and reads both back to compare.
+
+Because ids are numbered, a fix in the sheet can shift them. Writing only to
+empty lists avoids leaving stale items. To redo a write, or if one of the two
+calls fails, clear both lists first.
+
+## Mapping
+
+### Transaction type
+
+| Sheet type    | Transaction | Notes                                                                     |
+| ------------- | ----------- | ------------------------------------------------------------------------- |
+| Purchase      | Purchase    |                                                                           |
+| Cancel        | Cancel      | Debit `Delta Amex` = refund to the card                                   |
+| Refund        | Cancel      | Refund to the card                                                        |
+| Exchange      | Exchange    | $0 rows are dropped and listed                                            |
+| Transfer      | Transfer    | See [Train payment](#train-payment) and [Split transfer](#split-transfer) |
+| Currency Loss | WriteOff    | See [Currency losses](#currency-losses)                                   |
+| Wash          | WriteOff    | See [Wash rows](#wash-rows)                                               |
+| Credit        | —           | See [Card credit](#card-credit)                                           |
+
+### Accounts
+
+| Sheet value                                                  | Account                                                                                                    |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `Delta Amex`                                                 | `liabilities:card:delta-amex`                                                                              |
+| `PNC`, `Travel`, `Savings` on a Transfer                     | `assets:funding:pnc`, `…:travel`, `…:savings`                                                              |
+| `PNC`, `Travel`, `Savings` on a Purchase, Cancel or Exchange | `expenses:flight:<purpose>`                                                                                |
+| `Cash`                                                       | `assets:cash`                                                                                              |
+| `<Airline> Credits - PNC`                                    | `assets:credit:<code>:commute`                                                                             |
+| `<Airline> Credits - Travel`                                 | `assets:credit:<code>:travel`                                                                              |
+| blank, with a Used Credit                                    | `assets:credit:<flight airline>:<purpose>`, e.g. JetBlue credits (`B6`), which have no column in the sheet |
+| blank, otherwise                                             | `expenses:flight:<purpose>` on a Cancel; rejected elsewhere                                                |
+
+Airline names map to codes: Delta `DL`, United `UA`, American `AA`.
+
+### Purpose
+
+Purpose comes from the sheet's funding column on the row: `PNC` →
+`commute`, `Travel` or `Savings` → `travel`. Where the row's column is blank
+(e.g. a Cancel credited from blank), it comes from the other rows of the same
+transaction, then from the flight's `travel_type`. A row whose purpose
+differs from the flight's `travel_type` is listed, not rejected (10 rows
+among purchases matched to Trips).
+
+### Settlement
+
+Transfers are migrated as they are, without `relatedTransactions`. A
+Transfer from `assets:funding:pnc` pays for `commute`, and one from
+`assets:funding:travel` or `assets:funding:savings` pays for `travel`. What
+each purpose owes is its card purchases − card refunds − Transfers from its
+funding accounts to the card, plus or minus its card corrections. This is the
+same netting as the sheet's payable cells.
+
+### Flight ref
+
+A flight ref like `010627-DL-JFK-FCO-2025` only finds the flight item. The
+transaction's `flightRefs` has that item's id, e.g.
+`2027-01-06-DL-JFK-FCO-2025`. The first rule that applies is used:
+
+1. A flight has the same id, or the same date, airline, route and time. Both
+   are checked because a flight whose time is edited in the app keeps its id.
+   Two flights were edited this way, and each gets the ticket for its new time
+   as well as the cancelled ticket for its old time:
+   - `2024-09-06-DL-LGA-BOS-2000`, now 18:59: rows 1604, 1602 and 1552, net
+     $88.48.
+   - `2024-10-11-AC-BOS-YHZ-1815`, now 18:10: rows 1577, 1637 and 1578, net
+     $226.88.
+2. The ref has a Cancel, Exchange or Refund row: a cancelled flight item is
+   created (see [Cancelled flights](#cancelled-flights)).
+3. Exactly one flight has the same date, airline and route at another time:
+   the ref is linked to it. 20 refs match this way, all confirmed. Row
+   1152 is an exception, see [Round trips](#round-trips).
+4. Otherwise the ref is listed.
+
+### Cancelled flights
+
+416 flight refs have a Cancel, Exchange or Refund row and are not in Trips. The
+script creates a `cancelled` item in `flights/tri` for each, so
+transactions can reference it:
+
+| Field                                              | Source                        |
+| -------------------------------------------------- | ----------------------------- |
+| `id`, `date`, `airline`, `from`, `to`, `sched_dep` | The flight ref                |
+| `status`                                           | `cancelled`                   |
+| `pnr`                                              | Reservation; blank → left out |
+| `travel_type`                                      | The purchase's purpose        |
+| `usd_cents`                                        | Sum of the purchase's entries |
+| `purchased_on`                                     | The purchase's date           |
+
+`class_purchased` is not in the Credits tab and is left out, so it becomes
+optional for `cancelled` items in [flights-data.md](flights-data.md). These
+items go in one bulk call to `flights/tri`, which replaces items with the
+same id, and are listed in the report.
+
+### Other fields
+
+| Column         | Field          | Conversion                                                            |
+| -------------- | -------------- | --------------------------------------------------------------------- |
+| Date           | `date`         | `2026-12-14`; blank → rejected (5), except on [Wash rows](#wash-rows) |
+| Amount         | entry `amount` | `$123.70` → `12370`                                                   |
+| eTicket Number | `ticketNumber` | as is, trimmed                                                        |
+| Reservation    | —              | already `pnr` on the flight                                           |
+| Notes          | `notes`        | as is                                                                 |
+
+### Credits
+
+One credit per distinct pair of Created Credit label and number. Labels alone
+repeat: 9 are shared by more than one row.
+
+| Source                         | Credit field                                     |
+| ------------------------------ | ------------------------------------------------ |
+| Label `MMDDYY-amount[-MMDDYY]` | `issuedDate`, `originalAmount`, `expirationDate` |
+| Created Credit #               | `creditNumber`                                   |
+| Entry's debit account          | `airline`, `purpose`                             |
+| The row                        | `createdFrom`                                    |
+| Flight's `credit_expires_on`   | `expirationDate` when the label has none         |
+
+- A Used Credit label and number set the entry's `usedCreditId` to the credit
+  with the same pair. If only the number matches, the number is used and the
+  row is listed (row 1725).
+- A Purchase row with a Created Credit whose number differs from the used
+  credit's is a remainder: a new credit created from that entry.
+- When the number is the same (United partial use), no new credit is created.
+  The new label is an alias for the same credit, and its amount must equal
+  the credit's remaining amount.
+- For a Cancel or Exchange, the label amount must equal the row amount.
+
+## Special cases
+
+Rows that don't follow the mapping above.
+
+### Wash rows
+
+Wash rows were entered to make balances match and have no payment behind
+them. Each becomes a WriteOff with one entry between `equity:adjustment`
+and `liabilities:card:delta-amex`:
+
+| Row  | Credit              | Debit               |  Amount | Purpose |
+| ---- | ------------------- | ------------------- | ------: | ------- |
+| 1799 | `equity:adjustment` | card                |  $54.99 | commute |
+| 1817 | card                | `equity:adjustment` | $153.47 | commute |
+| 1829 | card                | `equity:adjustment` |  $70.00 | commute |
+| 1830 | card                | `equity:adjustment` |  $72.00 | travel  |
+| 1924 | `equity:adjustment` | card                | $291.80 | commute |
+| 2003 | `equity:adjustment` | card                | $347.20 | commute |
+| 2034 | `equity:adjustment` | card                |   $1.61 | travel  |
+
+- Purpose follows the funding column. Rows 1817, 1829 and 1830 have none, so
+  they take the purpose of the refund they offset (rows 1818, 1834 and 1835,
+  and 1831).
+- Row numbers are as of Dec 25, 2026. New rows are added at the top of the
+  sheet and shift them, so the script finds these rows by type, accounts and
+  amount.
+- The rows are undated. Each takes the date of the nearest dated row, or the
+  row below on a tie, and `notes` says the date is estimated.
+
+### Train payment
+
+Row 978 is a $77 train payment on the card, recorded as a Transfer from Delta
+Amex to PNC. It is not a flight transaction and is left out. Row 970, the
+$260.91 Transfer from PNC to Delta Amex on 2025-08-27, repaid it, so row 970
+is migrated as $183.91. The balances still match the sheet.
+
+### Split transfer
+
+Rows 1641 and 1642 (2024-07-29) are one payment from PNC, partly to Delta
+Amex and partly to Travel. They become one Transfer with two entries:
+
+| Entry | Credit               | Debit                         |  Amount |
+| ----- | -------------------- | ----------------------------- | ------: |
+| 1     | `assets:funding:pnc` | `liabilities:card:delta-amex` |  $66.92 |
+| 2     | `assets:funding:pnc` | `assets:funding:travel`       | $228.52 |
+
+Entry 2 lowers what commute owes and raises what travel owes. The sheet's
+payable cells include it through these two rows, but leave out the other
+Transfers between PNC and Travel, which settle credit used across purposes.
+The comparison with those cells does the same.
+
+### Round trips
+
+Each of these is one transaction with both flights in `flightRefs`:
+
+| Rows          | Type     |   Total | Flights                                                    |
+| ------------- | -------- | ------: | ---------------------------------------------------------- |
+| 1225 and 1226 | Purchase | $197.97 | `2025-03-27-DL-BOS-BWI-1715`, `2025-03-31-DL-BWI-BOS-1936` |
+| 1091 and 1090 | Purchase | $446.97 | `2025-09-11-DL-BOS-LAX-1630`, `2025-09-20-DL-LAX-BOS-1100` |
+| 1153 and 1152 | Purchase | $479.79 | `2025-10-24-B6-BOS-PUJ-0700`, `2025-10-27-B6-PUJ-BOS-1725` |
+| 1141          | Cancel   | $479.79 | `2025-10-24-B6-BOS-PUJ-0700`, `2025-10-27-B6-PUJ-BOS-1725` |
+| 1140          | Purchase | $384.79 | `2025-10-24-B6-BOS-PUJ-0700`, `2025-10-27-B6-PUJ-BOS-1225` |
+
+- Rows 1225 and 1226 have the flight ref `032725-DL-BOS-BWI-BOS`, which has
+  no departure time and names no single flight.
+- Row 1091's flight ref has the time 17:00. The flight left at 16:30.
+- Rows 1140 and 1141 only name the outbound flight. Row 1140 is the
+  replacement ticket for the one cancelled in row 1141.
+- `2025-10-27-B6-PUJ-BOS-1725` is created as a cancelled flight. The 12:25
+  flight replaced it.
+
+### Currency losses
+
+Three rows become a WriteOff debiting `expenses:loss:currency`:
+
+| Row  | Credit                    | Amount | `usedCreditId`                       |
+| ---- | ------------------------- | -----: | ------------------------------------ |
+| 1671 | `expenses:flight:travel`  | $14.29 | —                                    |
+| 1949 | `assets:credit:DL:travel` |  $5.23 | $272.83 credit, number 0062200014751 |
+| 1951 | `assets:credit:DL:travel` |  $6.51 | $358.31 credit, number 0062200776109 |
+
+The sheet doesn't name a credit for rows 1949 and 1951. Each amount is what
+is missing from that credit after its use and remainder, so both credits end
+at $0.
+
+Rows 280 and 318 even out a refund that differs slightly from its purchase,
+and also change the card balance. Each becomes one WriteOff for travel with
+two entries: the currency loss or gain, and a card correction so that the
+balances match the sheet exactly.
+
+| Row | Entry | Credit                        | Debit                         | Amount | `relatedTransactions` |
+| --- | ----- | ----------------------------- | ----------------------------- | -----: | --------------------- |
+| 280 | 1     | `expenses:flight:travel`      | `expenses:loss:currency`      |  $0.12 | rows 396 and 281      |
+| 280 | 2     | `equity:adjustment`           | `liabilities:card:delta-amex` |  $0.12 |                       |
+| 318 | 1     | `income:gain:currency`        | `expenses:flight:travel`      |  $0.60 | rows 349 and 319      |
+| 318 | 2     | `liabilities:card:delta-amex` | `equity:adjustment`           |  $0.60 |                       |
+
+### Card credit
+
+Row 1933 is a $100 one-time credit from the card, used in full the same day by
+row 1932. It is treated as cash: row 1932 credits `assets:cash` instead of
+`assets:credit:DL:commute`, with row 1933's note on its transaction. Row 1933
+is left out, and no credit record is created.
+
+## Report
+
+The dry run prints:
+
+- Rejected rows, with the sheet position, date, type, amount and reason.
+- Rows that create the same credit label and number (717 and 724).
+- Credits whose remaining amount goes negative, and used labels with no
+  matching credit.
+- Purchases whose total differs from the `usd_cents` of their flights, added
+  up.
+- Flight refs with no flight item, and refs linked to a flight at another
+  time.
+- Credits past `expirationDate` with an amount remaining, as candidates for
+  WriteOff transactions (not created by the script).
+- Balances compared with the sheet's summary cells:
+
+| Computed                          | Sheet cell                   |  On Dec 25, 2026 |
+| --------------------------------- | ---------------------------- | ---------------: |
+| `liabilities:card:delta-amex`     | Delta Amex receivable        |          $702.45 |
+| `assets:credit:AA:commute`        | American Credits - PNC       |        $1,017.61 |
+| other `assets:credit:*` pools     | Delta / United Credits cells |            $0.00 |
+| Owed by purpose (commute, travel) | PNC payable, Travel payable  | $515.35, $187.10 |
+
+Fix rejected rows in the sheet and repeat until the report is clean.
+
+## Cutover
+
+1. Dry runs until there are no rejected rows and the balances match.
+2. Stop editing the Credits tab.
+3. Run with `--write`.
+4. From then on, transactions and credits change only in the lists.
+
+## Open questions
+
+1. JetBlue credit. Row 1141 cancels $479.79 but creates a $939.58 credit
+   ("times 2"), and row 1140 uses $384.79 of it but leaves $170.00. The later
+   rows use all of the $170.00, so by the row amounts the JetBlue credits end
+   at −$75.00 instead of $0. No summary cell in the sheet includes them.
+2. 24 flight refs have no matching flight and no Cancel, Exchange or Refund
+   row. Some look like typos, e.g. `091126-DL-MEL-BOS-1000`, and two are
+   purchases from Dec 21, 2026 that are not in Trips yet.
