@@ -15,7 +15,7 @@ The Credits tab, as of Dec 25, 2026:
 | Rows                  | 2,092, dated Sep 2023 to Dec 2026                                                                  |
 | Types                 | Purchase 1,285, Cancel 489, Transfer 237, Exchange 65, Wash 7, Currency Loss 5, Refund 3, Credit 1 |
 | Created credit labels | 678 (e.g. `120226-198.40-070327`)                                                                  |
-| Distinct flight refs  | 766, of which 301 are in Trips; most of the rest are cancelled flights                             |
+| Distinct flight refs  | 765, of which 300 are in Trips; most of the rest are cancelled flights                             |
 
 The summary cells at the top of the tab are sums over every row, e.g.
 `Delta Amex receivable` = rows crediting Delta Amex − rows debiting it.
