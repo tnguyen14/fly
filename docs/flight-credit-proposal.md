@@ -14,8 +14,8 @@ what is owed between cards, funding sources and purposes.
 ```text
 +-------------+                    +-------------+
 |   Flight    |<-------------------| Transaction |
-+-------------+ 0..1          0..* +-------------+
-                    flightRef             | 1
++-------------+ 0..*          0..* +-------------+
+                    flightRefs            | 1
                                           |
                                           |
                                           | 1..*
@@ -49,7 +49,7 @@ The transaction amount is the sum of its entries.
 | date                | Transaction date                                                                          |
 | type                | Purchase, Cancel, Exchange, Transfer or WriteOff                                          |
 | purpose             | `commute` or `travel`; on Purchase, Cancel, Exchange, and a WriteOff that corrects a card |
-| flightRef           | Flight item id, e.g. `2027-01-19-DL-BOS-JFK-0605`                                         |
+| flightRefs          | List of flight item ids, e.g. `["2027-01-19-DL-BOS-JFK-0605"]`                            |
 | ticketNumber        | Ticket number, string                                                                     |
 | entries             | Nonempty list of entries                                                                  |
 | relatedTransactions | Optional list of related transaction ids                                                  |
@@ -57,6 +57,9 @@ The transaction amount is the sum of its entries.
 
 - On a Purchase, Cancel or Exchange, every entry's `expenses:flight` account
   matches the transaction's `purpose`.
+- `flightRefs` lists every flight the transaction covers. A one-way ticket has
+  one and a round-trip ticket has two. A Transfer or WriteOff has none. What each flight
+  costs is in its own `usd_cents`, not in the transaction.
 - `relatedTransactions` optionally links a transaction to related
   transactions for further exploration, e.g. a Transfer to the purchases it
   paid, or a refund to its purchase. Balances don't depend on it.
