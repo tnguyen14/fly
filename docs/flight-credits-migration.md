@@ -28,12 +28,12 @@ lets the result be checked against them.
  Sheets API          convert + check       bulk POST
  Credits rows --+--> transactions -------> fly/transactions
  Trips rows ----+    credits ------------> fly/credits
- flights/tri ---+    cancelled flights --> flights/tri
+ fly/trips -----+    cancelled flights --> fly/trips
                      report
 ```
 
 1. Read. Fetch the Credits rows from the sheets API and the flight items
-   from `flights/tri`.
+   from `fly/trips`.
 2. Group. Rows with the same date, type and eTicket Number form one
    transaction. A row without an eTicket Number (Transfer, Currency Loss) is
    its own transaction. Each row becomes one entry. The transaction's
@@ -126,22 +126,21 @@ transaction's `flightRefs` has that item's id, e.g.
 ### Cancelled flights
 
 421 flight refs have a Cancel, Exchange or Refund row and are not in Trips. The
-script creates a `cancelled` item in `flights/tri` for each, so
+script creates a `cancelled` item in `fly/trips` for each, so
 transactions can reference it. [Corrected flight refs](#corrected-flight-refs)
 adds four, and drops the one from row 1846's flight ref:
 
-| Field                                              | Source                        |
-| -------------------------------------------------- | ----------------------------- |
-| `id`, `date`, `airline`, `from`, `to`, `sched_dep` | The flight ref                |
-| `status`                                           | `cancelled`                   |
-| `pnr`                                              | Reservation; blank → left out |
-| `travel_type`                                      | The purchase's purpose        |
-| `usd_cents`                                        | Sum of the purchase's entries |
-| `purchased_on`                                     | The purchase's date           |
+| Field                                              | Source                                        |
+| -------------------------------------------------- | --------------------------------------------- |
+| `id`, `date`, `airline`, `from`, `to`, `sched_dep` | The flight ref                                |
+| `status`                                           | `cancelled`                                   |
+| `pnr`                                              | Reservation; blank → left out                 |
+| `travel_type`                                      | The purchase's purpose                        |
+| `usd_cents`                                        | Sum of the purchase's entries                 |
+| `purchased_on`                                     | The purchase's date                           |
+| `class_purchased`                                  | `economy`, since the Credits tab has no cabin |
 
-`class_purchased` is not in the Credits tab and is left out, so it becomes
-optional for `cancelled` items in [flights-data.md](flights-data.md). These
-items go in one bulk call to `flights/tri`, which replaces items with the
+These items go in one bulk call to `fly/trips`, which replaces items with the
 same id, and are listed in the report.
 
 ### Other fields
@@ -274,7 +273,7 @@ the purchase's flight ref, and both transactions reference it:
 ### Flights before Trips
 
 Trips starts in January 2024. Five purchases are for earlier flights, so the
-script creates a `flown` item in `flights/tri` for each:
+script creates a `flown` item in `fly/trips` for each:
 
 | Rows          | Flight                       | `usd_cents` |
 | ------------- | ---------------------------- | ----------: |
