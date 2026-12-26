@@ -155,6 +155,7 @@ const AIRLINE_COLORS = {
   BA: [265, 0.6], // British Airways: muted blue-violet
   HA: [290, 1], // Hawaiian: purple
   OZ: [25, 1], // Asiana: orange
+  VN: [150, 1], // Vietnam Airlines: jade green
 };
 
 function airlineColor(code) {

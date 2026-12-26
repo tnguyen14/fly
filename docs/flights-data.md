@@ -70,6 +70,7 @@ here first.
 | `OZ`  | Asiana            |
 | `SQ`  | Singapore         |
 | `UA`  | United            |
+| `VN`  | Vietnam Airlines  |
 
 ### `Airport`
 
