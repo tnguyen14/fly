@@ -176,6 +176,7 @@ repeat: 9 are shared by more than one row.
 - A Used Credit label and number set the entry's `usedCreditId` to the credit
   with the same pair. If only the number matches, the number is used and the
   row is listed (row 1726).
+- A row credited from `Cash` uses no credit, even with a Used Credit # (row 33).
 - A Purchase row with a Created Credit whose number differs from the used
   credit's is a remainder: a new credit created from that entry.
 - When the number is the same (United partial use), no new credit is created.
@@ -394,20 +395,11 @@ Fix rejected rows in the sheet and repeat until the report is clean.
 A scan of all 2,094 rows on Dec 26, 2026 checked types, accounts, dates,
 amounts, flight refs, tickets and credit links. All dates are filled in except
 on the Wash rows, and every used credit has a matching created credit. The
-typos it found are fixed in the sheet, except row 1769 (see
-[Open questions](#open-questions)).
+typos it found are fixed in the sheet, and a second scan found no new ones.
 
 ## Open questions
 
-1. Row 1527 refunds $279.47 for ticket 0067142464174
-   (`092024-DL-LGA-MSP-1810`), but no row records its purchase. Delta's email
-   confirms the cancellation on 2024-09-20. Without a purchase row, the
-   refund lowers travel's cost by $279.47. The script migrates it as it is.
-2. Row 1769 pays $98.48 with credit O07EP4 on 2024-06-10. Its flight ref and
-   ticket are `060524-UA-BOS-EWR-0600` and 0162391839907, a flight cancelled
-   on 2024-06-04. The credit appears to have paid for
-   `071424-UA-SEA-EWR-2347`, ticket 0162395798384: United's receipt for that
-   ticket shows $643.01 of flight credit, which is the sum of rows 1768 to 1772
-   only if row 1769 is included. Left as it is, no balance changes, but the
-   Boston flight's cost is $98.48 too high and the Seattle flight's $98.48 too
-   low.
+Row 1527 refunds $279.47 for ticket 0067142464174
+(`092024-DL-LGA-MSP-1810`), but no row records its purchase. Delta's email
+confirms the cancellation on 2024-09-20. Without a purchase row, the
+refund lowers travel's cost by $279.47. The script migrates it as it is.
