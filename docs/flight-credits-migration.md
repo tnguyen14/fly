@@ -8,14 +8,14 @@ dry runs until the report is clean, then one write.
 
 ## Source
 
-The Credits tab, as of Dec 25, 2026:
+The Credits tab, as of Dec 26, 2026:
 
 | Item                  | Count                                                                                              |
 | --------------------- | -------------------------------------------------------------------------------------------------- |
 | Rows                  | 2,092, dated Sep 2023 to Dec 2026                                                                  |
 | Types                 | Purchase 1,285, Cancel 489, Transfer 237, Exchange 65, Wash 7, Currency Loss 5, Refund 3, Credit 1 |
 | Created credit labels | 678 (e.g. `120226-198.40-070327`)                                                                  |
-| Distinct flight refs  | 765, of which 301 are in Trips; most of the rest are cancelled flights                             |
+| Distinct flight refs  | 765, of which 302 are in Trips; most of the rest are cancelled flights                             |
 
 The summary cells at the top of the tab are sums over every row, e.g.
 `Delta Amex receivable` = rows crediting Delta Amex − rows debiting it.
@@ -119,13 +119,15 @@ transaction's `flightRefs` has that item's id, e.g.
 3. Exactly one flight has the same date, airline and route at another time:
    the ref is linked to it. 20 refs match this way, all confirmed. Row
    1152 is an exception, see [Round trips](#round-trips).
-4. Otherwise the ref is listed.
+4. Otherwise the ref is listed. The refs settled so far are in
+   [Corrected flight refs](#corrected-flight-refs), which is checked first.
 
 ### Cancelled flights
 
 416 flight refs have a Cancel, Exchange or Refund row and are not in Trips. The
 script creates a `cancelled` item in `flights/tri` for each, so
-transactions can reference it:
+transactions can reference it. [Corrected flight refs](#corrected-flight-refs)
+adds three, and drops the one from row 1846's flight ref:
 
 | Field                                              | Source                        |
 | -------------------------------------------------- | ----------------------------- |
@@ -245,6 +247,30 @@ Each of these is one transaction with both flights in `flightRefs`:
 - `2025-10-27-B6-PUJ-BOS-1725` is created as a cancelled flight. The 12:25
   flight replaced it.
 
+### Corrected flight refs
+
+These purchases have a flight ref that doesn't match their flight. Their
+transactions reference the flight below instead:
+
+| Rows          | Flight ref in the sheet  | Flights                                                    |
+| ------------- | ------------------------ | ---------------------------------------------------------- |
+| 648           | `091126-DL-MEL-BOS-1000` | `2026-09-11-DL-MEL-LAX-1000`, `2026-09-11-DL-LAX-BOS-1050` |
+| 783           | `012626-DL-BOS-JFK-0600` | `2026-01-27-DL-BOS-JFK-0600`                               |
+| 795           | `060126-DL-DAD-BOS-2255` | `2026-06-01-KE-DAD-BOS-2255`, same as row 796              |
+| 1434 and 1435 | `010925-DL-JFK-BOS-2100` | `2025-01-09-DL-LGA-BOS-1800`                               |
+| 1525          | `120224-DL-BOS-EWR-0615` | `2024-12-02-DL-BOS-JFK-0600`                               |
+| 1778          | `062024-DL-BOS-EWR-0625` | `2024-06-20-DL-BOS-LGA-1700`                               |
+
+These purchases were cancelled, but the Cancel row has a different flight ref
+or none. A cancelled flight item is created from the purchase's flight ref,
+and both transactions reference it:
+
+| Purchase rows | Flight ref               | Cancel row | Match                                                            |
+| ------------- | ------------------------ | ---------- | ---------------------------------------------------------------- |
+| 1888          | `061824-UA-BOS-EWR-0600` | 1879       | Its credit number is the purchase's reservation, FV4MT4; $159.10 |
+| 1890 and 1891 | `051924-DL-BOS-LGA-1500` | 1846       | Same ticket, 0062231502177; row 1846's flight ref says JFK       |
+| 2037          | `060924-DL-YHZ-BOS-1500` | 1952       | Same ticket, 0062200776109                                       |
+
 ### Currency losses
 
 Three rows become a WriteOff debiting `expenses:loss:currency`:
@@ -316,6 +342,8 @@ Fix rejected rows in the sheet and repeat until the report is clean.
    ("times 2"), and row 1140 uses $384.79 of it but leaves $170.00. The later
    rows use all of the $170.00, so by the row amounts the JetBlue credits end
    at −$75.00 instead of $0. No summary cell in the sheet includes them.
-2. 24 flight refs have no matching flight and no Cancel, Exchange or Refund
-   row. Some look like typos, e.g. `091126-DL-MEL-BOS-1000`, and two are
+2. 14 flight refs still have no flight. Four look cancelled or exchanged by a
+   row with another flight ref or none: rows 669 (by 665), 1720 (by 1719),
+   1810 (by 1761) and 2010 (by 1895). Nothing else in the sheet mentions rows
+   1121, 1789 and 2038. Five are from before Trips starts, and two are
    purchases from Dec 21, 2026 that are not in Trips yet.
