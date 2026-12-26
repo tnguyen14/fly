@@ -83,14 +83,14 @@ reference is globally unique and is not stored on the entry.
 
 Rules by transaction type:
 
-| Type                       | credit                                                   | debit                                                    |
-| -------------------------- | -------------------------------------------------------- | -------------------------------------------------------- |
-| Purchase                   | `liabilities:card:*`, `assets:credit:*` or `assets:cash` | `expenses:flight:<purpose>`                              |
-| Cancel, Exchange           | `expenses:flight:<purpose>`                              | `assets:credit:<airline>:<purpose>` or the card refunded |
-| Transfer                   | `assets:funding:*`                                       | `liabilities:card:*` or `assets:funding:*`               |
-| WriteOff                   | `assets:credit:*` or `expenses:flight:*`                 | `expenses:loss:*`                                        |
-| WriteOff (gain)            | `income:gain:currency`                                   | `expenses:flight:*`                                      |
-| WriteOff (card correction) | `equity:adjustment` or `liabilities:card:*`              | `liabilities:card:*` or `equity:adjustment`              |
+| Type                       | credit                                                   | debit                                                     |
+| -------------------------- | -------------------------------------------------------- | --------------------------------------------------------- |
+| Purchase                   | `liabilities:card:*`, `assets:credit:*` or `assets:cash` | `expenses:flight:<purpose>`                               |
+| Cancel, Exchange           | `expenses:flight:<purpose>`                              | `assets:credit:<airline>:<purpose>` or the card refunded  |
+| Transfer                   | `assets:funding:*`                                       | `liabilities:card:*`, `assets:funding:*` or `assets:cash` |
+| WriteOff                   | `assets:credit:*` or `expenses:flight:*`                 | `expenses:loss:*`                                         |
+| WriteOff (gain)            | `income:gain:currency`                                   | `expenses:flight:*`                                       |
+| WriteOff (card correction) | `equity:adjustment` or `liabilities:card:*`              | `liabilities:card:*` or `equity:adjustment`               |
 
 - A Cancel or Exchange that issues a credit debits
   `assets:credit:<airline>:<purpose>`, using the cancelled flight's airline
