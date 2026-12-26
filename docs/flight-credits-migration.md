@@ -120,7 +120,8 @@ transaction's `flightRefs` has that item's id, e.g.
    the ref is linked to it. 20 refs match this way, all confirmed. Row
    1152 is an exception, see [Round trips](#round-trips).
 4. Otherwise the ref is listed. The refs settled so far are in
-   [Corrected flight refs](#corrected-flight-refs), which is checked first.
+   [Corrected flight refs](#corrected-flight-refs) and
+   [Flights before Trips](#flights-before-trips), which are checked first.
 
 ### Cancelled flights
 
@@ -271,6 +272,22 @@ and both transactions reference it:
 | 1891 and 1892 | `051924-DL-BOS-LGA-1500` | 1847       | Same ticket, 0062231502177; row 1847's flight ref says JFK       |
 | 2039          | `060924-DL-YHZ-BOS-1500` | 1953       | Same ticket, 0062200776109                                       |
 
+### Flights before Trips
+
+Trips starts in January 2024. Five purchases are for earlier flights, so the
+script creates a `flown` item in `flights/tri` for each:
+
+| Rows          | Flight                       | `usd_cents` |
+| ------------- | ---------------------------- | ----------: |
+| 2099          | `2023-10-30-DL-BOS-LGA-0600` |        7890 |
+| 2097 and 2098 | `2023-12-05-DL-BOS-LGA-0700` |       11890 |
+| 2096          | `2023-12-07-DL-LGA-BOS-2100` |        8890 |
+| 2064          | `2023-12-20-DL-JFK-BOS-2059` |        9390 |
+| 2091          | `2023-12-27-DL-BOS-LGA-0700` |       12890 |
+
+All five are `commute`, with `class_purchased` `economy`. The other fields
+come from the purchase, as for [cancelled flights](#cancelled-flights).
+
 ### Currency losses
 
 Three rows become a WriteOff debiting `expenses:loss:currency`:
@@ -342,11 +359,8 @@ Fix rejected rows in the sheet and repeat until the report is clean.
    ("times 2"), and row 1140 uses $384.79 of it but leaves $170.00. The later
    rows use all of the $170.00, so by the row amounts the JetBlue credits end
    at −$75.00 instead of $0. No summary cell in the sheet includes them.
-2. 6 flight refs still need an answer or a flight item:
-   - Row 669 looks exchanged by row 665, for another flight on the same
-     reservation.
-   - Rows 2064, 2091, 2096, 2097 and 2099 are flights from late 2023, before
-     Trips starts. Creating flown flight items for them needs their class.
+2. Row 669 has no matching flight. It looks exchanged by row 665, for another
+   flight on the same reservation.
 3. Rows 1775 ($5.60) and 1958 ($230.10) are card refunds from 2024 that were
-   added on Dec 26, 2026. They leave Travel payable at −$48.60 unless a Wash
-   row offsets them.
+   added on Dec 26, 2026, and leave Travel payable at −$48.60. No Wash row
+   offsets them for now. The Wash rows are being reviewed again.
