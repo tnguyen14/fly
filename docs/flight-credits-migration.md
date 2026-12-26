@@ -353,13 +353,13 @@ Fix rejected rows in the sheet and repeat until the report is clean.
 
 ## Open questions
 
-1. JetBlue credit. Row 1141 cancels $479.79 but creates a $939.58 credit
-   ("times 2"). It is two credits of $469.79, one per traveler. Two tickets
-   at $384.79 (row 1140 has one of them) leave $170.00, $85.00 per traveler,
-   and the later rows use all of it. By the row amounts the JetBlue credits
-   end at −$75.00, which is the second traveler's $85.00 less the $10.00
-   missing from the first credit. How to record the two amounts is not
-   decided. No summary cell in the sheet includes them.
-2. Row 1526 is $279.27, but row 1419 uses that credit for $128.48 and leaves
-   $150.99, which adds up to $279.47. This puts Delta Credits - Travel at
-   −$0.20 instead of $0.
+1. JetBlue credit. The booking was for two travelers ($959.58), but rows
+   1152, 1153, 1141 and 1140 hold the amounts for one, while the credit labels
+   hold both. JetBlue credited $469.79 per traveler ($939.58) for $479.79
+   paid, and two new tickets at $384.79 left $170.00. The later rows use all
+   of it, and JetBlue's own balance ends at $0.00. By the row amounts it ends
+   at −$75.00: the second traveler's $85.00 is missing, less $10.00 that row
+   1141 has above the credit received. How to record this is not decided. No
+   summary cell in the sheet includes it.
+2. Row 1419 has Used Credit `092024-279.27`, but row 1526 now creates
+   `092024-279.47`. The labels have to match for the credit to be linked.
