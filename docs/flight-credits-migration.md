@@ -252,9 +252,9 @@ transactions reference the flight below instead:
 
 | Rows          | Flight ref in the sheet  | Flights                                                    |
 | ------------- | ------------------------ | ---------------------------------------------------------- |
-| 649           | `091126-DL-MEL-BOS-1000` | `2026-09-11-DL-MEL-LAX-1000`, `2026-09-11-DL-LAX-BOS-1050` |
-| 784           | `012626-DL-BOS-JFK-0600` | `2026-01-27-DL-BOS-JFK-0600`                               |
-| 796           | `060126-DL-DAD-BOS-2255` | `2026-06-01-KE-DAD-BOS-2255`, same as row 797              |
+| 648           | `091126-DL-MEL-BOS-1000` | `2026-09-11-DL-MEL-LAX-1000`, `2026-09-11-DL-LAX-BOS-1050` |
+| 783           | `012626-DL-BOS-JFK-0600` | `2026-01-27-DL-BOS-JFK-0600`                               |
+| 795           | `060126-DL-DAD-BOS-2255` | `2026-06-01-KE-DAD-BOS-2255`, same as row 796              |
 | 1435 and 1436 | `010925-DL-JFK-BOS-2100` | `2025-01-09-DL-LGA-BOS-1800`                               |
 | 1526          | `120224-DL-BOS-EWR-0615` | `2024-12-02-DL-BOS-JFK-0600`                               |
 | 1780          | `062024-DL-BOS-EWR-0625` | `2024-06-20-DL-BOS-LGA-1700`                               |
@@ -265,7 +265,7 @@ the purchase's flight ref, and both transactions reference it:
 
 | Purchase rows | Flight ref               | Cancel or Exchange row | Match                                                            |
 | ------------- | ------------------------ | ---------------------- | ---------------------------------------------------------------- |
-| 670 to 672    | `062226-AA-BOS-JFK-0610` | 666                    | Exchanged on the same reservation, SZHLJQ                        |
+| 669 to 671    | `062226-AA-BOS-JFK-0610` | 665                    | Exchanged on the same reservation, SZHLJQ                        |
 | 1889          | `061824-UA-BOS-EWR-0600` | 1880                   | Its credit number is the purchase's reservation, FV4MT4; $159.10 |
 | 1891 and 1892 | `051924-DL-BOS-LGA-1500` | 1847                   | Same ticket, 0062231502177; row 1847's flight ref says JFK       |
 | 2039          | `060924-DL-YHZ-BOS-1500` | 1953                   | Same ticket, 0062200776109                                       |
@@ -322,17 +322,37 @@ is left out, and no credit record is created.
 ### JetBlue credit
 
 The JetBlue bookings on reservations YSWSJP and SBDVRU were for two
-travelers. The sheet records one, but the $170.00 of credit left at JetBlue
-came from both, $85.00 each. Of the $170.00 paid for reservation NBLKRC, row
-620 is the recorded traveler's $85.00 and row 619 the other $85.00. Row 619 is
-treated as cash and credits `assets:cash`, although its Credit cell is blank.
+travelers, and each traveler had $85.00 of credit left. The sheet records one
+traveler. The other $85.00 is treated as cash: it is row 813, part of the
+$163.48 paid for reservation IXBLDN, and credits `assets:cash` although its
+Credit cell is blank. Row 814 is the $78.48 paid from the recorded credit.
+
+JetBlue keeps one running balance, so the labels of the later rows hold the
+whole balance, not the amount of the row: row 806 refunds $163.48 and creates
+`122425-170.00-041326`. For JetBlue rows, each refund creates a credit for the
+amount refunded, and a purchase uses the oldest credit first, with one entry
+per credit used:
+
+| Row  | Type     |  Amount | Balance after |
+| ---- | -------- | ------: | ------------: |
+| 1142 | Cancel   | $469.79 |       $469.79 |
+| 1141 | Purchase | $384.79 |        $85.00 |
+| 814  | Purchase |  $78.48 |         $6.52 |
+| 806  | Cancel   | $163.48 |       $170.00 |
+| 805  | Purchase | $133.49 |        $36.51 |
+| 797  | Cancel   | $133.49 |       $170.00 |
+| 722  | Purchase | $118.49 |        $51.51 |
+| 694  | Cancel   | $118.49 |       $170.00 |
+| 619  | Purchase | $170.00 |         $0.00 |
+
+The balances from row 806 on match JetBlue's emails.
 
 ## Report
 
 The dry run prints:
 
 - Rejected rows, with the sheet position, date, type, amount and reason.
-- Rows that create the same credit label and number (718 and 725).
+- Rows that create the same credit label and number (717 and 724).
 - Credits whose remaining amount goes negative, and used labels with no
   matching credit.
 - Purchases whose total differs from the `usd_cents` of their flights, added
@@ -361,13 +381,11 @@ Fix rejected rows in the sheet and repeat until the report is clean.
 
 ## Open questions
 
-1. JetBlue credit, other rows. Row 1142 is $479.79, but JetBlue credited
-   $469.79, which leaves $10.00 on the credit.
-   Rows 814 ($163.48), 806 ($133.49) and 723 ($118.49) each spend more than
-   the $85.00 available, and were later refunded in full by rows 807, 798 and 695. Proposed: the script pays $85.00 of each from the credit and the rest
-   from `assets:cash`, and splits the refund the same way, so no credit goes
-   below $0. It links these rows directly, since their labels hold the
-   two-traveler amounts. The design doc's Cancel rule would also have to allow
-   a refund to `assets:cash`.
-2. Row 1420 has Used Credit `092024-279.27`, but row 1527 creates
+Edits still needed in the sheet:
+
+1. Row 1142 is $479.79, but JetBlue credited $469.79. The table in
+   [JetBlue credit](#jetblue-credit) uses $469.79; with $479.79 the balance
+   ends at $10.00.
+2. Row 813 is dated 2026-12-18. The booking, with row 814, is 2025-12-18.
+3. Row 1420 has Used Credit `092024-279.27`, but row 1527 creates
    `092024-279.47`. The labels have to match for the credit to be linked.
