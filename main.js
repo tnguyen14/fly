@@ -1,14 +1,17 @@
 import { $, airportHue, esc } from "./lib/common.js";
 import { handleAuthRedirect, initAuth, isAuthRedirect } from "./lib/auth.js";
+import { createEditor } from "./lib/editor.js";
 import {
   CABINS,
-  FLIGHTS_ITEMS,
+  CABIN_PILLS,
   STATUSES,
-  LISTS_API,
+  TRAVEL_ICONS,
   TRAVEL_TYPES,
-  byDate,
-  cabinFlown,
+  UPGRADES,
+  byNewest,
   dayOf,
+  getFlights,
+  isIntended,
   weekOf,
   yearOf,
 } from "./lib/flights.js";
@@ -89,19 +92,6 @@ async function copyToken() {
   setTimeout(() => ($btn.textContent = "Copy"), 2000);
 }
 
-// Reservations from the lists API (list flights/tri), one item each. Those
-// not flown yet show as Upcoming, flown ones by year. Cancelled ones (kept
-// for transactions to refer to) aren't shown.
-async function getFlights(token) {
-  const res = await fetch(`${LISTS_API}${FLIGHTS_ITEMS}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) throw new Error(`${FLIGHTS_ITEMS} returned ${res.status}`);
-  const items = await res.json();
-  if (!Array.isArray(items)) throw new Error("Expected a list of flights");
-  return items;
-}
-
 // YYYY-MM-DD -> MM/DD/YY, e.g. 2027-01-01 -> 01/01/27.
 function formatDate(iso) {
   const m = String(iso ?? "").match(/^\d{2}(\d{2})-(\d{2})-(\d{2})$/);
@@ -165,6 +155,7 @@ const AIRLINE_COLORS = {
   BA: [265, 0.6], // British Airways: muted blue-violet
   HA: [290, 1], // Hawaiian: purple
   OZ: [25, 1], // Asiana: orange
+  VN: [150, 1], // Vietnam Airlines: jade green
 };
 
 function airlineColor(code) {
@@ -188,7 +179,6 @@ function dayText(value) {
 
 // Travel type shows as an emoji, with the word on hover and for screen
 // readers. Other values show as text.
-const TRAVEL_ICONS = { commute: "🏢", travel: "🧳" };
 const travelLabel = (value) => TRAVEL_TYPES[value] ?? String(value ?? "");
 
 function travelType(value) {
@@ -199,41 +189,85 @@ function travelType(value) {
     : label;
 }
 
-// Cabin class (Class purchased, Class Flown) shows as a short pill, with the
-// full name on hover: [label, hue, saturation], muted so the airline pills
-// stand out more. Other values show as a gray pill with their own text.
-const CLASSES = {
-  economy: ["Econ", 212, 0.8], // blue
-  premium_economy: ["P. Econ", 140, 0.35], // soft green
-  business: ["Biz", 45, 0.6], // gold
-  first: ["First", 280, 0.35], // muted purple
-};
-
-function cabinClass(value) {
+// Cabin class shows as a short pill, with the full name on hover, after what
+// it is (such as "Purchased") if given. Other values show as a gray pill with
+// their own text.
+function cabinClass(value, what = "") {
   if (!value) return "";
-  const [label, hue, sat] = CLASSES[value] ?? [value, 0, 0];
-  return `<span class="pill class-pill" title="${esc(CABINS[value] ?? value)}" style="--hue: ${hue}; --sat: ${sat}">${esc(label)}</span>`;
+  const [label, hue, sat] = CABIN_PILLS[value] ?? [value, 0, 0];
+  const title = (what && `${what}: `) + (CABINS[value] ?? value);
+  return `<span class="pill class-pill" title="${esc(title)}" style="--hue: ${hue}; --sat: ${sat}">${esc(label)}</span>`;
+}
+
+// How a flight was upgraded, as a small round badge: C for a complimentary
+// upgrade, or the certificate's first letter, each with a color (in
+// style.css). Other certificates show their own text in gray.
+function upgradeBadge(f) {
+  const { upgrade } = f;
+  if (!upgrade) return "";
+  const known = UPGRADES[upgrade];
+  const title = `Upgrade: ${known?.name ?? upgrade}`;
+  return `<span class="upgrade-badge ${known ? upgrade.toLowerCase() : "other"}" title="${esc(title)}" role="img" aria-label="${esc(title)}">${esc(known?.letter ?? upgrade)}</span>`;
+}
+
+// The cabin purchased or, if the one flown is different, both in one split
+// pill: [Econ|Biz]. How it was upgraded comes after, and shows as soon as
+// it's recorded, even before the new cabin is known.
+function cabins(f) {
+  const { class_purchased: purchased, class_flown: flown } = f;
+  const pill =
+    flown && flown !== purchased
+      ? `<span class="split-pill">${cabinClass(purchased, "Purchased")}${cabinClass(flown, f.status === "flown" ? "Flown" : "Changed to")}</span>`
+      : cabinClass(purchased);
+  return pill + upgradeBadge(f);
 }
 
 const text = (value) => esc(value ?? "");
 const number = (value) => (value == null ? "" : esc(whole.format(value)));
 
-// Columns of the flights table, in order: header, cell HTML, and whether
-// the header is left blank, so the column is only as wide as its values
-// (AA, DL, 🏢, 🧳 make the column clear on their own). Flown is implied by
-// the group a flight is in, and Advance days is left out to save room.
+// Points in thousands, to one decimal: 44,200 -> 44.2k.
+const thousands = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+const shortPoints = (points) =>
+  points < 1000 ? whole.format(points) : `${thousands.format(points / 1000)}k`;
+
+// What was paid, in cash, points or both: $147.40, 44.2k, or $5.60 · 44.2k,
+// with the exact points on hover. Cash paid along with points (usually fees)
+// is gray, and left out if zero.
+function cost({ usd_cents: cents, points }) {
+  const cash = cents == null ? "" : esc(usd.format(dollars(cents)));
+  if (!points) return cash;
+  const fees = cents ? `<span class="cost-fees">${cash} ·</span> ` : "";
+  return `${fees}<span title="${number(points)} points">${esc(shortPoints(points))}</span>`;
+}
+
+// The flight number with its airline, e.g. DL 5711.
+const flightNumber = (f) =>
+  f.flight_number ? esc(`${f.airline} ${f.flight_number}`) : "";
+
+// Columns of the flights table, in order: header, cell HTML, HTML shown under
+// it when the row is expanded (if any), and whether the header is left blank,
+// so the column is only as wide as its values (AA, DL, 🏢, 🧳 make the column
+// clear on their own). Flown is implied by the group a flight is in, and
+// Advance days is left out to save room. If the row has details, Day is the
+// button that expands it, for the keyboard; a press anywhere on the row does
+// the same.
 const COLUMNS = [
-  { label: "Day", cell: (f) => dayText(dayOf(f)) },
+  {
+    label: "Day",
+    cell: (f) =>
+      hasDetails(f)
+        ? `<button class="details-btn" type="button" aria-expanded="false">${dayText(dayOf(f))}</button>`
+        : dayText(dayOf(f)),
+  },
   { label: "Date", cell: (f) => text(formatFlightDate(f.date)) },
   { label: "Airline", noHeader: true, cell: (f) => airlinePill(f.airline) },
-  { label: "Route", cell: route },
-  { label: "PNR", cell: (f) => text(f.pnr) },
-  { label: "Sched. Dep.", cell: (f) => text(formatTime12(f.sched_dep)) },
+  { label: "Route", cell: route, detail: flightNumber },
   {
-    label: "USD",
-    cell: (f) => (f.usd_cents == null ? "" : usd.format(dollars(f.usd_cents))),
+    label: "Sched. Dep.",
+    cell: (f) => text(formatTime12(f.sched_dep)),
+    detail: (f) => text(f.pnr),
   },
-  { label: "Points", cell: (f) => number(f.points) },
+  { label: "Cost", cell: cost },
   {
     label: "Credit Expiry",
     cell: (f) => text(f.credit_expires_on && formatDate(f.credit_expires_on)),
@@ -243,34 +277,37 @@ const COLUMNS = [
     noHeader: true,
     cell: (f) => (f.travel_type ? travelType(f.travel_type) : ""),
   },
-  { label: "Class Purchased", cell: (f) => cabinClass(f.class_purchased) },
-  // The cabin actually flown, once flown: class_flown is only stored when
-  // it differs from the cabin purchased.
-  {
-    label: "Class Flown",
-    cell: (f) => (f.status === "flown" ? cabinClass(cabinFlown(f)) : ""),
-  },
-  { label: "Comp. Upgrade", cell: (f) => (f.comp_upgrade ? "Y" : "") },
-  { label: "Cert.", cell: (f) => text(f.upgrade_cert) },
+  { label: "Class", cell: cabins },
   {
     label: "Purchase date",
     cell: (f) => text(f.purchased_on && formatDate(f.purchased_on)),
   },
   { label: "Accruals", cell: (f) => number(f.accruals) },
-  // Upcoming reservations that aren't simply booked: Intended (picked for
-  // travel, the sheet's Flag "I") or Open (not ticketed yet).
-  {
-    label: "Status",
-    cell: (f) =>
-      f.status === "intended" || f.status === "open"
-        ? text(STATUSES[f.status])
-        : "",
-  },
 ];
 
+const hasDetails = (f) => COLUMNS.some((c) => c.detail?.(f));
+
+function toggleDetails(row) {
+  const details = row.nextElementSibling;
+  details.hidden = !details.hidden;
+  row.classList.toggle("open", !details.hidden);
+  row
+    .querySelector(".details-btn")
+    .setAttribute("aria-expanded", String(!details.hidden));
+}
+
+const editButton = (f) =>
+  `<button class="edit-btn" type="button" aria-label="${esc(`Edit ${formatFlightDate(f.date)} ${f.from} to ${f.to}`)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3z" /></svg></button>`;
+
+// Upcoming reservations that aren't simply booked have a look of their own
+// (in style.css), with the word on hover.
+const MARKS = { intended: "Intended", watching: STATUSES.watching };
+const markOf = (f) =>
+  isIntended(f) ? "intended" : f.status === "watching" ? "watching" : "";
+
 function flightsTable(groups) {
-  // Leave out optional columns that no flight has a value for (e.g. PNR
-  // before any are filled in).
+  // Leave out optional columns that no flight has a value for (e.g. Credit
+  // Expiry before any are filled in).
   const flights = groups.flatMap(([, list]) => list);
   const cells = flights.map((f) => COLUMNS.map((c) => c.cell(f)));
   const shown = COLUMNS.map((_, i) => cells.some((row) => row[i]));
@@ -288,7 +325,7 @@ function flightsTable(groups) {
   const body = groups
     .map(([title, list]) => {
       const open = yearStartsOpen(title);
-      const label = `<tr class="group"><th colspan="${columns.length}">${toggle(`${esc(title)} <span class="count">${list.length}</span>`, open)}</th></tr>`;
+      const label = `<tr class="group"><th colspan="${columns.length + 1}">${toggle(`${esc(title)} <span class="count">${list.length}</span>`, open)}</th></tr>`;
       // Alternate the background each time the week changes.
       let week;
       let shaded = true;
@@ -296,11 +333,15 @@ function flightsTable(groups) {
         const key = weekOf(f);
         if (key !== week) shaded = !shaded;
         week = key;
-        const cls = shaded ? ' class="alt-week"' : "";
-        return `<tr${cls}>${cellsOf
-          .get(f)
-          .map((html) => `<td>${html}</td>`)
-          .join("")}</tr>`;
+        const mark = markOf(f);
+        const cls = [shaded && "alt-week", mark].filter(Boolean).join(" ");
+        const title = mark ? ` title="${MARKS[mark]}"` : "";
+        const values = cellsOf.get(f).map((html) => `<td>${html}</td>`);
+        const details = columns.map((c) => `<td>${c.detail?.(f) ?? ""}</td>`);
+        const detailsRow = `<tr class="details ${cls}" hidden>${details.join("")}<td></td></tr>`;
+        return `
+          <tr class="${cls}${f.id === editing ? " editing" : ""}" data-id="${esc(f.id)}"${title}>${values.join("")}<td class="edit-cell">${editButton(f)}</td></tr>
+          ${hasDetails(f) ? detailsRow : ""}`;
       });
       return `<tbody${open ? "" : ' class="collapsed"'}>${label}${rows.join("")}</tbody>`;
     })
@@ -308,7 +349,7 @@ function flightsTable(groups) {
   return `
     <div class="table-scroll trips">
       <table>
-        <thead><tr>${head}</tr></thead>
+        <thead><tr>${head}<th class="no-header edit-cell" aria-label="Edit"></th></tr></thead>
         ${body}
       </table>
     </div>`;
@@ -383,7 +424,10 @@ function toggle(label, open = true) {
 
 function onGroupToggle(e) {
   const row = e.target.closest(".trips tr.group, .summary tr.type");
-  if (!row) return;
+  if (row) toggleRow(row);
+}
+
+function toggleRow(row) {
   const button = row.querySelector(".row-toggle");
   const open = button.getAttribute("aria-expanded") !== "true";
   button.setAttribute("aria-expanded", String(open));
@@ -444,7 +488,7 @@ function summaryTable(label, flightsByYear, { collapseOld = false } = {}) {
 // those booked), and flown ones: side by side on medium screens, stacked on
 // phones and in the sidebar.
 function summaries(upcoming, flown) {
-  const intended = upcoming.filter((f) => f.status === "intended");
+  const intended = upcoming.filter(isIntended);
   // Beside the flights table on wide screens (open), above it on narrow
   // ones (closed), so the flights list stays the main view.
   const open = matchMedia(SIDEBAR_QUERY).matches ? " open" : "";
@@ -467,11 +511,18 @@ function summaries(upcoming, flown) {
     </details>`;
 }
 
-// Not flown yet: planned, ticketed, or ticketed and picked for travel.
-const UPCOMING = new Set(["open", "booked", "intended"]);
+// Not flown yet.
+const UPCOMING = new Set(["watching", "booked"]);
 
-function renderFlights(flights) {
-  const sorted = [...flights].sort(byDate);
+// Reservations from the lists API, and the id of the one open in the editor.
+let flights = [];
+let editing;
+
+// Those not flown yet show as Upcoming, flown ones by year. Cancelled ones
+// (kept for transactions to refer to) aren't shown.
+function renderFlights() {
+  const $flights = $("flights");
+  const sorted = [...flights].sort(byNewest);
   const upcoming = sorted.filter((f) => UPCOMING.has(f.status));
   const flown = sorted.filter((f) => f.status === "flown");
   const groups = [];
@@ -480,9 +531,62 @@ function renderFlights(flights) {
   Object.keys(years)
     .sort((a, b) => b - a)
     .forEach((year) => groups.push([year, years[year]]));
-  $("flights").innerHTML = groups.length
+  $flights.innerHTML = groups.length
     ? summaries(upcoming, flown) + flightsTable(groups)
     : `<p class="sub">No flights yet.</p>`;
+}
+
+const flightRow = (id) =>
+  id && $("flights").querySelector(`tr[data-id="${CSS.escape(id)}"]`);
+
+function setUpEditor(auth) {
+  const $add = $("addFlight");
+  let opener = $add;
+  const editor = createEditor($("editor"), {
+    getToken: () => auth.getToken(),
+    findFlight: async (id) => {
+      const find = () => flights.find((f) => f.id === id);
+      if (!find()) {
+        flights = await getFlights(await auth.getToken());
+        renderFlights();
+      }
+      return find();
+    },
+    onSaved: (flight) => {
+      flights = [...flights.filter((f) => f.id !== flight.id), flight];
+      renderFlights();
+      const row = flightRow(flight.id);
+      if (!row) return $add.focus(); // Cancelled, so it's no longer listed.
+      if (row.closest("tbody.collapsed"))
+        toggleRow(row.closest("tbody").querySelector("tr.group"));
+      row.scrollIntoView({ block: "nearest" });
+      // The row was drawn again, so its button lost the focus.
+      row.querySelector(".edit-btn").focus();
+    },
+    onToggle: (id) => {
+      flightRow(editing)?.classList.remove("editing");
+      editing = id;
+      flightRow(id)?.classList.add("editing");
+      if (id === undefined) opener.focus();
+    },
+  });
+  $add.onclick = () => {
+    opener = $add;
+    editor.add();
+  };
+  $("flights").addEventListener("click", (e) => {
+    const row = e.target.closest("tr[data-id]");
+    if (!row) return;
+    const pencil = e.target.closest(".edit-btn");
+    if (pencil) {
+      opener = pencil;
+      editor.edit(flights.find((f) => f.id === row.dataset.id));
+    } else if (row.querySelector(".details-btn") && !String(getSelection())) {
+      // Selecting text in a row doesn't show its details.
+      toggleDetails(row);
+    }
+  });
+  $add.hidden = false;
 }
 
 async function loadFlights(auth) {
@@ -490,7 +594,9 @@ async function loadFlights(auth) {
   $flights.textContent = "Loading flights…";
   $flights.addEventListener("click", onGroupToggle);
   try {
-    renderFlights(await getFlights(await auth.getToken()));
+    flights = await getFlights(await auth.getToken());
+    renderFlights();
+    setUpEditor(auth);
   } catch (e) {
     console.error("Couldn't load flights", e);
     $flights.textContent = `Couldn't load flights: ${e.message || e}`;
