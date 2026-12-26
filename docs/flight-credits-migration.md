@@ -342,8 +342,15 @@ Fix rejected rows in the sheet and repeat until the report is clean.
    ("times 2"), and row 1140 uses $384.79 of it but leaves $170.00. The later
    rows use all of the $170.00, so by the row amounts the JetBlue credits end
    at −$75.00 instead of $0. No summary cell in the sheet includes them.
-2. 14 flight refs still have no flight. Four look cancelled or exchanged by a
-   row with another flight ref or none: rows 669 (by 665), 1720 (by 1719),
-   1810 (by 1761) and 2010 (by 1895). Nothing else in the sheet mentions rows
-   1121, 1789 and 2038. Five are from before Trips starts, and two are
-   purchases from Dec 21, 2026 that are not in Trips yet.
+2. 12 flight refs still need a flight item or a row in the sheet. The two
+   purchases from Dec 21, 2026 are not counted, since their trips are in the
+   app.
+   - Four look cancelled or exchanged by a row with another flight ref or
+     none: rows 669 (by 665), 1720 (by 1719), 1810 (by 1761) and 2010 (by
+     1895).
+   - Rows 1789 ($5.60) and 2038 ($230.10) were cancelled and refunded to the
+     card, but have no Cancel row. Adding them lowers the card and Travel
+     payable by the same amounts.
+   - Row 1121 looks flown, but has no trip.
+   - Rows 2062, 2089, 2094, 2095 and 2097 are flights from late 2023, before
+     Trips starts.
