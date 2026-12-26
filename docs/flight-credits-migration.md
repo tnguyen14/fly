@@ -328,6 +328,13 @@ row 1933. It is treated as cash: row 1933 credits `assets:cash` instead of
 `assets:credit:DL:commute`, with row 1934's note on its transaction. Row 1934
 is left out, and no credit record is created.
 
+### Refund without a purchase
+
+Row 1527 cancels ticket 0067142464174 (`092024-DL-LGA-MSP-1810`) for a $279.47
+credit, but no row records its purchase. It is migrated as it is, and its
+transaction's `notes` says the purchase record is missing. No balance is
+affected, but `expenses:flight:travel` is $279.47 too low.
+
 ### JetBlue credit
 
 The JetBlue bookings on reservations YSWSJP and SBDVRU were for two
@@ -396,10 +403,3 @@ A scan of all 2,094 rows on Dec 26, 2026 checked types, accounts, dates,
 amounts, flight refs, tickets and credit links. All dates are filled in except
 on the Wash rows, and every used credit has a matching created credit. The
 typos it found are fixed in the sheet, and a second scan found no new ones.
-
-## Open questions
-
-Row 1527 refunds $279.47 for ticket 0067142464174
-(`092024-DL-LGA-MSP-1810`), but no row records its purchase. Delta's email
-confirms the cancellation on 2024-09-20. Without a purchase row, the
-refund lowers travel's cost by $279.47. The script migrates it as it is.
