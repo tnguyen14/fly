@@ -55,7 +55,9 @@ here first.
 | ----- | ----------------- |
 | `AA`  | American          |
 | `AC`  | Air Canada        |
+| `AF`  | Air France        |
 | `AK`  | AirAsia           |
+| `AM`  | Aeromexico        |
 | `AS`  | Alaska            |
 | `AV`  | Avianca           |
 | `B6`  | JetBlue           |
