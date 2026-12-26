@@ -12,8 +12,8 @@ The Credits tab, as of Dec 26, 2026:
 
 | Item                  | Count                                                                                              |
 | --------------------- | -------------------------------------------------------------------------------------------------- |
-| Rows                  | 2,093, dated Sep 2023 to Dec 2026                                                                  |
-| Types                 | Purchase 1,285, Cancel 491, Transfer 237, Exchange 65, Wash 6, Currency Loss 5, Refund 3, Credit 1 |
+| Rows                  | 2,094, dated Sep 2023 to Dec 2026                                                                  |
+| Types                 | Purchase 1,286, Cancel 491, Transfer 237, Exchange 65, Wash 6, Currency Loss 5, Refund 3, Credit 1 |
 | Created credit labels | 678 (e.g. `120226-198.40-070327`)                                                                  |
 | Distinct flight refs  | 765, of which 302 are in Trips; most of the rest are cancelled flights                             |
 
@@ -110,15 +110,15 @@ transaction's `flightRefs` has that item's id, e.g.
    are checked because a flight whose time is edited in the app keeps its id.
    Two flights were edited this way, and each gets the ticket for its new time
    as well as the cancelled ticket for its old time:
-   - `2024-09-06-DL-LGA-BOS-2000`, now 18:59: rows 1604, 1602 and 1552, net
+   - `2024-09-06-DL-LGA-BOS-2000`, now 18:59: rows 1605, 1603 and 1553, net
      $88.48.
-   - `2024-10-11-AC-BOS-YHZ-1815`, now 18:10: rows 1577, 1637 and 1578, net
+   - `2024-10-11-AC-BOS-YHZ-1815`, now 18:10: rows 1578, 1638 and 1579, net
      $226.88.
 2. The ref has a Cancel, Exchange or Refund row: a cancelled flight item is
    created (see [Cancelled flights](#cancelled-flights)).
 3. Exactly one flight has the same date, airline and route at another time:
    the ref is linked to it. 20 refs match this way, all confirmed. Row
-   1152 is an exception, see [Round trips](#round-trips).
+   1153 is an exception, see [Round trips](#round-trips).
 4. Otherwise the ref is listed. The refs settled so far are in
    [Corrected flight refs](#corrected-flight-refs) and
    [Flights before Trips](#flights-before-trips), which are checked first.
@@ -128,7 +128,7 @@ transaction's `flightRefs` has that item's id, e.g.
 421 flight refs have a Cancel, Exchange or Refund row and are not in Trips. The
 script creates a `cancelled` item in `fly/trips` for each, so
 transactions can reference it. [Corrected flight refs](#corrected-flight-refs)
-adds four, and drops the one from row 1846's flight ref:
+adds four, and drops the one from row 1847's flight ref:
 
 | Field                                              | Source                                        |
 | -------------------------------------------------- | --------------------------------------------- |
@@ -168,7 +168,7 @@ repeat: 9 are shared by more than one row.
 
 - A Used Credit label and number set the entry's `usedCreditId` to the credit
   with the same pair. If only the number matches, the number is used and the
-  row is listed (row 1725).
+  row is listed (row 1726).
 - A Purchase row with a Created Credit whose number differs from the used
   credit's is a remainder: a new credit created from that entry.
 - When the number is the same (United partial use), no new credit is created.
@@ -188,15 +188,15 @@ and `liabilities:card:delta-amex`:
 
 | Row  | Credit              | Debit               |  Amount | Purpose |
 | ---- | ------------------- | ------------------- | ------: | ------- |
-| 1800 | `equity:adjustment` | card                |  $54.99 | commute |
-| 1829 | card                | `equity:adjustment` |  $70.00 | commute |
-| 1830 | card                | `equity:adjustment` |  $72.00 | travel  |
-| 1924 | `equity:adjustment` | card                | $291.80 | commute |
-| 2004 | `equity:adjustment` | card                | $347.20 | commute |
-| 2035 | `equity:adjustment` | card                |   $1.61 | travel  |
+| 1801 | `equity:adjustment` | card                |  $54.99 | commute |
+| 1830 | card                | `equity:adjustment` |  $70.00 | commute |
+| 1831 | card                | `equity:adjustment` |  $72.00 | travel  |
+| 1925 | `equity:adjustment` | card                | $291.80 | commute |
+| 2005 | `equity:adjustment` | card                | $347.20 | commute |
+| 2036 | `equity:adjustment` | card                |   $1.61 | travel  |
 
-- Purpose follows the funding column. Rows 1829 and 1830 have none, so they
-  take the purpose of the refund they offset (rows 1834 and 1835, and 1831).
+- Purpose follows the funding column. Rows 1830 and 1831 have none, so they
+  take the purpose of the refund they offset (rows 1835 and 1836, and 1832).
 - Row numbers are as of Dec 26, 2026. New rows are added at the top of the
   sheet and shift them, so the script finds these rows by type, accounts and
   amount.
@@ -205,14 +205,14 @@ and `liabilities:card:delta-amex`:
 
 ### Train payment
 
-Row 978 is a $77 train payment on the card, recorded as a Transfer from Delta
-Amex to PNC. It is not a flight transaction and is left out. Row 970, the
-$260.91 Transfer from PNC to Delta Amex on 2025-08-27, repaid it, so row 970
+Row 979 is a $77 train payment on the card, recorded as a Transfer from Delta
+Amex to PNC. It is not a flight transaction and is left out. Row 971, the
+$260.91 Transfer from PNC to Delta Amex on 2025-08-27, repaid it, so row 971
 is migrated as $183.91. The balances still match the sheet.
 
 ### Split transfer
 
-Rows 1641 and 1642 (2024-07-29) are one payment from PNC, partly to Delta
+Rows 1642 and 1643 (2024-07-29) are one payment from PNC, partly to Delta
 Amex and partly to Travel. They become one Transfer with two entries:
 
 | Entry | Credit               | Debit                         |  Amount |
@@ -231,17 +231,17 @@ Each of these is one transaction with both flights in `flightRefs`:
 
 | Rows          | Type     |   Total | Flights                                                    |
 | ------------- | -------- | ------: | ---------------------------------------------------------- |
-| 1225 and 1226 | Purchase | $197.97 | `2025-03-27-DL-BOS-BWI-1715`, `2025-03-31-DL-BWI-BOS-1936` |
-| 1091 and 1090 | Purchase | $446.97 | `2025-09-11-DL-BOS-LAX-1630`, `2025-09-20-DL-LAX-BOS-1100` |
-| 1153 and 1152 | Purchase | $479.79 | `2025-10-24-B6-BOS-PUJ-0700`, `2025-10-27-B6-PUJ-BOS-1725` |
-| 1141          | Cancel   | $479.79 | `2025-10-24-B6-BOS-PUJ-0700`, `2025-10-27-B6-PUJ-BOS-1725` |
-| 1140          | Purchase | $384.79 | `2025-10-24-B6-BOS-PUJ-0700`, `2025-10-27-B6-PUJ-BOS-1225` |
+| 1226 and 1227 | Purchase | $197.97 | `2025-03-27-DL-BOS-BWI-1715`, `2025-03-31-DL-BWI-BOS-1936` |
+| 1092 and 1091 | Purchase | $446.97 | `2025-09-11-DL-BOS-LAX-1630`, `2025-09-20-DL-LAX-BOS-1100` |
+| 1154 and 1153 | Purchase | $479.79 | `2025-10-24-B6-BOS-PUJ-0700`, `2025-10-27-B6-PUJ-BOS-1725` |
+| 1142          | Cancel   | $479.79 | `2025-10-24-B6-BOS-PUJ-0700`, `2025-10-27-B6-PUJ-BOS-1725` |
+| 1141          | Purchase | $384.79 | `2025-10-24-B6-BOS-PUJ-0700`, `2025-10-27-B6-PUJ-BOS-1225` |
 
-- Rows 1225 and 1226 have the flight ref `032725-DL-BOS-BWI-BOS`, which has
+- Rows 1226 and 1227 have the flight ref `032725-DL-BOS-BWI-BOS`, which has
   no departure time and names no single flight.
-- Row 1091's flight ref has the time 17:00. The flight left at 16:30.
-- Rows 1140 and 1141 only name the outbound flight. Row 1140 is the
-  replacement ticket for the one cancelled in row 1141.
+- Row 1092's flight ref has the time 17:00. The flight left at 16:30.
+- Rows 1141 and 1142 only name the outbound flight. Row 1141 is the
+  replacement ticket for the one cancelled in row 1142.
 - `2025-10-27-B6-PUJ-BOS-1725` is created as a cancelled flight. The 12:25
   flight replaced it.
 
@@ -252,12 +252,12 @@ transactions reference the flight below instead:
 
 | Rows          | Flight ref in the sheet  | Flights                                                    |
 | ------------- | ------------------------ | ---------------------------------------------------------- |
-| 648           | `091126-DL-MEL-BOS-1000` | `2026-09-11-DL-MEL-LAX-1000`, `2026-09-11-DL-LAX-BOS-1050` |
-| 783           | `012626-DL-BOS-JFK-0600` | `2026-01-27-DL-BOS-JFK-0600`                               |
-| 795           | `060126-DL-DAD-BOS-2255` | `2026-06-01-KE-DAD-BOS-2255`, same as row 796              |
-| 1434 and 1435 | `010925-DL-JFK-BOS-2100` | `2025-01-09-DL-LGA-BOS-1800`                               |
-| 1525          | `120224-DL-BOS-EWR-0615` | `2024-12-02-DL-BOS-JFK-0600`                               |
-| 1779          | `062024-DL-BOS-EWR-0625` | `2024-06-20-DL-BOS-LGA-1700`                               |
+| 649           | `091126-DL-MEL-BOS-1000` | `2026-09-11-DL-MEL-LAX-1000`, `2026-09-11-DL-LAX-BOS-1050` |
+| 784           | `012626-DL-BOS-JFK-0600` | `2026-01-27-DL-BOS-JFK-0600`                               |
+| 796           | `060126-DL-DAD-BOS-2255` | `2026-06-01-KE-DAD-BOS-2255`, same as row 797              |
+| 1435 and 1436 | `010925-DL-JFK-BOS-2100` | `2025-01-09-DL-LGA-BOS-1800`                               |
+| 1526          | `120224-DL-BOS-EWR-0615` | `2024-12-02-DL-BOS-JFK-0600`                               |
+| 1780          | `062024-DL-BOS-EWR-0625` | `2024-06-20-DL-BOS-LGA-1700`                               |
 
 These purchases were cancelled or exchanged, but the Cancel or Exchange row
 has a different flight ref or none. A cancelled flight item is created from
@@ -265,10 +265,10 @@ the purchase's flight ref, and both transactions reference it:
 
 | Purchase rows | Flight ref               | Cancel or Exchange row | Match                                                            |
 | ------------- | ------------------------ | ---------------------- | ---------------------------------------------------------------- |
-| 669 to 671    | `062226-AA-BOS-JFK-0610` | 665                    | Exchanged on the same reservation, SZHLJQ                        |
-| 1888          | `061824-UA-BOS-EWR-0600` | 1879                   | Its credit number is the purchase's reservation, FV4MT4; $159.10 |
-| 1890 and 1891 | `051924-DL-BOS-LGA-1500` | 1846                   | Same ticket, 0062231502177; row 1846's flight ref says JFK       |
-| 2038          | `060924-DL-YHZ-BOS-1500` | 1952                   | Same ticket, 0062200776109                                       |
+| 670 to 672    | `062226-AA-BOS-JFK-0610` | 666                    | Exchanged on the same reservation, SZHLJQ                        |
+| 1889          | `061824-UA-BOS-EWR-0600` | 1880                   | Its credit number is the purchase's reservation, FV4MT4; $159.10 |
+| 1891 and 1892 | `051924-DL-BOS-LGA-1500` | 1847                   | Same ticket, 0062231502177; row 1847's flight ref says JFK       |
+| 2039          | `060924-DL-YHZ-BOS-1500` | 1953                   | Same ticket, 0062200776109                                       |
 
 ### Flights before Trips
 
@@ -277,11 +277,11 @@ script creates a `flown` item in `fly/trips` for each:
 
 | Rows          | Flight                       | `usd_cents` |
 | ------------- | ---------------------------- | ----------: |
-| 2098          | `2023-10-30-DL-BOS-LGA-0600` |        7890 |
-| 2096 and 2097 | `2023-12-05-DL-BOS-LGA-0700` |       11890 |
-| 2095          | `2023-12-07-DL-LGA-BOS-2100` |        8890 |
-| 2063          | `2023-12-20-DL-JFK-BOS-2059` |        9390 |
-| 2090          | `2023-12-27-DL-BOS-LGA-0700` |       12890 |
+| 2099          | `2023-10-30-DL-BOS-LGA-0600` |        7890 |
+| 2097 and 2098 | `2023-12-05-DL-BOS-LGA-0700` |       11890 |
+| 2096          | `2023-12-07-DL-LGA-BOS-2100` |        8890 |
+| 2064          | `2023-12-20-DL-JFK-BOS-2059` |        9390 |
+| 2091          | `2023-12-27-DL-BOS-LGA-0700` |       12890 |
 
 All five are `commute`, with `class_purchased` `economy`. The other fields
 come from the purchase, as for [cancelled flights](#cancelled-flights).
@@ -292,11 +292,11 @@ Three rows become a WriteOff debiting `expenses:loss:currency`:
 
 | Row  | Credit                    | Amount | `usedCreditId`                       |
 | ---- | ------------------------- | -----: | ------------------------------------ |
-| 1671 | `expenses:flight:travel`  | $14.29 | —                                    |
-| 1949 | `assets:credit:DL:travel` |  $5.23 | $272.83 credit, number 0062200014751 |
-| 1951 | `assets:credit:DL:travel` |  $6.51 | $358.31 credit, number 0062200776109 |
+| 1672 | `expenses:flight:travel`  | $14.29 | —                                    |
+| 1950 | `assets:credit:DL:travel` |  $5.23 | $272.83 credit, number 0062200014751 |
+| 1952 | `assets:credit:DL:travel` |  $6.51 | $358.31 credit, number 0062200776109 |
 
-The sheet doesn't name a credit for rows 1949 and 1951. Each amount is what
+The sheet doesn't name a credit for rows 1950 and 1952. Each amount is what
 is missing from that credit after its use and remainder, so both credits end
 at $0.
 
@@ -314,17 +314,25 @@ balances match the sheet exactly.
 
 ### Card credit
 
-Row 1933 is a $100 one-time credit from the card, used in full the same day by
-row 1932. It is treated as cash: row 1932 credits `assets:cash` instead of
-`assets:credit:DL:commute`, with row 1933's note on its transaction. Row 1933
+Row 1934 is a $100 one-time credit from the card, used in full the same day by
+row 1933. It is treated as cash: row 1933 credits `assets:cash` instead of
+`assets:credit:DL:commute`, with row 1934's note on its transaction. Row 1934
 is left out, and no credit record is created.
+
+### JetBlue credit
+
+The JetBlue bookings on reservations YSWSJP and SBDVRU were for two
+travelers. The sheet records one, but the $170.00 of credit left at JetBlue
+came from both, $85.00 each. Of the $170.00 paid for reservation NBLKRC, row
+620 is the recorded traveler's $85.00 and row 619 the other $85.00. Row 619 is
+treated as cash and credits `assets:cash`, although its Credit cell is blank.
 
 ## Report
 
 The dry run prints:
 
 - Rejected rows, with the sheet position, date, type, amount and reason.
-- Rows that create the same credit label and number (717 and 724).
+- Rows that create the same credit label and number (718 and 725).
 - Credits whose remaining amount goes negative, and used labels with no
   matching credit.
 - Purchases whose total differs from the `usd_cents` of their flights, added
@@ -353,13 +361,13 @@ Fix rejected rows in the sheet and repeat until the report is clean.
 
 ## Open questions
 
-1. JetBlue credit. The booking was for two travelers ($959.58), but rows
-   1152, 1153, 1141 and 1140 hold the amounts for one, while the credit labels
-   hold both. JetBlue credited $469.79 per traveler ($939.58) for $479.79
-   paid, and two new tickets at $384.79 left $170.00. The later rows use all
-   of it, and JetBlue's own balance ends at $0.00. By the row amounts it ends
-   at −$75.00: the second traveler's $85.00 is missing, less $10.00 that row
-   1141 has above the credit received. How to record this is not decided. No
-   summary cell in the sheet includes it.
-2. Row 1419 has Used Credit `092024-279.27`, but row 1526 now creates
+1. JetBlue credit, other rows. Row 1142 is $479.79, but JetBlue credited
+   $469.79, which leaves $10.00 on the credit.
+   Rows 814 ($163.48), 806 ($133.49) and 723 ($118.49) each spend more than
+   the $85.00 available, and were later refunded in full by rows 807, 798 and 695. Proposed: the script pays $85.00 of each from the credit and the rest
+   from `assets:cash`, and splits the refund the same way, so no credit goes
+   below $0. It links these rows directly, since their labels hold the
+   two-traveler amounts. The design doc's Cancel rule would also have to allow
+   a refund to `assets:cash`.
+2. Row 1420 has Used Credit `092024-279.27`, but row 1527 creates
    `092024-279.47`. The labels have to match for the credit to be linked.
