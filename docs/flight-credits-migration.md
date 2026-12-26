@@ -118,7 +118,8 @@ transaction's `flightRefs` has that item's id, e.g.
 2. The ref has a Cancel, Exchange or Refund row: a cancelled flight item is
    created (see [Cancelled flights](#cancelled-flights)).
 3. Exactly one flight has the same date, airline and route at another time:
-   the ref is linked to it. 20 refs match this way, all confirmed. Row
+   the ref is linked to it. 21 refs match this way: 20 are confirmed,
+   and row 1999 (`0720`) is the 19:20 flight on Delta's receipt. Row
    1153 is an exception, see [Round trips](#round-trips).
 4. Otherwise the ref is listed. The refs settled so far are in
    [Corrected flight refs](#corrected-flight-refs) and
@@ -126,7 +127,7 @@ transaction's `flightRefs` has that item's id, e.g.
 
 ### Cancelled flights
 
-After the [sheet fixes](#sheet-fixes), 419 flight refs have a Cancel, Exchange or Refund row and are not in Trips. The
+419 flight refs have a Cancel, Exchange or Refund row and are not in Trips. The
 script creates a `cancelled` item in `fly/trips` for each, so
 transactions can reference it. [Corrected flight refs](#corrected-flight-refs)
 adds four, and drops the one from row 1847's flight ref:
@@ -388,27 +389,13 @@ Fix rejected rows in the sheet and repeat until the report is clean.
 3. Run with `--write`.
 4. From then on, transactions and credits change only in the lists.
 
-## Sheet fixes
+## Sheet scan
 
 A scan of all 2,094 rows on Dec 26, 2026 checked types, accounts, dates,
 amounts, flight refs, tickets and credit links. All dates are filled in except
-on the Wash rows, and every used credit has a matching created credit. These
-cells need a fix in the sheet:
-
-| Row         | Column     | Now                      | Change to                | From                                                                                   |
-| ----------- | ---------- | ------------------------ | ------------------------ | -------------------------------------------------------------------------------------- |
-| 516 and 517 | Flight Ref | `070826-DL-LGA-BOS-180`  | `070826-DL-LGA-BOS-1800` | Rows 447 and 462, same reservation                                                     |
-| 799         | Date       | 2026-12-30               | 2025-12-30               | Guess: the rows around it are Dec 29 and 31, 2025; it repays row 807 of 2025-12-24     |
-| 852         | eTicket    | `062382916015`           | `0062382916015`          | Delta tickets start with 006 and have 13 digits                                        |
-| 919         | Flight Ref | `012026-DL-BOS-JFK-060`  | `012026-DL-BOS-JFK-0600` | Rows 936 and 937, same reservation                                                     |
-| 1517        | Flight Ref | blank                    | `111324-DL-BOS-LGA-0700` | Delta's receipt: $98.48 credit (row 1518) and $5.00 card                               |
-| 1517        | eTicket    | blank                    | `0062269460521`          | Same receipt                                                                           |
-| 1545        | eTicket    | `0012174762060`          | `0012172617849`          | American's cancellation email for IRUXQT; the current value is row 1544's ticket       |
-| 1769        | Flight Ref | `060524-UA-BOS-EWR-0600` | `071424-UA-SEA-EWR-2347` | Rows 1767 to 1772 then add up to the $670.32 refunded in row 1746; without it, $571.84 |
-| 1769        | eTicket    | `0162391839907`          | `0162395798384`          | Same                                                                                   |
-| 1999        | Flight Ref | `032424-DL-BOS-JFK-072`  | `032424-DL-BOS-JFK-1920` | Delta's receipt: 7:20pm                                                                |
-
-None of these change a balance.
+on the Wash rows, and every used credit has a matching created credit. The
+typos it found are fixed in the sheet, except row 1769 (see
+[Open questions](#open-questions)).
 
 ## Open questions
 
@@ -416,3 +403,11 @@ None of these change a balance.
    (`092024-DL-LGA-MSP-1810`), but no row records its purchase. Delta's email
    confirms the cancellation on 2024-09-20. Without a purchase row, the
    refund lowers travel's cost by $279.47. The script migrates it as it is.
+2. Row 1769 pays $98.48 with credit O07EP4 on 2024-06-10. Its flight ref and
+   ticket are `060524-UA-BOS-EWR-0600` and 0162391839907, a flight cancelled
+   on 2024-06-04. The credit appears to have paid for
+   `071424-UA-SEA-EWR-2347`, ticket 0162395798384: United's receipt for that
+   ticket shows $643.01 of flight credit, which is the sum of rows 1768 to 1772
+   only if row 1769 is included. Left as it is, no balance changes, but the
+   Boston flight's cost is $98.48 too high and the Seattle flight's $98.48 too
+   low.
