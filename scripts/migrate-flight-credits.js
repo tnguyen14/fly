@@ -3,13 +3,18 @@
 // `fly/transactions`, credits to `fly/credits`, and the flights they reference
 // that `fly/trips` doesn't have (mostly cancelled ones) to `fly/trips`.
 //
-//   node --use-env-proxy scripts/migrate-flight-credits.js [--write]
+//   node --use-env-proxy scripts/migrate-flight-credits.js [--write | --undo]
 //
-// Needs Node 24.5+, SHEETS_TOKEN and LISTS_TOKEN. Without --write it only
-// prints a report and saves flight-credits-migration.json (keep it private).
-// --write converts again, and stops if anything is rejected, a balance is off,
-// or the result differs from the saved dry run.
-import { readFileSync, writeFileSync } from "node:fs";
+// Needs Node 24.5+, SHEETS_TOKEN and LISTS_TOKEN (--undo needs only the last).
+// Without an option it prints a report and writes nothing.
+//
+// --write stops before writing if a row is rejected, a balance is off, or the
+// lists hold anything unexpected. It saves what it is about to create in
+// flight-credits-migration.json (private; keep it), writes, and reads it back.
+// After a failure, run it again: it continues with the saved items.
+//
+// --undo deletes the items in that file, and nothing else.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { AIRLINES, LISTS_API, flightId, getFlights } from "../lib/flights.js";
 
@@ -39,7 +44,8 @@ const TYPES = {
 // Rows that need more than the general rules, by row number on Dec 26, 2026,
 // when the last row was 2102. New rows go at the top of the sheet, so numbers
 // are counted from the bottom. Each entry has the row's amount, to check that
-// it is still the same row, and the fields to replace.
+// it is still the same row, and the fields to replace. More than one set of
+// fields makes that many rows.
 const LAST_ROW = 2102;
 const FIXES = {
   // The flight ref is wrong, missing, or names only part of a trip.
@@ -63,8 +69,30 @@ const FIXES = {
   1847: [21810, { refs: ["051924-DL-BOS-LGA-1500"] }],
   1953: [35831, { refs: ["060924-DL-YHZ-BOS-1500"] }],
 
-  // A fare difference paid on an exchange, which is money spent.
-  773: [910, { type: "Purchase", notes: "Fare difference on an exchange" }],
+  // An exchange that cost $9.10: cancel the old flight for a credit of what was
+  // left of its fare ($278.30 less rows 918, 852 and 819), then buy the new one
+  // with that credit and the card.
+  773: [
+    910,
+    {
+      type: "Cancel",
+      credit: "PNC",
+      amount: 17430,
+      debit: "Delta Credits - PNC",
+      refs: ["012226-DL-LGA-BOS-1900"],
+      ticket: "0062388150490",
+      created: "010726-174.30",
+      createdNo: "0062388150490",
+    },
+    {
+      type: "Purchase",
+      credit: "Delta Credits - PNC",
+      amount: 17430,
+      used: "010726-174.30",
+      usedNo: "0062388150490",
+    },
+    { type: "Purchase" },
+  ],
   // JetBlue: the other traveler's half of a credit, counted as cash.
   813: [8500, { credit: "Cash" }],
   // A one-time card credit, spent the same day: counted as cash.
@@ -155,13 +183,10 @@ function readRows(cells) {
       createdNo: text(c[11]),
       notes: text(c[12]),
     };
-    if (FIXES[n]) {
-      const [amount, fields] = FIXES[n];
-      if (row.amount !== amount)
-        throw Error(`Row ${i + 1} isn't the row expected by FIXES[${n}]`);
-      Object.assign(row, fields);
-    }
-    rows.push(row);
+    const [amount, ...fixes] = FIXES[n] ?? [row.amount, {}];
+    if (row.amount !== amount)
+      throw Error(`Row ${i + 1} isn't the row expected by FIXES[${n}]`);
+    rows.push(...fixes.map((fields) => ({ ...row, ...fields })));
   }
   for (const n of Object.keys(FIXES))
     if (!rows.some((row) => row.n === +n)) throw Error(`Row ${n} is missing`);
@@ -612,45 +637,60 @@ export function convert(cells, trips, today) {
     items: {
       transactions,
       credits: credits.map((c) => c.item),
-      flights: newFlights,
+      trips: newFlights,
     },
     report,
     ok: !report.rejected && !report["balances that don't match"],
   };
 }
 
-async function request(url, token, body) {
+async function request(url, token, { method = "GET", body } = {}) {
   const res = await fetch(url, {
     redirect: "error",
     headers: {
       Authorization: "Bearer " + token,
       ...(body && { "Content-Type": "application/json" }),
     },
-    method: body ? "POST" : "GET",
+    method,
     body: body && JSON.stringify(body),
   });
-  if (!res.ok) throw Error(`${url} returned HTTP ${res.status}`);
+  if (!res.ok) throw Error(`${method} ${url} returned HTTP ${res.status}`);
   return res.json();
 }
 
 const itemsUrl = (name) => `${LISTS_API}/fly/${name}/items`;
 
-// A list may already hold items from an earlier try, but nothing else.
-async function checkList(name, token, items) {
+// The migration's items that a list already holds. Throws if one was changed,
+// or if the list holds others, which only fly/trips may.
+async function findSaved(name, token, items) {
   const expected = new Map(items.map((item) => [item.id, item]));
   const saved = await request(itemsUrl(name), token);
-  for (const item of saved)
-    if (!isDeepStrictEqual(item, expected.get(item.id)))
-      throw Error(`fly/${name} has another ${item.id}. Clear the list first.`);
-  return saved.length;
+  if (!Array.isArray(saved)) throw Error(`fly/${name} isn't a list`);
+  return saved.filter((item) => {
+    const ours = expected.get(item.id);
+    if (!ours && name === "trips") return false;
+    if (!ours) throw Error(`fly/${name} has an unknown item ${item.id}`);
+    if (!isDeepStrictEqual(item, ours))
+      throw Error(`${item.id} in fly/${name} differs from the migration's`);
+    return true;
+  });
 }
 
-export async function main(args) {
-  if (args.length > 1 || (args[0] && args[0] !== "--write"))
-    throw Error("Expected no arguments or --write");
+async function findAllSaved(items, token) {
+  const saved = {};
+  for (const name of Object.keys(items))
+    saved[name] = await findSaved(name, token, items[name]);
+  return saved;
+}
+
+const readFile = () =>
+  existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
+
+const isEmpty = (saved) => Object.values(saved).every((x) => !x.length);
+
+async function convertSheet() {
   const { SHEETS_TOKEN, LISTS_TOKEN } = process.env;
-  if (!SHEETS_TOKEN || !LISTS_TOKEN)
-    throw Error("Missing SHEETS_TOKEN or LISTS_TOKEN");
+  if (!SHEETS_TOKEN) throw Error("Missing SHEETS_TOKEN");
   const [sheet, trips] = await Promise.all([
     request(SHEET, SHEETS_TOKEN),
     getFlights(LISTS_TOKEN),
@@ -664,42 +704,74 @@ export async function main(args) {
     today,
   );
   console.log(JSON.stringify(report, null, 2));
+  if (!ok)
+    throw Error("Nothing written: fix the rejected rows and balances first");
+  // As JSON, to compare with what the lists return.
+  return JSON.parse(JSON.stringify(items));
+}
 
-  const json = JSON.stringify(items, null, 2) + "\n";
-  if (!args.length) {
-    writeFileSync(file, json, { mode: 0o600 });
-    console.log("Dry run saved to flight-credits-migration.json");
-    return;
+async function write(token) {
+  // The file only counts if an earlier try got as far as writing.
+  let items = readFile();
+  if (items && !isEmpty(await findAllSaved(items, token))) {
+    console.log("Continuing the earlier run");
+  } else {
+    items = await convertSheet();
+    await findAllSaved(items, token);
+    writeFileSync(file, JSON.stringify(items, null, 2) + "\n", { mode: 0o600 });
+    console.log("Checks passed. Saved the items to " + file.pathname);
   }
-  if (!ok) throw Error("Fix the rejected rows and balances before writing");
-  if (readFileSync(file, "utf8") !== json)
-    throw Error("Data differs from the dry run. Review a fresh dry run first.");
-  const { transactions, credits, flights } = JSON.parse(json);
-  await checkList("transactions", LISTS_TOKEN, transactions);
-  await checkList("credits", LISTS_TOKEN, credits);
-  // Flights go last, in one call that saves all or none. Once they are saved,
-  // the script finds them in fly/trips and its result no longer matches.
-  for (const [name, all, size] of [
-    ["transactions", transactions, 400],
-    ["credits", credits, 400],
-    ["trips", flights, Infinity],
-  ]) {
-    for (let i = 0; i < all.length; i += size) {
-      const part = all.slice(i, i + size);
-      await request(itemsUrl(name) + "/bulk", LISTS_TOKEN, part);
-    }
-    console.log(`Wrote ${all.length} items to fly/${name}`);
+  // A post replaces items with the same id, so only post the missing ones.
+  // 400 items stay under the API's 1 MB limit.
+  for (const [name, all] of Object.entries(items)) {
+    const saved = await findSaved(name, token, all);
+    const ids = new Set(saved.map((item) => item.id));
+    const missing = all.filter((item) => !ids.has(item.id));
+    for (let i = 0; i < missing.length; i += 400)
+      await request(itemsUrl(name) + "/bulk", token, {
+        method: "POST",
+        body: missing.slice(i, i + 400),
+      });
+    console.log(`Wrote ${missing.length} items to fly/${name}`);
   }
-  for (const [name, all] of [
-    ["transactions", transactions],
-    ["credits", credits],
-  ])
-    if ((await checkList(name, LISTS_TOKEN, all)) !== all.length)
-      throw Error(`fly/${name} is missing items`);
-  const saved = new Map((await getFlights(LISTS_TOKEN)).map((f) => [f.id, f]));
-  if (!flights.every((f) => isDeepStrictEqual(f, saved.get(f.id))))
-    throw Error("fly/trips differs from the dry run");
-  console.log("Read everything back: it matches the dry run.");
+  const saved = await findAllSaved(items, token);
+  for (const [name, all] of Object.entries(items))
+    if (saved[name].length !== all.length)
+      throw Error(`fly/${name} is missing items. Run --write again.`);
+  console.log("Done. Read everything back, and it matches.");
+}
+
+async function undo(token) {
+  const items = readFile();
+  if (!items) throw Error("No flight-credits-migration.json to undo");
+  // Stops before deleting anything if an item was changed or added since.
+  const saved = await findAllSaved(items, token);
+  for (const name of ["trips", "credits", "transactions"]) {
+    const ids = saved[name].map((item) => item.id);
+    for (let i = 0; i < ids.length; i += 10)
+      await Promise.all(
+        ids.slice(i, i + 10).map((id) =>
+          request(`${itemsUrl(name)}/${encodeURIComponent(id)}`, token, {
+            method: "DELETE",
+          }),
+        ),
+      );
+    console.log(`Deleted ${ids.length} items from fly/${name}`);
+  }
+  if (!isEmpty(await findAllSaved(items, token)))
+    throw Error("Some items are left. Run --undo again.");
+  console.log("Undone.");
+}
+
+export async function main(args) {
+  const [option] = args;
+  if (args.length > 1 || ![undefined, "--write", "--undo"].includes(option))
+    throw Error("Expected --write, --undo or nothing");
+  const { LISTS_TOKEN } = process.env;
+  if (!LISTS_TOKEN) throw Error("Missing LISTS_TOKEN");
+  if (option === "--write") await write(LISTS_TOKEN);
+  else if (option === "--undo") await undo(LISTS_TOKEN);
+  else await convertSheet();
 }
 
 if (import.meta.main)
