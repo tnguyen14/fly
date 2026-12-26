@@ -61,7 +61,7 @@ calls fails, clear both lists first.
 | Purchase      | Purchase    |                                                                           |
 | Cancel        | Cancel      | Debit `Delta Amex` = refund to the card                                   |
 | Refund        | Cancel      | Refund to the card                                                        |
-| Exchange      | Exchange    | $0 rows are dropped and listed                                            |
+| Exchange      | Exchange    | $0 rows are dropped and listed, as is the $0 Purchase in row 981          |
 | Transfer      | Transfer    | See [Train payment](#train-payment) and [Split transfer](#split-transfer) |
 | Currency Loss | WriteOff    | See [Currency losses](#currency-losses)                                   |
 | Wash          | WriteOff    | See [Wash rows](#wash-rows)                                               |
@@ -104,7 +104,8 @@ same netting as the sheet's payable cells.
 
 A flight ref like `010627-DL-JFK-FCO-2025` only finds the flight item. The
 transaction's `flightRefs` has that item's id, e.g.
-`2027-01-06-DL-JFK-FCO-2025`. The first rule that applies is used:
+`2027-01-06-DL-JFK-FCO-2025`. Refs are upper-cased first (rows 258 and 296 have
+`lGA`). The first rule that applies is used:
 
 1. A flight has the same id, or the same date, airline, route and time. Both
    are checked because a flight whose time is edited in the app keeps its id.
@@ -125,47 +126,52 @@ transaction's `flightRefs` has that item's id, e.g.
 
 ### Cancelled flights
 
-421 flight refs have a Cancel, Exchange or Refund row and are not in Trips. The
+After the [sheet fixes](#sheet-fixes), 419 flight refs have a Cancel, Exchange or Refund row and are not in Trips. The
 script creates a `cancelled` item in `fly/trips` for each, so
 transactions can reference it. [Corrected flight refs](#corrected-flight-refs)
 adds four, and drops the one from row 1847's flight ref:
 
-| Field                                              | Source                                        |
-| -------------------------------------------------- | --------------------------------------------- |
-| `id`, `date`, `airline`, `from`, `to`, `sched_dep` | The flight ref                                |
-| `status`                                           | `cancelled`                                   |
-| `pnr`                                              | Reservation; blank → left out                 |
-| `travel_type`                                      | The purchase's purpose                        |
-| `usd_cents`                                        | Sum of the purchase's entries                 |
-| `purchased_on`                                     | The purchase's date                           |
-| `class_purchased`                                  | `economy`, since the Credits tab has no cabin |
+| Field                                              | Source                                                |
+| -------------------------------------------------- | ----------------------------------------------------- |
+| `id`, `date`, `airline`, `from`, `to`, `sched_dep` | The flight ref                                        |
+| `status`                                           | `cancelled`                                           |
+| `pnr`                                              | Reservation; blank → left out                         |
+| `travel_type`                                      | The purchase's purpose                                |
+| `usd_cents`                                        | Sum of the purchase's entries; no purchase → left out |
+| `purchased_on`                                     | The purchase's date; no purchase → left out           |
+| `class_purchased`                                  | `economy`, since the Credits tab has no cabin         |
 
 These items go in one bulk call to `fly/trips`, which replaces items with the
 same id, and are listed in the report.
 
 ### Other fields
 
-| Column         | Field          | Conversion                                                            |
-| -------------- | -------------- | --------------------------------------------------------------------- |
-| Date           | `date`         | `2026-12-14`; blank → rejected (5), except on [Wash rows](#wash-rows) |
-| Amount         | entry `amount` | `$123.70` → `12370`                                                   |
-| eTicket Number | `ticketNumber` | as is, trimmed                                                        |
-| Reservation    | —              | already `pnr` on the flight                                           |
-| Notes          | `notes`        | as is                                                                 |
+| Column         | Field          | Conversion                                                        |
+| -------------- | -------------- | ----------------------------------------------------------------- |
+| Date           | `date`         | `2026-12-14`; blank → rejected, except on [Wash rows](#wash-rows) |
+| Amount         | entry `amount` | `$123.70` → `12370`                                               |
+| eTicket Number | `ticketNumber` | trimmed, without spaces or dashes                                 |
+| Reservation    | —              | already `pnr` on the flight                                       |
+| Notes          | `notes`        | as is                                                             |
 
 ### Credits
 
 One credit per distinct pair of Created Credit label and number. Labels alone
 repeat: 9 are shared by more than one row.
 
-| Source                         | Credit field                                     |
-| ------------------------------ | ------------------------------------------------ |
-| Label `MMDDYY-amount[-MMDDYY]` | `issuedDate`, `originalAmount`, `expirationDate` |
-| Created Credit #               | `creditNumber`                                   |
-| Entry's debit account          | `airline`, `purpose`                             |
-| The row                        | `createdFrom`                                    |
-| Flight's `credit_expires_on`   | `expirationDate` when the label has none         |
+| Source                             | Credit field                             |
+| ---------------------------------- | ---------------------------------------- |
+| The row's date                     | `issuedDate`                             |
+| Label `MMDDYY-amount[-MMDDYY][-n]` | `originalAmount`, `expirationDate`       |
+| Created Credit #                   | `creditNumber`                           |
+| Entry's debit account              | `airline`, `purpose`                     |
+| The row                            | `createdFrom`                            |
+| Flight's `credit_expires_on`       | `expirationDate` when the label has none |
 
+- The label's first date differs from the row's date on about 15 rows, all
+  typos or a day or two apart, so the row's date is used. The script lists them.
+- `-n` tells apart credits with the same date and amount. An expiration date
+  that doesn't exist (`043126` on row 694) is left out and listed.
 - A Used Credit label and number set the entry's `usedCreditId` to the credit
   with the same pair. If only the number matches, the number is used and the
   row is listed (row 1726).
@@ -255,6 +261,7 @@ transactions reference the flight below instead:
 | 648           | `091126-DL-MEL-BOS-1000` | `2026-09-11-DL-MEL-LAX-1000`, `2026-09-11-DL-LAX-BOS-1050` |
 | 783           | `012626-DL-BOS-JFK-0600` | `2026-01-27-DL-BOS-JFK-0600`                               |
 | 795           | `060126-DL-DAD-BOS-2255` | `2026-06-01-KE-DAD-BOS-2255`, same as row 796              |
+| 1060          | `081425-DL-BOS-OSL-1845` | `2025-08-14-DL-BOS-OSL-1650`, exchanged for $0 in row 981  |
 | 1435 and 1436 | `010925-DL-JFK-BOS-2100` | `2025-01-09-DL-LGA-BOS-1800`                               |
 | 1526          | `120224-DL-BOS-EWR-0615` | `2024-12-02-DL-BOS-JFK-0600`                               |
 | 1780          | `062024-DL-BOS-EWR-0625` | `2024-06-20-DL-BOS-LGA-1700`                               |
@@ -381,17 +388,31 @@ Fix rejected rows in the sheet and repeat until the report is clean.
 3. Run with `--write`.
 4. From then on, transactions and credits change only in the lists.
 
+## Sheet fixes
+
+A scan of all 2,094 rows on Dec 26, 2026 checked types, accounts, dates,
+amounts, flight refs, tickets and credit links. All dates are filled in except
+on the Wash rows, and every used credit has a matching created credit. These
+cells need a fix in the sheet:
+
+| Row         | Column     | Now                      | Change to                | From                                                                                   |
+| ----------- | ---------- | ------------------------ | ------------------------ | -------------------------------------------------------------------------------------- |
+| 516 and 517 | Flight Ref | `070826-DL-LGA-BOS-180`  | `070826-DL-LGA-BOS-1800` | Rows 447 and 462, same reservation                                                     |
+| 799         | Date       | 2026-12-30               | 2025-12-30               | Guess: the rows around it are Dec 29 and 31, 2025; it repays row 807 of 2025-12-24     |
+| 852         | eTicket    | `062382916015`           | `0062382916015`          | Delta tickets start with 006 and have 13 digits                                        |
+| 919         | Flight Ref | `012026-DL-BOS-JFK-060`  | `012026-DL-BOS-JFK-0600` | Rows 936 and 937, same reservation                                                     |
+| 1517        | Flight Ref | blank                    | `111324-DL-BOS-LGA-0700` | Delta's receipt: $98.48 credit (row 1518) and $5.00 card                               |
+| 1517        | eTicket    | blank                    | `0062269460521`          | Same receipt                                                                           |
+| 1545        | eTicket    | `0012174762060`          | `0012172617849`          | American's cancellation email for IRUXQT; the current value is row 1544's ticket       |
+| 1769        | Flight Ref | `060524-UA-BOS-EWR-0600` | `071424-UA-SEA-EWR-2347` | Rows 1767 to 1772 then add up to the $670.32 refunded in row 1746; without it, $571.84 |
+| 1769        | eTicket    | `0162391839907`          | `0162395798384`          | Same                                                                                   |
+| 1999        | Flight Ref | `032424-DL-BOS-JFK-072`  | `032424-DL-BOS-JFK-1920` | Delta's receipt: 7:20pm                                                                |
+
+None of these change a balance.
+
 ## Open questions
 
-1. Five Cancel rows have no date and are rejected as they are. Proposed dates:
-
-   | Row  | Ticket        |  Amount | Proposed date | From                                           |
-   | ---- | ------------- | ------: | ------------- | ---------------------------------------------- |
-   | 1758 | 0062232787800 | $148.10 | 2024-06-12    | Delta's cancellation email                     |
-   | 2056 | 0062193162714 | $138.90 | 2023-12-16    | Date the credit was used, no email found       |
-   | 2072 | 0062181208026 |  $88.90 | 2023-11-14    | Date of the rows around it; used on 2023-11-23 |
-   | 2073 | 0062180438557 | $158.90 | 2023-11-14    | Date the credit was used, no email found       |
-   | 2074 | 0062183752230 | $168.90 | 2023-11-14    | Date of the rows around it; used on 2023-11-23 |
-
-2. The sheet has an empty Wash row dated 2026-04-26, above the JetBlue cancel.
-   It should be deleted. Row numbers here don't count it.
+1. Row 1527 refunds $279.47 for ticket 0067142464174
+   (`092024-DL-LGA-MSP-1810`), but no row records its purchase. Delta's email
+   confirms the cancellation on 2024-09-20. Without a purchase row, the
+   refund lowers travel's cost by $279.47. The script migrates it as it is.
