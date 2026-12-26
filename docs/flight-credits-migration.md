@@ -234,7 +234,7 @@ Each of these is one transaction with both flights in `flightRefs`:
 | 1226 and 1227 | Purchase | $197.97 | `2025-03-27-DL-BOS-BWI-1715`, `2025-03-31-DL-BWI-BOS-1936` |
 | 1092 and 1091 | Purchase | $446.97 | `2025-09-11-DL-BOS-LAX-1630`, `2025-09-20-DL-LAX-BOS-1100` |
 | 1154 and 1153 | Purchase | $479.79 | `2025-10-24-B6-BOS-PUJ-0700`, `2025-10-27-B6-PUJ-BOS-1725` |
-| 1142          | Cancel   | $479.79 | `2025-10-24-B6-BOS-PUJ-0700`, `2025-10-27-B6-PUJ-BOS-1725` |
+| 1142          | Cancel   | $469.79 | `2025-10-24-B6-BOS-PUJ-0700`, `2025-10-27-B6-PUJ-BOS-1725` |
 | 1141          | Purchase | $384.79 | `2025-10-24-B6-BOS-PUJ-0700`, `2025-10-27-B6-PUJ-BOS-1225` |
 
 - Rows 1226 and 1227 have the flight ref `032725-DL-BOS-BWI-BOS`, which has
@@ -345,7 +345,9 @@ per credit used:
 | 694  | Cancel   | $118.49 |       $170.00 |
 | 619  | Purchase | $170.00 |         $0.00 |
 
-The balances from row 806 on match JetBlue's emails.
+The balances from row 814 on match JetBlue's emails. JetBlue credited $10.00
+less than the $479.79 paid (rows 1153 and 1154). The $10.00 stays in the cost
+of the trip, without a WriteOff.
 
 ## Report
 
@@ -381,11 +383,15 @@ Fix rejected rows in the sheet and repeat until the report is clean.
 
 ## Open questions
 
-Edits still needed in the sheet:
+1. Five Cancel rows have no date and are rejected as they are. Proposed dates:
 
-1. Row 1142 is $479.79, but JetBlue credited $469.79. The table in
-   [JetBlue credit](#jetblue-credit) uses $469.79; with $479.79 the balance
-   ends at $10.00.
-2. Row 813 is dated 2026-12-18. The booking, with row 814, is 2025-12-18.
-3. Row 1420 has Used Credit `092024-279.27`, but row 1527 creates
-   `092024-279.47`. The labels have to match for the credit to be linked.
+   | Row  | Ticket        |  Amount | Proposed date | From                                           |
+   | ---- | ------------- | ------: | ------------- | ---------------------------------------------- |
+   | 1758 | 0062232787800 | $148.10 | 2024-06-12    | Delta's cancellation email                     |
+   | 2056 | 0062193162714 | $138.90 | 2023-12-16    | Date the credit was used, no email found       |
+   | 2072 | 0062181208026 |  $88.90 | 2023-11-14    | Date of the rows around it; used on 2023-11-23 |
+   | 2073 | 0062180438557 | $158.90 | 2023-11-14    | Date the credit was used, no email found       |
+   | 2074 | 0062183752230 | $168.90 | 2023-11-14    | Date of the rows around it; used on 2023-11-23 |
+
+2. The sheet has an empty Wash row dated 2026-04-26, above the JetBlue cancel.
+   It should be deleted. Row numbers here don't count it.
