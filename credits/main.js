@@ -15,7 +15,7 @@ import {
   getTransactions,
   remainingAmounts,
 } from "../lib/credits.js";
-import { AIRLINES, getFlights } from "../lib/flights.js";
+import { getFlights } from "../lib/flights.js";
 
 const $status = $("status");
 const money = (cents) => esc(usd.format(dollars(cents)));
@@ -180,32 +180,11 @@ function transactionsTable(transactions, data) {
   return `<div class="table-scroll trips"><table><thead><tr>${head}</tr></thead>${body}</table></div>`;
 }
 
-// What is left in each pool (airline and purpose), largest first.
-function pools(credits, remaining) {
-  const left = (list) => sum(list, (c) => remaining.get(c.id));
-  const tiles = [
-    ...Map.groupBy(credits, (c) => `${c.airline}:${c.purpose}`).values(),
-  ]
-    .filter(left)
-    .sort((a, b) => left(b) - left(a))
-    .map(
-      (list) => `
-        <div class="pool">
-          <div class="pool-name">${esc(AIRLINES[list[0].airline] ?? list[0].airline)} credits · ${esc(travelLabel(list[0].purpose))}</div>
-          <div class="pool-total">${money(left(list))}</div>
-        </div>`,
-    );
-  return tiles.length
-    ? `<div class="pools">${tiles.join("")}</div>`
-    : `<p class="sub">No credits available.</p>`;
-}
-
 function render(credits, transactions, flights) {
   const createdBy = Map.groupBy(credits, (c) => c.createdFrom);
   const remaining = remainingAmounts(credits, transactions, createdBy);
   $("credits").innerHTML = transactions.length
-    ? pools(credits, remaining) +
-      transactionsTable(transactions, {
+    ? transactionsTable(transactions, {
         flights: new Map(flights.map((f) => [f.id, f])),
         credits: new Map(credits.map((c) => [c.id, c])),
         createdBy,
