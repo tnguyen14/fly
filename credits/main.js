@@ -1,7 +1,7 @@
 import { $, esc } from "../lib/common.js";
 import { initAuth } from "../lib/auth.js";
 import {
-  airlinePill,
+  airlineColor,
   dollars,
   formatDate,
   route,
@@ -21,46 +21,55 @@ const $status = $("status");
 const money = (cents) => esc(usd.format(dollars(cents)));
 const sum = (list, get) => list.reduce((total, x) => total + get(x), 0);
 
-// Names of the accounts in docs/flight-credit-proposal.md. Flight expenses
-// and airline credits are named in accountName.
+// Accounts in docs/flight-credit-proposal.md: name, and the hue and saturation
+// of the tag they show as. Flight expenses and airline credits are in
+// accountTag.
+const FUNDING = [150, 0.7]; // green
+const CARD = [35, 0.9]; // amber
+const OTHER = [0, 0]; // gray
 const ACCOUNTS = {
-  "assets:funding:pnc": "PNC",
-  "assets:funding:travel": "Travel account",
-  "assets:funding:savings": "Savings account",
-  "assets:cash": "Cash",
-  "liabilities:card:delta-amex": "Delta Amex",
-  "expenses:loss:expired-credit": "Expired credit",
-  "expenses:loss:currency": "Currency loss",
-  "income:gain:currency": "Currency gain",
-  "equity:opening": "Opening balance",
-  "equity:adjustment": "Adjustment",
+  "assets:funding:pnc": ["PNC", FUNDING],
+  "assets:funding:travel": ["Travel account", FUNDING],
+  "assets:funding:savings": ["Savings account", FUNDING],
+  "assets:cash": ["Cash", FUNDING],
+  "liabilities:card:delta-amex": ["Delta Amex", CARD],
+  "expenses:loss:expired-credit": ["Expired credit", OTHER],
+  "expenses:loss:currency": ["Currency loss", OTHER],
+  "income:gain:currency": ["Currency gain", OTHER],
+  "equity:opening": ["Opening balance", OTHER],
+  "equity:adjustment": ["Adjustment", OTHER],
 };
+const EXPENSE = [255, 0.6]; // violet
 
-function accountName(account) {
+// An account as a tag, colored by its kind, or by airline for its credits.
+// The full account name shows on hover.
+function accountTag(account) {
   const [kind, group, name, purpose] = account.split(":");
-  if (kind === "expenses" && group === "flight")
-    return `${travelType(name)} ${esc(travelLabel(name))}`;
-  if (kind === "assets" && group === "credit")
-    return `${airlinePill(name)} credit ${travelType(purpose)}`;
-  return esc(ACCOUNTS[account] ?? account);
+  let [label, color] = ACCOUNTS[account] ?? [account, OTHER];
+  label = esc(label);
+  if (kind === "expenses" && group === "flight") {
+    label = `${travelType(name)} ${esc(travelLabel(name))}`;
+    color = EXPENSE;
+  } else if (kind === "assets" && group === "credit") {
+    label = `${travelType(purpose)} ${esc(name)} credit`;
+    color = airlineColor(name);
+  }
+  const [hue, sat] = color;
+  return `<span class="account-tag" title="${esc(account)}" style="--hue: ${hue}; --sat: ${sat}">${label}</span>`;
 }
 
 const creditNumber = (credit) =>
   `<span class="credit-number">${esc(credit.creditNumber ?? "No number")}</span>`;
 
-// A credit that an entry created: its number, its value if only a remainder
-// was issued, when it expires, and what is left of it.
-function newCredit(credit, entry, remaining) {
+// A credit that an entry created: its number, and what is left of it, if
+// anything. Its amount and expiration date show on hover.
+function newCredit(credit, remaining) {
   const { originalAmount, expirationDate } = credit;
   const left = remaining.get(credit.id);
-  return [
-    creditNumber(credit),
-    originalAmount !== entry.amount && money(originalAmount),
-    expirationDate && `exp. ${esc(formatDate(expirationDate))}`,
-    left && `<b class="left">${money(left)} left</b>`,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const title =
+    money(originalAmount) +
+    (expirationDate ? `, expires ${esc(formatDate(expirationDate))}` : "");
+  return `<div title="${title}">${creditNumber(credit)}${left ? ` <b class="left">${money(left)} left</b>` : ""}</div>`;
 }
 
 function flightLine(id, flights) {
@@ -112,10 +121,10 @@ const transactionColumns = ({ flights }) => ({
 const entryColumns = ({ credits, createdBy, remaining }) => [
   { label: "Amount", key: "amount", cell: (e) => money(e.amount) },
   {
-    label: "From → to",
+    label: "Credit → debit",
     key: "accounts",
     cell: (e) =>
-      `${accountName(e.credit)} <span class="route-arrow" aria-label="to">→</span> ${accountName(e.debit)}`,
+      `${accountTag(e.credit)} <span class="route-arrow" aria-label="to">→</span> ${accountTag(e.debit)}`,
   },
   {
     label: "Used credit",
@@ -131,7 +140,7 @@ const entryColumns = ({ credits, createdBy, remaining }) => [
     key: "new",
     cell: (e, t) =>
       (createdBy.get(`${t.id}:${e.entryId}`) ?? [])
-        .map((c) => `<div>${newCredit(c, e, remaining)}</div>`)
+        .map((c) => newCredit(c, remaining))
         .join(""),
   },
 ];
