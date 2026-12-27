@@ -7,6 +7,10 @@ Flight tools, published with GitHub Pages at
   only. Lists flight reservations from the lists API (`fly/trips`, fields in
   `docs/flights-data.md`) with a summary of flown ones. **Add flight** adds a
   reservation, and clicking a row edits or cancels it (`lib/editor.js`).
+- [Credits](https://tridnguyen.com/fly/credits/) (`credits/`): for signed-in
+  users only. Lists airline credits (`fly/credits`) with what is left on each,
+  computed from `fly/transactions` (`lib/credits.js`). Fields are in
+  `docs/flight-credit-proposal.md`.
 - [Airport codes](https://tridnguyen.com/fly/airports/) (`airports/`): search
   by IATA code (`BOS`), ICAO code (`KBOS`), or part of an airport or city name.
 - [Route miles](https://tridnguyen.com/fly/miles/) (`miles/`): miles between
