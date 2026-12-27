@@ -131,7 +131,7 @@ const transactionColumns = ({ flights }) => ({
 const entryColumns = ({ credits, createdBy, remaining }) => [
   { label: "Amount", key: "amount", cell: (e) => money(e.amount) },
   {
-    label: "Credit → debit",
+    label: "Credit → Debit",
     key: "accounts",
     cell: (e) =>
       `${accountTag(e.credit)} <span class="route-arrow" aria-label="to">→</span> ${accountTag(e.debit)}`,
