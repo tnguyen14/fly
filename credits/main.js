@@ -1,7 +1,6 @@
-import { $, esc } from "../lib/common.js";
+import { $, airlineColor, esc } from "../lib/common.js";
 import { initAuth } from "../lib/auth.js";
 import {
-  airlineColor,
   dollars,
   formatDate,
   route,
