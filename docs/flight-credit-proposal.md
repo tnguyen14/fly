@@ -58,8 +58,11 @@ The transaction amount is the sum of its entries.
 - On a Purchase, Cancel or Exchange, every entry's `expenses:flight` account
   matches the transaction's `purpose`.
 - `flightRefs` lists every flight the transaction covers. A one-way ticket has
-  one and a round-trip ticket has two. A Transfer or WriteOff has none. What each flight
-  costs is in its own `usd_cents`, not in the transaction.
+  one and a round-trip ticket has two. A Transfer or WriteOff has none.
+- An Exchange references the original flight. If it moves to another flight, it
+  references the original, then the new one.
+- A flight's cost comes from the transactions that reference it. When they
+  cover several flights, each flight's share is in its own `usd_cents`.
 - `relatedTransactions` optionally links a transaction to related
   transactions for further exploration, e.g. a Transfer to the purchases it
   paid, or a refund to its purchase. Balances don't depend on it.
