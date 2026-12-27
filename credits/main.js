@@ -57,18 +57,33 @@ function accountTag(account) {
   return `<span class="account-tag" title="${esc(account)}" style="--hue: ${hue}; --sat: ${sat}">${label}</span>`;
 }
 
-const creditNumber = (credit) =>
-  `<span class="credit-number">${esc(credit.creditNumber ?? "No number")}</span>`;
+// Transaction types show as pills: [label, hue, saturation].
+const TYPES = {
+  Purchase: ["Purchase", 212, 0.8], // blue
+  Cancel: ["Cancel", 18, 0.9], // orange
+  Exchange: ["Exchange", 285, 0.6], // purple
+  Transfer: ["Transfer", 175, 0.7], // teal
+  WriteOff: ["Write-off", 0, 0], // gray
+};
 
-// A credit that an entry created: its number, and what is left of it, if
-// anything. Its amount and expiration date show on hover.
-function newCredit(credit, remaining) {
-  const { originalAmount, expirationDate } = credit;
+function typePill(type) {
+  const [label, hue, sat] = TYPES[type] ?? [type, 0, 0];
+  return `<span class="pill" style="--hue: ${hue}; --sat: ${sat}">${esc(label)}</span>`;
+}
+
+// A credit as the sheet labels it: when it was issued, its amount and when it
+// expires. While it has money, what is left shows in place of the amount.
+// Its number and original amount show on hover.
+function creditDetails(credit, remaining) {
+  const { creditNumber, issuedDate, originalAmount, expirationDate } = credit;
   const left = remaining.get(credit.id);
-  const title =
-    money(originalAmount) +
-    (expirationDate ? `, expires ${esc(formatDate(expirationDate))}` : "");
-  return `<div title="${title}">${creditNumber(credit)}${left ? ` <b class="left">${money(left)} left</b>` : ""}</div>`;
+  const title = `${creditNumber ?? "No number"}, ${usd.format(dollars(originalAmount))}`;
+  const details = [
+    esc(formatDate(issuedDate)),
+    left ? `<b class="left">${money(left)} left</b>` : money(originalAmount),
+    expirationDate && `exp. ${esc(formatDate(expirationDate))}`,
+  ];
+  return `<div title="${esc(title)}">${details.filter(Boolean).join(" · ")}</div>`;
 }
 
 function flightLine(id, flights) {
@@ -88,7 +103,7 @@ const transactionColumns = ({ flights }) => ({
     {
       label: "Type",
       key: "type",
-      cell: (t) => esc(t.type),
+      cell: (t) => typePill(t.type),
     },
     {
       label: "Flight",
@@ -103,7 +118,7 @@ const transactionColumns = ({ flights }) => ({
       key: "ticket",
       cell: (t) =>
         t.ticketNumber
-          ? `<span class="credit-number">${esc(t.ticketNumber)}</span>`
+          ? `<span class="ticket-number">${esc(t.ticketNumber)}</span>`
           : "",
     },
     {
@@ -127,7 +142,7 @@ const entryColumns = ({ credits, createdBy, remaining }) => [
     cell: (e) => {
       if (!e.usedCreditId) return "";
       const credit = credits.get(e.usedCreditId);
-      return credit ? creditNumber(credit) : esc(e.usedCreditId);
+      return credit ? creditDetails(credit, remaining) : esc(e.usedCreditId);
     },
   },
   {
@@ -135,7 +150,7 @@ const entryColumns = ({ credits, createdBy, remaining }) => [
     key: "new",
     cell: (e, t) =>
       (createdBy.get(`${t.id}:${e.entryId}`) ?? [])
-        .map((c) => newCredit(c, remaining))
+        .map((c) => creditDetails(c, remaining))
         .join(""),
   },
 ];

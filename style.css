@@ -1375,7 +1375,7 @@ html:has(.editor:modal) {
 #credits .left {
   color: var(--accent);
 }
-#credits .credit-number {
+#credits .ticket-number {
   font: 500 0.75rem var(--mono);
 }
 #credits .amount {
@@ -1417,9 +1417,6 @@ html:has(.editor:modal) {
     padding: 0;
     border: 0;
   }
-  #credits .type {
-    font-weight: 600;
-  }
   #credits :is(.ticket, .notes, .used, .new) {
     grid-column: 2 / -1;
     max-width: none;
@@ -1443,7 +1440,7 @@ html:has(.editor:modal) {
   #credits .ticket::before {
     content: "Ticket ";
   }
-  #credits .used::before {
+  #credits .used > div::before {
     content: "Used ";
   }
   #credits .new > div::before {
