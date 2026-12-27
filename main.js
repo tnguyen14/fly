@@ -1,7 +1,6 @@
 import { $, airportHue, esc } from "./lib/common.js";
 import { handleAuthRedirect, initAuth, isAuthRedirect } from "./lib/auth.js";
 import { createEditor } from "./lib/editor.js";
-import { setUpMigration } from "./lib/migrate-dialog.js";
 import {
   CABINS,
   CABIN_PILLS,
@@ -600,10 +599,6 @@ async function loadFlights(auth) {
     flights = await getFlights(await auth.getToken());
     renderFlights();
     setUpEditor(auth);
-    setUpMigration(auth, async () => {
-      flights = await getFlights(await auth.getToken());
-      renderFlights();
-    });
   } catch (e) {
     console.error("Couldn't load flights", e);
     $flights.textContent = `Couldn't load flights: ${e.message || e}`;
