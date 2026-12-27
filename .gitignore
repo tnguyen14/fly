@@ -2,4 +2,3 @@ node_modules
 dist
 .env.local
 /flights-migration.json
-/flight-credits-migration.json
