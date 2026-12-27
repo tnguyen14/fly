@@ -8,6 +8,7 @@ import {
   travelLabel,
   travelType,
   usd,
+  yearStartsOpen,
 } from "./lib/cells.js";
 import { createEditor } from "./lib/editor.js";
 import {
@@ -341,16 +342,6 @@ function byYear(flights) {
     if (year) (years[year] ??= []).push(f);
   }
   return years;
-}
-
-// Older years start collapsed, in the flights table and the Flown summary.
-// The previous year stays open through February, while the new year has
-// only a few flights. Groups that aren't years (Upcoming) start open.
-function yearStartsOpen(title) {
-  const year = Number(title);
-  if (!Number.isInteger(year)) return true;
-  const now = new Date();
-  return year >= now.getFullYear() - (now.getMonth() < 2 ? 1 : 0);
 }
 
 // Year rows (flights table and summaries) and travel type rows (summaries)

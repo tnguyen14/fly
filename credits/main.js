@@ -8,115 +8,191 @@ import {
   travelLabel,
   travelType,
   usd,
+  yearStartsOpen,
 } from "../lib/cells.js";
-import { getCredits, getTransactions, withBalances } from "../lib/credits.js";
+import {
+  getCredits,
+  getTransactions,
+  remainingAmounts,
+} from "../lib/credits.js";
 import { AIRLINES, getFlights } from "../lib/flights.js";
 
 const $status = $("status");
 const money = (cents) => esc(usd.format(dollars(cents)));
-const sum = (credits) => credits.reduce((n, c) => n + c.remaining, 0);
+const sum = (list, get) => list.reduce((total, x) => total + get(x), 0);
 
-// Today in the browser's time zone, as YYYY-MM-DD.
-function today() {
-  const d = new Date();
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
-const daysUntil = (iso) =>
-  Math.round((new Date(iso) - new Date(today())) / 864e5);
+// Names of the accounts in docs/flight-credit-proposal.md. Flight expenses
+// and airline credits are named in accountName.
+const ACCOUNTS = {
+  "assets:funding:pnc": "PNC",
+  "assets:funding:travel": "Travel account",
+  "assets:funding:savings": "Savings account",
+  "assets:cash": "Cash",
+  "liabilities:card:delta-amex": "Delta Amex",
+  "expenses:loss:expired-credit": "Expired credit",
+  "expenses:loss:currency": "Currency loss",
+  "income:gain:currency": "Currency gain",
+  "equity:opening": "Opening balance",
+  "equity:adjustment": "Adjustment",
+};
 
-// Credits that expire within this many days are highlighted.
-const SOON_DAYS = 60;
-
-function expiry({ expirationDate, status }) {
-  if (!expirationDate) return "";
-  const date = esc(formatDate(expirationDate));
-  const days = daysUntil(expirationDate);
-  if (status !== "available" || days > SOON_DAYS) return date;
-  const left = days === 0 ? "today" : days === 1 ? "1 day" : `${days} days`;
-  return `<span class="soon">${date} · ${left}</span>`;
-}
-
-// What is left, with the original amount if part of it was used.
-function amount(c) {
-  if (c.status === "used") return money(c.originalAmount);
-  const part =
-    c.remaining === c.originalAmount
-      ? ""
-      : ` <span class="muted">of ${money(c.originalAmount)}</span>`;
-  return `<b>${money(c.remaining)}</b>${part}`;
+function accountName(account) {
+  const [kind, group, name, purpose] = account.split(":");
+  if (kind === "expenses" && group === "flight")
+    return `${travelType(name)} ${esc(travelLabel(name))}`;
+  if (kind === "assets" && group === "credit")
+    return `${airlinePill(name)} credit ${travelType(purpose)}`;
+  return esc(ACCOUNTS[account] ?? account);
 }
 
-// The flights of a transaction, one per line: date and route.
-function flightLines(transaction, flights) {
-  if (!transaction) return "";
-  if (transaction.type === "WriteOff") return `<div>Written off</div>`;
-  return (transaction.flightRefs ?? [])
-    .map((id) => {
-      const f = flights.get(id);
-      return `<div>${f ? `${esc(formatDate(f.date))} ${route(f)}` : esc(id)}</div>`;
+const creditNumber = (credit) =>
+  `<span class="credit-number">${esc(credit.creditNumber ?? "No number")}</span>`;
+
+// A credit that an entry created: its number, its value if only a remainder
+// was issued, when it expires, and what is left of it.
+function newCredit(credit, entry, remaining) {
+  const { originalAmount, expirationDate } = credit;
+  const left = remaining.get(credit.id);
+  return [
+    creditNumber(credit),
+    originalAmount !== entry.amount && money(originalAmount),
+    expirationDate && `exp. ${esc(formatDate(expirationDate))}`,
+    left && `<b class="left">${money(left)} left</b>`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function flightLine(id, flights) {
+  const f = flights.get(id);
+  return `<div>${f ? `${esc(formatDate(f.date))} ${route(f)}` : esc(id)}</div>`;
+}
+
+// Columns of a transaction, shown once beside all of its entries, and those of
+// each entry.
+const transactionColumns = ({ flights }) => ({
+  before: [
+    {
+      label: "Date",
+      key: "date",
+      cell: (t) => esc(t.date.slice(5).replace("-", "/")),
+    },
+    {
+      label: "Type",
+      key: "type",
+      cell: (t) =>
+        esc(t.type) +
+        (t.entries.length > 1
+          ? `<div class="total">${money(sum(t.entries, (e) => e.amount))}</div>`
+          : ""),
+    },
+    {
+      label: "Flight",
+      key: "flight",
+      cell: (t) =>
+        (t.flightRefs ?? []).map((id) => flightLine(id, flights)).join(""),
+    },
+  ],
+  after: [
+    {
+      label: "Ticket number",
+      key: "ticket",
+      cell: (t) =>
+        t.ticketNumber
+          ? `<span class="credit-number">${esc(t.ticketNumber)}</span>`
+          : "",
+    },
+    {
+      label: "Notes",
+      key: "notes",
+      cell: (t) => esc(t.notes ?? ""),
+    },
+  ],
+});
+const entryColumns = ({ credits, createdBy, remaining }) => [
+  { label: "Amount", key: "amount", cell: (e) => money(e.amount) },
+  {
+    label: "From → to",
+    key: "accounts",
+    cell: (e) =>
+      `${accountName(e.credit)} <span class="route-arrow" aria-label="to">→</span> ${accountName(e.debit)}`,
+  },
+  {
+    label: "Used credit",
+    key: "used",
+    cell: (e) => {
+      if (!e.usedCreditId) return "";
+      const credit = credits.get(e.usedCreditId);
+      return credit ? creditNumber(credit) : esc(e.usedCreditId);
+    },
+  },
+  {
+    label: "New credit",
+    key: "new",
+    cell: (e, t) =>
+      (createdBy.get(`${t.id}:${e.entryId}`) ?? [])
+        .map((c) => `<div>${newCredit(c, e, remaining)}</div>`)
+        .join(""),
+  },
+];
+
+// The class of a cell is its column's key; style.css uses it to stack the cells
+// on phones. One row per entry. The transaction's own cells span all of its rows.
+function transactionRows(t, { before, after }, entryCells) {
+  const cells = (columns) =>
+    columns
+      .map(
+        (c) =>
+          `<td class="${c.key}" rowspan="${t.entries.length}">${c.cell(t)}</td>`,
+      )
+      .join("");
+  return t.entries
+    .map((e, i) => {
+      const own = entryCells
+        .map((c) => `<td class="${c.key}">${c.cell(e, t)}</td>`)
+        .join("");
+      const more = i < t.entries.length - 1 ? ' class="more"' : "";
+      return `<tr${more}>${i ? own : cells(before) + own + cells(after)}</tr>`;
     })
     .join("");
 }
 
-// Columns: header, cell HTML, and whether the header is left blank. A column
-// with no values in a table is left out.
-const columns = (flights) => [
-  { label: "Airline", noHeader: true, cell: (c) => airlinePill(c.airline) },
-  { label: "Amount", cell: amount },
-  { label: "Expires", cell: expiry },
-  { label: "Purpose", noHeader: true, cell: (c) => travelType(c.purpose) },
-  {
-    label: "Credit number",
-    cell: (c) =>
-      `<span class="credit-number">${esc(c.creditNumber ?? "")}</span>`,
-  },
-  { label: "Issued", cell: (c) => esc(formatDate(c.issuedDate)) },
-  { label: "From flight", cell: (c) => flightLines(c.from, flights) },
-  {
-    label: "Used for",
-    cell: (c) => c.usedIn.map((t) => flightLines(t, flights)).join(""),
-  },
-];
-
-function creditsTable(groups, flights) {
-  const credits = groups.flatMap((g) => g.credits);
-  const shown = columns(flights).filter((col) => credits.some(col.cell));
-  const head = shown
-    .map((c) =>
-      c.noHeader
-        ? `<th class="no-header" aria-label="${c.label}"></th>`
-        : `<th>${c.label}</th>`,
-    )
-    .join("");
-  const body = groups
-    .map(({ title, credits, open }) => {
-      const total = sum(credits);
-      const label = `${esc(title)} <span class="count">${credits.length}</span>${total ? ` <span class="group-total">${money(total)}</span>` : ""}`;
-      const rows = credits.map(
-        (c) =>
-          `<tr>${shown.map((col) => `<td>${col.cell(c)}</td>`).join("")}</tr>`,
-      );
+function transactionsTable(transactions, data) {
+  const columns = transactionColumns(data);
+  const entryCells = entryColumns(data);
+  const all = [...columns.before, ...entryCells, ...columns.after];
+  const head = all.map((c) => `<th class="${c.key}">${c.label}</th>`).join("");
+  // Newest first; ids count up, so they order those of one day.
+  const number = (t) => Number(t.id.replace("tr-", ""));
+  const sorted = [...transactions].sort(
+    (a, b) => b.date.localeCompare(a.date) || number(b) - number(a),
+  );
+  const body = [...Map.groupBy(sorted, (t) => t.date.slice(0, 4))]
+    .map(([year, list]) => {
+      const open = yearStartsOpen(year);
       return `
         <tbody${open ? "" : ' class="collapsed"'}>
-          <tr class="group"><th colspan="${shown.length}"><button class="row-toggle" type="button" aria-expanded="${open}">${label}</button></th></tr>
-          ${rows.join("")}
+          <tr class="group"><th colspan="${all.length}"><button class="row-toggle" type="button" aria-expanded="${open}">${esc(year)} <span class="count">${list.length}</span></button></th></tr>
+          ${list.map((t) => transactionRows(t, columns, entryCells)).join("")}
         </tbody>`;
     })
     .join("");
   return `<div class="table-scroll trips"><table><thead><tr>${head}</tr></thead>${body}</table></div>`;
 }
 
-// What is available in each pool (airline and purpose), largest first.
-function pools(available) {
-  const groups = Map.groupBy(available, (c) => `${c.airline}:${c.purpose}`);
-  const tiles = [...groups.values()]
-    .sort((a, b) => sum(b) - sum(a))
+// What is left in each pool (airline and purpose), largest first.
+function pools(credits, remaining) {
+  const left = (list) => sum(list, (c) => remaining.get(c.id));
+  const tiles = [
+    ...Map.groupBy(credits, (c) => `${c.airline}:${c.purpose}`).values(),
+  ]
+    .filter(left)
+    .sort((a, b) => left(b) - left(a))
     .map(
-      (credits) => `
+      (list) => `
         <div class="pool">
-          <div class="pool-name">${esc(AIRLINES[credits[0].airline] ?? credits[0].airline)} · ${esc(travelLabel(credits[0].purpose))}</div>
-          <div class="pool-total">${money(sum(credits))}</div>
+          <div class="pool-name">${esc(AIRLINES[list[0].airline] ?? list[0].airline)} credits · ${esc(travelLabel(list[0].purpose))}</div>
+          <div class="pool-total">${money(left(list))}</div>
         </div>`,
     );
   return tiles.length
@@ -124,34 +200,18 @@ function pools(available) {
     : `<p class="sub">No credits available.</p>`;
 }
 
-function render(credits, flights) {
-  const withStatus = (status) => credits.filter((c) => c.status === status);
-  // Soonest to expire first, those without a date last.
-  const byExpiry = (a, b) =>
-    (a.expirationDate ?? "9999").localeCompare(b.expirationDate ?? "9999");
-  const byNewest = (a, b) => b.issuedDate.localeCompare(a.issuedDate);
-  const available = withStatus("available").sort(byExpiry);
-  const groups = [
-    { title: "Overspent", credits: withStatus("overspent"), open: true },
-    { title: "Available", credits: available, open: true },
-    {
-      title: "Expired",
-      credits: withStatus("expired").sort(byExpiry),
-      open: true,
-    },
-    ...[
-      ...Map.groupBy(withStatus("used").sort(byNewest), (c) =>
-        c.issuedDate.slice(0, 4),
-      ),
-    ].map(([year, list]) => ({
-      title: `Used, issued ${year}`,
-      credits: list,
-      open: false,
-    })),
-  ].filter((g) => g.credits.length);
-  $("credits").innerHTML = groups.length
-    ? pools(available) + creditsTable(groups, flights)
-    : `<p class="sub">No credits yet.</p>`;
+function render(credits, transactions, flights) {
+  const createdBy = Map.groupBy(credits, (c) => c.createdFrom);
+  const remaining = remainingAmounts(credits, transactions, createdBy);
+  $("credits").innerHTML = transactions.length
+    ? pools(credits, remaining) +
+      transactionsTable(transactions, {
+        flights: new Map(flights.map((f) => [f.id, f])),
+        credits: new Map(credits.map((c) => [c.id, c])),
+        createdBy,
+        remaining,
+      })
+    : `<p class="sub">No transactions yet.</p>`;
 }
 
 function onToggle(e) {
@@ -174,10 +234,7 @@ async function loadCredits(auth) {
       getTransactions(token),
       getFlights(token),
     ]);
-    render(
-      withBalances(credits, transactions, today()),
-      new Map(flights.map((f) => [f.id, f])),
-    );
+    render(credits, transactions, flights);
   } catch (e) {
     console.error("Couldn't load credits", e);
     $credits.textContent = `Couldn't load credits: ${e.message || e}`;

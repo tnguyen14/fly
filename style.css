@@ -1335,7 +1335,7 @@ html:has(.editor:modal) {
   outline-offset: 2px;
 }
 
-/* Credits: what is available in each pool, above the table. */
+/* Credits: what is left in each pool, above the transactions. */
 #credits {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1366,17 +1366,98 @@ html:has(.editor:modal) {
 #credits td {
   font-variant-numeric: tabular-nums;
 }
-#credits .muted {
+/* Transactions with several entries span their rows, with the total under
+   the type. No lines between the entries. */
+#credits tbody td {
+  vertical-align: top;
+}
+#credits tr.more td:not([rowspan]) {
+  border-bottom: 0;
+}
+#credits .total {
   color: var(--muted);
 }
-#credits .soon {
-  font-weight: 600;
-  color: var(--warn);
+#credits .total::before {
+  content: "Total ";
+}
+#credits .left {
+  color: var(--accent);
 }
 #credits .credit-number {
   font: 500 0.75rem var(--mono);
 }
-#credits .group-total {
-  margin-left: 0.375rem;
-  font-variant-numeric: tabular-nums;
+#credits .amount {
+  text-align: right;
+}
+#credits .notes {
+  min-width: 10rem;
+  max-width: 20rem;
+  white-space: normal;
+}
+/* On phones, stack the cells: the transaction on top, then each entry with
+   its credits under it. */
+@media (max-width: 50em) {
+  #credits :is(table, tbody, tr.group, tr.group th) {
+    display: block;
+  }
+  #credits thead,
+  #credits td:empty {
+    display: none;
+  }
+  #credits tr:not(.group) {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+    gap: 0.125rem 0.5rem;
+    padding: 0.5rem 0.625rem;
+    border-bottom: 1px solid var(--line);
+  }
+  #credits tbody.collapsed tr:not(.group) {
+    display: none;
+  }
+  #credits tr.more {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+  #credits tr.more + tr {
+    padding-top: 0.25rem;
+  }
+  #credits td {
+    padding: 0;
+    border: 0;
+  }
+  #credits .type {
+    font-weight: 600;
+  }
+  #credits .total {
+    font-weight: 400;
+  }
+  #credits :is(.ticket, .notes, .used, .new) {
+    grid-column: 2 / -1;
+    max-width: none;
+    white-space: normal;
+    color: var(--muted);
+  }
+  #credits :is(.ticket, .notes) {
+    order: 1;
+  }
+  #credits .amount {
+    order: 2;
+    grid-column: 1;
+  }
+  #credits .accounts {
+    order: 3;
+    grid-column: 2 / -1;
+  }
+  #credits :is(.used, .new) {
+    order: 4;
+  }
+  #credits .ticket::before {
+    content: "Ticket ";
+  }
+  #credits .used::before {
+    content: "Used ";
+  }
+  #credits .new > div::before {
+    content: "New ";
+  }
 }
