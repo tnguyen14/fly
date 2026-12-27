@@ -58,8 +58,11 @@ The transaction amount is the sum of its entries.
 - On a Purchase, Cancel or Exchange, every entry's `expenses:flight` account
   matches the transaction's `purpose`.
 - `flightRefs` lists every flight the transaction covers. A one-way ticket has
-  one and a round-trip ticket has two. A Transfer or WriteOff has none. What each flight
-  costs is in its own `usd_cents`, not in the transaction.
+  one and a round-trip ticket has two. A Transfer or WriteOff has none.
+- An Exchange references the original flight. If it moves to another flight, it
+  references the original and the new one.
+- A flight's cost comes from the transactions that reference it. When they
+  cover several flights, each flight's share is in its own `usd_cents`.
 - `relatedTransactions` optionally links a transaction to related
   transactions for further exploration, e.g. a Transfer to the purchases it
   paid, or a refund to its purchase. Balances don't depend on it.
@@ -83,14 +86,14 @@ reference is globally unique and is not stored on the entry.
 
 Rules by transaction type:
 
-| Type                       | credit                                                   | debit                                                    |
-| -------------------------- | -------------------------------------------------------- | -------------------------------------------------------- |
-| Purchase                   | `liabilities:card:*`, `assets:credit:*` or `assets:cash` | `expenses:flight:<purpose>`                              |
-| Cancel, Exchange           | `expenses:flight:<purpose>`                              | `assets:credit:<airline>:<purpose>` or the card refunded |
-| Transfer                   | `assets:funding:*`                                       | `liabilities:card:*` or `assets:funding:*`               |
-| WriteOff                   | `assets:credit:*` or `expenses:flight:*`                 | `expenses:loss:*`                                        |
-| WriteOff (gain)            | `income:gain:currency`                                   | `expenses:flight:*`                                      |
-| WriteOff (card correction) | `equity:adjustment` or `liabilities:card:*`              | `liabilities:card:*` or `equity:adjustment`              |
+| Type                       | credit                                                   | debit                                                     |
+| -------------------------- | -------------------------------------------------------- | --------------------------------------------------------- |
+| Purchase                   | `liabilities:card:*`, `assets:credit:*` or `assets:cash` | `expenses:flight:<purpose>`                               |
+| Cancel, Exchange           | `expenses:flight:<purpose>`                              | `assets:credit:<airline>:<purpose>` or the card refunded  |
+| Transfer                   | `assets:funding:*`                                       | `liabilities:card:*`, `assets:funding:*` or `assets:cash` |
+| WriteOff                   | `assets:credit:*` or `expenses:flight:*`                 | `expenses:loss:*`                                         |
+| WriteOff (gain)            | `income:gain:currency`                                   | `expenses:flight:*`                                       |
+| WriteOff (card correction) | `equity:adjustment` or `liabilities:card:*`              | `liabilities:card:*` or `equity:adjustment`               |
 
 - A Cancel or Exchange that issues a credit debits
   `assets:credit:<airline>:<purpose>`, using the cancelled flight's airline
