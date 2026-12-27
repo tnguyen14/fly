@@ -937,6 +937,49 @@ html.auth-redirect body {
   gap: 1rem;
 }
 
+.title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+/* The one-time credits migration. */
+.migration {
+  box-sizing: border-box;
+  width: min(28rem, 100vw - 2rem);
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  color: var(--fg);
+}
+.migration::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+.migration h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+.migration p {
+  margin: 0.75rem 0;
+  overflow-wrap: anywhere;
+}
+.migration ul {
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+.migration li {
+  padding: 0.125rem 0;
+  border: 0;
+  background: none;
+}
+.migration .title-actions {
+  margin-top: 1rem;
+}
+
 /* Pressing a flight's row shows its details (if any) under it, and the
    pencil opens the editor. The pencil stays in view while the table scrolls
    sideways. */

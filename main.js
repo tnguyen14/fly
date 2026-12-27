@@ -1,6 +1,7 @@
 import { $, airportHue, esc } from "./lib/common.js";
 import { handleAuthRedirect, initAuth, isAuthRedirect } from "./lib/auth.js";
 import { createEditor } from "./lib/editor.js";
+import { setUpMigration } from "./lib/migrate-dialog.js";
 import {
   CABINS,
   CABIN_PILLS,
@@ -156,6 +157,8 @@ const AIRLINE_COLORS = {
   HA: [290, 1], // Hawaiian: purple
   OZ: [25, 1], // Asiana: orange
   VN: [150, 1], // Vietnam Airlines: jade green
+  AF: [220, 0.7], // Air France: navy
+  AM: [215, 0.45], // Aeromexico: gray blue
 };
 
 function airlineColor(code) {
@@ -597,6 +600,10 @@ async function loadFlights(auth) {
     flights = await getFlights(await auth.getToken());
     renderFlights();
     setUpEditor(auth);
+    setUpMigration(auth, async () => {
+      flights = await getFlights(await auth.getToken());
+      renderFlights();
+    });
   } catch (e) {
     console.error("Couldn't load flights", e);
     $flights.textContent = `Couldn't load flights: ${e.message || e}`;
