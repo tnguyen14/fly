@@ -68,14 +68,9 @@
       </header>
       <div class="title-row">
         <h1>Flights</h1>
-        <div class="title-actions">
-          <button class="btn" type="button" id="migrate" hidden>
-            Migrate credits
-          </button>
-          <button class="btn primary" type="button" id="addFlight" hidden>
-            + Add flight
-          </button>
-        </div>
+        <button class="btn primary" type="button" id="addFlight" hidden>
+          + Add flight
+        </button>
       </div>
       <p class="sub" id="status">Checking sign-in…</p>
 
@@ -88,11 +83,6 @@
       </div>
     </div>
     <dialog class="editor" id="editor" aria-labelledby="editorTitle"></dialog>
-    <dialog
-      class="migration"
-      id="migration"
-      aria-labelledby="migrationTitle"
-    ></dialog>
     <script type="module" src="./main.js"></script>
   </body>
 </html>
