@@ -69,6 +69,9 @@ const FIXES = {
   1847: [21810, { refs: ["051924-DL-BOS-LGA-1500"] }],
   1953: [35831, { refs: ["060924-DL-YHZ-BOS-1500"] }],
 
+  // Exchanges to another flight: the original, then the new one.
+  719: [556, { refs: ["030426-AA-JFK-BOS-1827", "012926-AA-JFK-BOS-1816"] }],
+  850: [3000, { refs: ["010726-DL-LGA-BOS-1900", "010726-DL-LGA-BOS-1800"] }],
   // An exchange that cost $9.10: cancel the old flight for a credit of what was
   // left of its fare ($278.30 less rows 918, 852 and 819), then buy the new one
   // with that credit and the card.
