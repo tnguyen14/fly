@@ -14,6 +14,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: page("index.html"),
+        credits: page("credits/index.html"),
         airports: page("airports/index.html"),
         miles: page("miles/index.html"),
       },

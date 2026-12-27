@@ -1,0 +1,270 @@
+import { $, airlineColor, esc } from "../lib/common.js";
+import { initAuth } from "../lib/auth.js";
+import {
+  dollars,
+  formatDate,
+  route,
+  travelLabel,
+  travelType,
+  usd,
+  yearStartsOpen,
+} from "../lib/cells.js";
+import {
+  getCredits,
+  getTransactions,
+  remainingAmounts,
+} from "../lib/credits.js";
+import { getFlights } from "../lib/flights.js";
+
+const $status = $("status");
+const money = (cents) => esc(usd.format(dollars(cents)));
+
+// Accounts in docs/flight-credit-proposal.md: name, and the hue and saturation
+// of the tag they show as. Flight expenses and airline credits are in
+// accountTag.
+const FUNDING = [150, 0.7]; // green
+const CARD = [35, 0.9]; // amber
+const OTHER = [0, 0]; // gray
+const ACCOUNTS = {
+  "assets:funding:pnc": ["PNC", FUNDING],
+  "assets:funding:travel": ["Travel account", FUNDING],
+  "assets:funding:savings": ["Savings account", FUNDING],
+  "assets:cash": ["Cash", FUNDING],
+  "liabilities:card:delta-amex": ["Delta Amex", CARD],
+  "expenses:loss:expired-credit": ["Expired credit", OTHER],
+  "expenses:loss:currency": ["Currency loss", OTHER],
+  "income:gain:currency": ["Currency gain", OTHER],
+  "equity:opening": ["Opening balance", OTHER],
+  "equity:adjustment": ["Adjustment", OTHER],
+};
+const EXPENSE = [255, 0.6]; // violet
+
+// An account as a tag, colored by its kind, or by airline for its credits.
+// The full account name shows on hover.
+function accountTag(account) {
+  const [kind, group, name, purpose] = account.split(":");
+  let [label, color] = ACCOUNTS[account] ?? [account, OTHER];
+  label = esc(label);
+  if (kind === "expenses" && group === "flight") {
+    label = `${travelType(name)} ${esc(travelLabel(name))}`;
+    color = EXPENSE;
+  } else if (kind === "assets" && group === "credit") {
+    label = `${travelType(purpose)} ${esc(name)} credit`;
+    color = airlineColor(name);
+  }
+  const [hue, sat] = color;
+  return `<span class="account-tag" title="${esc(account)}" style="--hue: ${hue}; --sat: ${sat}">${label}</span>`;
+}
+
+// Transaction types show as pills: [label, hue, saturation].
+const TYPES = {
+  Purchase: ["Purchase", 212, 0.8], // blue
+  Cancel: ["Cancel", 18, 0.9], // orange
+  Exchange: ["Exchange", 285, 0.6], // purple
+  Transfer: ["Transfer", 175, 0.7], // teal
+  WriteOff: ["Write-off", 0, 0], // gray
+};
+
+function typePill(type) {
+  const [label, hue, sat] = TYPES[type] ?? [type, 0, 0];
+  return `<span class="pill" style="--hue: ${hue}; --sat: ${sat}">${esc(label)}</span>`;
+}
+
+// A credit as the sheet labels it: when it was issued, its amount and when it
+// expires. While it has money, what is left shows in place of the amount.
+// Its number and original amount show on hover.
+function creditDetails(credit, remaining) {
+  const { creditNumber, issuedDate, originalAmount, expirationDate } = credit;
+  const left = remaining.get(credit.id);
+  const title = `${creditNumber ?? "No number"}, ${usd.format(dollars(originalAmount))}`;
+  const details = [
+    esc(formatDate(issuedDate)),
+    left ? `<b class="left">${money(left)} left</b>` : money(originalAmount),
+    expirationDate && `exp. ${esc(formatDate(expirationDate))}`,
+  ];
+  return `<div title="${esc(title)}">${details.filter(Boolean).join(" · ")}</div>`;
+}
+
+function flightLine(id, flights) {
+  const f = flights.get(id);
+  return `<div>${f ? `${esc(formatDate(f.date))} ${route(f)}` : esc(id)}</div>`;
+}
+
+// Columns of a transaction, shown once beside all of its entries, and those of
+// each entry.
+const transactionColumns = ({ flights }) => ({
+  before: [
+    {
+      label: "Date",
+      key: "date",
+      cell: (t) => esc(t.date.slice(5).replace("-", "/")),
+    },
+    {
+      label: "Type",
+      key: "type",
+      cell: (t) => typePill(t.type),
+    },
+    {
+      label: "Flight",
+      key: "flight",
+      cell: (t) =>
+        (t.flightRefs ?? []).map((id) => flightLine(id, flights)).join(""),
+    },
+  ],
+  after: [
+    {
+      label: "Ticket number",
+      key: "ticket",
+      cell: (t) =>
+        t.ticketNumber
+          ? `<span class="ticket-number">${esc(t.ticketNumber)}</span>`
+          : "",
+    },
+    {
+      label: "Notes",
+      key: "notes",
+      cell: (t) => esc(t.notes ?? ""),
+    },
+  ],
+});
+const entryColumns = ({ credits, createdBy, remaining }) => [
+  { label: "Amount", key: "amount", cell: (e) => money(e.amount) },
+  {
+    label: "Credit → Debit",
+    key: "accounts",
+    cell: (e) =>
+      `${accountTag(e.credit)} <span class="route-arrow" aria-label="to">→</span> ${accountTag(e.debit)}`,
+  },
+  {
+    label: "Used credit",
+    key: "used",
+    cell: (e) => {
+      if (!e.usedCreditId) return "";
+      const credit = credits.get(e.usedCreditId);
+      return credit ? creditDetails(credit, remaining) : esc(e.usedCreditId);
+    },
+  },
+  {
+    label: "New credit",
+    key: "new",
+    cell: (e, t) =>
+      (createdBy.get(`${t.id}:${e.entryId}`) ?? [])
+        .map((c) => creditDetails(c, remaining))
+        .join(""),
+  },
+];
+
+// The class of a cell is its column's key; style.css uses it to stack the cells
+// on phones. One row per entry. The transaction's own cells span all of its rows.
+function transactionRows(t, { before, after }, entryCells) {
+  const cells = (columns) =>
+    columns
+      .map(
+        (c) =>
+          `<td class="${c.key}" rowspan="${t.entries.length}">${c.cell(t)}</td>`,
+      )
+      .join("");
+  return t.entries
+    .map((e, i) => {
+      const own = entryCells
+        .map((c) => `<td class="${c.key}">${c.cell(e, t)}</td>`)
+        .join("");
+      const more = i < t.entries.length - 1 ? ' class="more"' : "";
+      return `<tr${more}>${i ? own : cells(before) + own + cells(after)}</tr>`;
+    })
+    .join("");
+}
+
+function transactionsTable(transactions, data) {
+  const columns = transactionColumns(data);
+  const entryCells = entryColumns(data);
+  const all = [...columns.before, ...entryCells, ...columns.after];
+  const head = all.map((c) => `<th class="${c.key}">${c.label}</th>`).join("");
+  // Newest first; ids count up, so they order those of one day.
+  const number = (t) => Number(t.id.replace("tr-", ""));
+  const sorted = [...transactions].sort(
+    (a, b) => b.date.localeCompare(a.date) || number(b) - number(a),
+  );
+  const body = [...Map.groupBy(sorted, (t) => t.date.slice(0, 4))]
+    .map(([year, list]) => {
+      const open = yearStartsOpen(year);
+      return `
+        <tbody${open ? "" : ' class="collapsed"'}>
+          <tr class="group"><th colspan="${all.length}"><button class="row-toggle" type="button" aria-expanded="${open}">${esc(year)} <span class="count">${list.length}</span></button></th></tr>
+          ${list.map((t) => transactionRows(t, columns, entryCells)).join("")}
+        </tbody>`;
+    })
+    .join("");
+  return `<div class="table-scroll trips"><table><thead><tr>${head}</tr></thead>${body}</table></div>`;
+}
+
+function render(credits, transactions, flights) {
+  const createdBy = Map.groupBy(credits, (c) => c.createdFrom);
+  const remaining = remainingAmounts(credits, transactions, createdBy);
+  $("credits").innerHTML = transactions.length
+    ? transactionsTable(transactions, {
+        flights: new Map(flights.map((f) => [f.id, f])),
+        credits: new Map(credits.map((c) => [c.id, c])),
+        createdBy,
+        remaining,
+      })
+    : `<p class="sub">No transactions yet.</p>`;
+}
+
+function onToggle(e) {
+  const row = e.target.closest("tr.group");
+  if (!row) return;
+  const collapsed = row.closest("tbody").classList.toggle("collapsed");
+  row
+    .querySelector(".row-toggle")
+    .setAttribute("aria-expanded", String(!collapsed));
+}
+
+async function loadCredits(auth) {
+  const $credits = $("credits");
+  $credits.textContent = "Loading credits…";
+  $credits.addEventListener("click", onToggle);
+  try {
+    const token = await auth.getToken();
+    const [credits, transactions, flights] = await Promise.all([
+      getCredits(token),
+      getTransactions(token),
+      getFlights(token),
+    ]);
+    render(credits, transactions, flights);
+  } catch (e) {
+    console.error("Couldn't load credits", e);
+    $credits.textContent = `Couldn't load credits: ${e.message || e}`;
+  }
+}
+
+async function start() {
+  let auth;
+  try {
+    auth = await initAuth();
+  } catch (e) {
+    console.error("Sign-in check failed", e);
+    $status.textContent =
+      "Couldn't check sign-in. Reload the page to try again.";
+    return;
+  }
+  $status.hidden = true;
+  $("signIn").onclick = () => auth.login();
+  $("signOut").onclick = () => auth.logout();
+  $("account").hidden = false;
+  if (!auth.user) {
+    $("signIn").hidden = false;
+    $("signedOut").hidden = false;
+    return;
+  }
+  $("who").textContent = auth.user.name || auth.user.email || "you";
+  const $menu = $("accountMenu");
+  $menu.hidden = false;
+  document.addEventListener("click", (e) => {
+    if (!$menu.contains(e.target)) $menu.open = false;
+  });
+  $("signedIn").hidden = false;
+  loadCredits(auth);
+}
+
+start();

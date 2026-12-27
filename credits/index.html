@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Credits · fly</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="Fly" />
+    <meta
+      name="theme-color"
+      content="#f5f7fa"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#0e141c"
+      media="(prefers-color-scheme: dark)"
+    />
+  </head>
+  <body>
+    <div class="wrap wide">
+      <header class="topbar">
+        <nav class="nav">
+          <a href="../" class="home" aria-label="fly home">✈️</a>
+          <a href="../">Flights</a>
+          <a href="./" aria-current="page">Credits</a>
+          <a href="../airports/">Airports</a>
+          <a href="../miles/">Miles</a>
+        </nav>
+        <div class="account" id="account" hidden>
+          <button class="btn primary" type="button" id="signIn" hidden>
+            Sign in
+          </button>
+          <details class="menu" id="accountMenu" hidden>
+            <summary><span id="who"></span></summary>
+            <div class="menu-pop">
+              <button class="link" type="button" id="signOut">Sign out</button>
+            </div>
+          </details>
+        </div>
+      </header>
+      <h1>Credits</h1>
+      <p class="sub" id="status">Checking sign-in…</p>
+
+      <div class="gate" id="signedOut" hidden>
+        <p>Sign in at the top right to see credits.</p>
+      </div>
+
+      <div id="signedIn" hidden>
+        <div id="credits"></div>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
