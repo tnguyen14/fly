@@ -60,7 +60,7 @@ The transaction amount is the sum of its entries.
 - `flightRefs` lists every flight the transaction covers. A one-way ticket has
   one and a round-trip ticket has two. A Transfer or WriteOff has none.
 - An Exchange references the original flight. If it moves to another flight, it
-  references the original, then the new one.
+  references the original and the new one.
 - A flight's cost comes from the transactions that reference it. When they
   cover several flights, each flight's share is in its own `usd_cents`.
 - `relatedTransactions` optionally links a transaction to related
