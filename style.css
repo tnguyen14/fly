@@ -1346,8 +1346,8 @@ html:has(.editor:modal) {
 #credits td {
   font-variant-numeric: tabular-nums;
 }
-/* Transactions with several entries span their rows, with the total under
-   the type. No lines between the entries. */
+/* Transactions with several entries span their rows, with no lines between
+   the entries. */
 #credits tbody td {
   vertical-align: top;
 }
@@ -1371,12 +1371,6 @@ html:has(.editor:modal) {
     color: hsl(var(--hue) calc(70% * var(--sat)) 84%);
     background: hsl(var(--hue) calc(40% * var(--sat)) 22%);
   }
-}
-#credits .total {
-  color: var(--muted);
-}
-#credits .total::before {
-  content: "Total ";
 }
 #credits .left {
   color: var(--accent);
@@ -1425,9 +1419,6 @@ html:has(.editor:modal) {
   }
   #credits .type {
     font-weight: 600;
-  }
-  #credits .total {
-    font-weight: 400;
   }
   #credits :is(.ticket, .notes, .used, .new) {
     grid-column: 2 / -1;

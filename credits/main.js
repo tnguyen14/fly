@@ -19,7 +19,6 @@ import { getFlights } from "../lib/flights.js";
 
 const $status = $("status");
 const money = (cents) => esc(usd.format(dollars(cents)));
-const sum = (list, get) => list.reduce((total, x) => total + get(x), 0);
 
 // Accounts in docs/flight-credit-proposal.md: name, and the hue and saturation
 // of the tag they show as. Flight expenses and airline credits are in
@@ -89,11 +88,7 @@ const transactionColumns = ({ flights }) => ({
     {
       label: "Type",
       key: "type",
-      cell: (t) =>
-        esc(t.type) +
-        (t.entries.length > 1
-          ? `<div class="total">${money(sum(t.entries, (e) => e.amount))}</div>`
-          : ""),
+      cell: (t) => esc(t.type),
     },
     {
       label: "Flight",
