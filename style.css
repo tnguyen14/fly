@@ -596,6 +596,11 @@ html.auth-redirect body {
   text-align: left;
   border-bottom: 1px solid var(--line);
 }
+/* Flight rows are monospace, so dates, times and amounts line up. */
+.trips tr:is([data-id], .details) td {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
 /* Headers wrap onto a second line (e.g. "Fare class / purchased"), so a
    long label doesn't make its column wider than the values under it. */
 .trips th {
@@ -715,10 +720,7 @@ html.auth-redirect body {
 }
 /* Day and date as colored text, one brown per day: sand, caramel, copper,
    rust, olive, umber, chocolate. They differ in warmth as well as lightness
-   so each day is easy to tell apart. Monospace, so the dates line up. */
-.trips .day {
-  font: 400 0.75rem var(--mono);
-}
+   so each day is easy to tell apart. */
 .trips .day.mon {
   color: #9a7b4f;
 }
