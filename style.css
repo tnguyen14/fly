@@ -1334,7 +1334,7 @@ html:has(.editor:modal) {
   color: var(--muted);
 }
 /* Dates and amounts, so that their digits line up. */
-#credits td:is(.date, .flight, .points, .amount, .used, .new) {
+#credits td:is(.date, .flight, .amount, .used, .new) {
   font-family: var(--mono);
   font-size: 0.75rem;
 }
@@ -1367,7 +1367,7 @@ html:has(.editor:modal) {
 /* As wide as the longest account, so that the arrows line up. */
 #credits .accounts .from {
   display: inline-block;
-  min-width: 7rem;
+  min-width: 8rem;
 }
 /* Credits: open ones stand out as a tag, the rest are plain gray text. */
 .credit {
@@ -1396,8 +1396,11 @@ html:has(.editor:modal) {
     background: hsl(var(--hue) 40% 18%);
   }
 }
-#credits :is(.points, .amount) {
+#credits .amount {
   text-align: right;
+}
+#credits .points {
+  color: var(--muted);
 }
 #credits .notes {
   min-width: 8.5rem;
@@ -1444,14 +1447,6 @@ html:has(.editor:modal) {
   #credits .notes {
     order: 1;
   }
-  #credits .points {
-    order: 4;
-    grid-column: 2 / -1;
-    text-align: left;
-  }
-  #credits .points::after {
-    content: " points";
-  }
   #credits .amount {
     order: 2;
     grid-column: 1;
@@ -1459,6 +1454,15 @@ html:has(.editor:modal) {
   #credits .accounts {
     order: 3;
     grid-column: 2 / -1;
+    white-space: normal;
+  }
+  /* Smaller, to fit two accounts beside each other. */
+  #credits .accounts .account-tag {
+    padding-inline: 0.25rem;
+    font-size: 0.6875rem;
+  }
+  #credits .accounts .from {
+    min-width: 7rem;
   }
   #credits :is(.used, .new) {
     order: 4;
@@ -1471,5 +1475,19 @@ html:has(.editor:modal) {
   }
   #credits .new > div::before {
     content: "New ";
+  }
+}
+/* Tighter on the narrowest phones, so that the accounts still fit on a line. */
+@media (max-width: 24em) {
+  #credits tr:not(.group) {
+    grid-template-columns: 4rem minmax(0, 1fr) auto;
+    column-gap: 0.375rem;
+    padding-inline: 0.375rem;
+  }
+  #credits .accounts .account-tag {
+    padding-inline: 0.125rem;
+  }
+  #credits .accounts .from {
+    min-width: 6.625rem;
   }
 }
