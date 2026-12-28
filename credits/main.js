@@ -90,7 +90,7 @@ function creditState({ id, expirationDate }, remaining) {
 // as a green tag if it is open, or orange if it expired with money left.
 // Everything else is gray text, so an open credit has one tag. Its state,
 // number and original amount show on hover.
-function creditDetails(credit, amount, { remaining, isCurrent, label = "" }) {
+function creditDetails(credit, amount, { remaining, isCurrent }) {
   const { creditNumber, issuedDate, originalAmount, expirationDate } = credit;
   const state = creditState(credit, remaining);
   const title = [
@@ -101,7 +101,7 @@ function creditDetails(credit, amount, { remaining, isCurrent, label = "" }) {
   ];
   const details = [
     esc(formatDate(issuedDate)),
-    `<span class="credit-amount">${money(amount)}${label}</span>`,
+    `<span class="credit-amount">${money(amount)}</span>`,
     expirationDate && esc(formatDate(expirationDate)),
   ];
   return `<div><span class="credit${isCurrent ? ` ${state}` : ""}" title="${esc(title.filter(Boolean).join(", "))}">${details.filter(Boolean).join(" · ")}</span></div>`;
@@ -111,11 +111,10 @@ function creditDetails(credit, amount, { remaining, isCurrent, label = "" }) {
 // still has money under the same number (as United's do).
 function newCredits(entry, ref, { credits, createdBy, balances }) {
   const { uses, latest, remaining } = balances;
-  const details = (credit, amount, label) =>
+  const details = (credit, amount) =>
     creditDetails(credit, amount, {
       remaining,
       isCurrent: latest.get(credit.id) === ref,
-      label,
     });
   const created = (createdBy.get(ref) ?? []).map((c) =>
     details(c, c.originalAmount),
@@ -123,7 +122,7 @@ function newCredits(entry, ref, { credits, createdBy, balances }) {
   const after = uses.get(ref)?.after;
   return [
     ...created,
-    after ? details(credits.get(entry.usedCreditId), after, " left") : "",
+    after ? details(credits.get(entry.usedCreditId), after) : "",
   ].join("");
 }
 
