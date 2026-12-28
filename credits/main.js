@@ -174,7 +174,7 @@ const entryColumns = (data) => [
     label: "Credit → Debit",
     key: "accounts",
     cell: (e) =>
-      `${accountTag(e.credit)} <span class="route-arrow" aria-label="to">→</span> ${accountTag(e.debit)}`,
+      `<span class="from">${accountTag(e.credit)}</span> <span class="route-arrow" aria-label="to">→</span> ${accountTag(e.debit)}`,
   },
   {
     label: "Used credit",

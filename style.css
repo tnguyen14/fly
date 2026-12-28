@@ -1372,6 +1372,11 @@ html:has(.editor:modal) {
     background: hsl(var(--hue) calc(40% * var(--sat)) 22%);
   }
 }
+/* As wide as the longest account, so that the arrows line up. */
+#credits .accounts .from {
+  display: inline-block;
+  min-width: 7rem;
+}
 /* Credits: open ones stand out as a tag, the rest are plain gray text. */
 .credit {
   display: inline-block;
