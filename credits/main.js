@@ -12,7 +12,8 @@ import {
 import {
   getCredits,
   getTransactions,
-  remainingAmounts,
+  byOldest,
+  creditBalances,
 } from "../lib/credits.js";
 import { getFlights } from "../lib/flights.js";
 
@@ -70,19 +71,59 @@ function typePill(type) {
   return `<span class="pill" style="--hue: ${hue}; --sat: ${sat}">${esc(label)}</span>`;
 }
 
-// A credit as the sheet labels it: when it was issued, its amount and when it
-// expires. While it has money, what is left shows in place of the amount.
-// Its number and original amount show on hover.
-function creditDetails(credit, remaining) {
+// Today in the browser's time zone, as YYYY-MM-DD.
+const today = () => new Date().toLocaleDateString("en-CA");
+
+const STATES = {
+  open: "Open",
+  closed: "Closed",
+  expired: "Expired with money left",
+};
+
+function creditState({ id, expirationDate }, remaining) {
+  if (!remaining.get(id)) return "closed";
+  return expirationDate && expirationDate < today() ? "expired" : "open";
+}
+
+// A credit as the sheet labels it: when it was issued, an amount and when it
+// expires. With `isCurrent`, the amount is what the credit has now: that shows
+// as a green tag if it is open, or orange if it expired with money left.
+// Everything else is gray text, so an open credit has one tag. Its state,
+// number and original amount show on hover.
+function creditDetails(credit, amount, { remaining, isCurrent }) {
   const { creditNumber, issuedDate, originalAmount, expirationDate } = credit;
-  const left = remaining.get(credit.id);
-  const title = `${creditNumber ?? "No number"}, ${usd.format(dollars(originalAmount))}`;
+  const state = creditState(credit, remaining);
+  const title = [
+    STATES[state],
+    creditNumber ?? "No number",
+    `${usd.format(dollars(originalAmount))} originally`,
+    expirationDate && `expires ${formatDate(expirationDate)}`,
+  ];
   const details = [
     esc(formatDate(issuedDate)),
-    left ? `<b class="left">${money(left)} left</b>` : money(originalAmount),
-    expirationDate && `exp. ${esc(formatDate(expirationDate))}`,
+    money(amount),
+    expirationDate && esc(formatDate(expirationDate)),
   ];
-  return `<div title="${esc(title)}">${details.filter(Boolean).join(" · ")}</div>`;
+  return `<div><span class="credit${isCurrent ? ` ${state}` : ""}" title="${esc(title.filter(Boolean).join(", "))}">${details.filter(Boolean).join(" · ")}</span></div>`;
+}
+
+// The credits an entry leaves: those it created, and the one it used, if that
+// still has money under the same number (as United's do).
+function newCredits(entry, ref, { credits, createdBy, balances }) {
+  const { uses, latest, remaining } = balances;
+  const details = (credit, amount) =>
+    creditDetails(credit, amount, {
+      remaining,
+      isCurrent: latest.get(credit.id) === ref,
+    });
+  const created = (createdBy.get(ref) ?? []).map((c) =>
+    details(c, c.originalAmount),
+  );
+  const after = uses.get(ref)?.after;
+  return [
+    ...created,
+    after ? details(credits.get(entry.usedCreditId), after) : "",
+  ].join("");
 }
 
 function flightLine(id, flights) {
@@ -113,44 +154,36 @@ const transactionColumns = ({ flights }) => ({
   ],
   after: [
     {
-      label: "Ticket number",
-      key: "ticket",
-      cell: (t) =>
-        t.ticketNumber
-          ? `<span class="ticket-number">${esc(t.ticketNumber)}</span>`
-          : "",
-    },
-    {
       label: "Notes",
       key: "notes",
       cell: (t) => esc(t.notes ?? ""),
     },
   ],
 });
-const entryColumns = ({ credits, createdBy, remaining }) => [
+const entryColumns = (data) => [
   { label: "Amount", key: "amount", cell: (e) => money(e.amount) },
   {
     label: "Credit → Debit",
     key: "accounts",
     cell: (e) =>
-      `${accountTag(e.credit)} <span class="route-arrow" aria-label="to">→</span> ${accountTag(e.debit)}`,
+      `<span class="from">${accountTag(e.credit)}</span> <span class="route-arrow" aria-label="to">→</span> ${accountTag(e.debit)}`,
   },
   {
     label: "Used credit",
     key: "used",
-    cell: (e) => {
+    cell: (e, t) => {
       if (!e.usedCreditId) return "";
+      const { credits, balances } = data;
       const credit = credits.get(e.usedCreditId);
-      return credit ? creditDetails(credit, remaining) : esc(e.usedCreditId);
+      if (!credit) return esc(e.usedCreditId);
+      const { before } = balances.uses.get(`${t.id}:${e.entryId}`);
+      return creditDetails(credit, before, balances);
     },
   },
   {
     label: "New credit",
     key: "new",
-    cell: (e, t) =>
-      (createdBy.get(`${t.id}:${e.entryId}`) ?? [])
-        .map((c) => creditDetails(c, remaining))
-        .join(""),
+    cell: (e, t) => newCredits(e, `${t.id}:${e.entryId}`, data),
   },
 ];
 
@@ -180,11 +213,7 @@ function transactionsTable(transactions, data) {
   const entryCells = entryColumns(data);
   const all = [...columns.before, ...entryCells, ...columns.after];
   const head = all.map((c) => `<th class="${c.key}">${c.label}</th>`).join("");
-  // Newest first; ids count up, so they order those of one day.
-  const number = (t) => Number(t.id.replace("tr-", ""));
-  const sorted = [...transactions].sort(
-    (a, b) => b.date.localeCompare(a.date) || number(b) - number(a),
-  );
+  const sorted = [...transactions].sort((a, b) => byOldest(b, a));
   const body = [...Map.groupBy(sorted, (t) => t.date.slice(0, 4))]
     .map(([year, list]) => {
       const open = yearStartsOpen(year);
@@ -200,13 +229,12 @@ function transactionsTable(transactions, data) {
 
 function render(credits, transactions, flights) {
   const createdBy = Map.groupBy(credits, (c) => c.createdFrom);
-  const remaining = remainingAmounts(credits, transactions, createdBy);
   $("credits").innerHTML = transactions.length
     ? transactionsTable(transactions, {
         flights: new Map(flights.map((f) => [f.id, f])),
         credits: new Map(credits.map((c) => [c.id, c])),
         createdBy,
-        remaining,
+        balances: creditBalances(credits, transactions, createdBy),
       })
     : `<p class="sub">No transactions yet.</p>`;
 }

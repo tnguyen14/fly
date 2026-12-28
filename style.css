@@ -1333,8 +1333,10 @@ html:has(.editor:modal) {
   margin: 1rem 0;
   color: var(--muted);
 }
-#credits td {
-  font-variant-numeric: tabular-nums;
+/* Dates and amounts, so that their digits line up. */
+#credits td:is(.date, .flight, .amount, .used, .new) {
+  font-family: var(--mono);
+  font-size: 0.75rem;
 }
 /* Transactions with several entries span their rows, with no lines between
    the entries. */
@@ -1362,11 +1364,37 @@ html:has(.editor:modal) {
     background: hsl(var(--hue) calc(40% * var(--sat)) 22%);
   }
 }
-#credits .left {
-  color: var(--accent);
+/* As wide as the longest account, so that the arrows line up. */
+#credits .accounts .from {
+  display: inline-block;
+  min-width: 7rem;
 }
-#credits .ticket-number {
-  font: 500 0.75rem var(--mono);
+/* Credits: open ones stand out as a tag, the rest are plain gray text. */
+.credit {
+  display: inline-block;
+  color: var(--muted);
+}
+.credit.open,
+.credit.expired {
+  --hue: 140;
+  /* Lines up the text with the gray ones above and below. */
+  margin-left: calc(-0.4375rem - 1px);
+  padding: 0 0.4375rem;
+  border: 1px solid hsl(var(--hue) 45% 65%);
+  border-radius: 0.25rem;
+  color: hsl(var(--hue) 65% 22%);
+  background: hsl(var(--hue) 60% 93%);
+}
+.credit.expired {
+  --hue: 25;
+}
+@media (prefers-color-scheme: dark) {
+  .credit.open,
+  .credit.expired {
+    color: hsl(var(--hue) 60% 82%);
+    border-color: hsl(var(--hue) 35% 40%);
+    background: hsl(var(--hue) 40% 18%);
+  }
 }
 #credits .amount {
   text-align: right;
@@ -1407,13 +1435,13 @@ html:has(.editor:modal) {
     padding: 0;
     border: 0;
   }
-  #credits :is(.ticket, .notes, .used, .new) {
+  #credits :is(.notes, .used, .new) {
     grid-column: 2 / -1;
     max-width: none;
     white-space: normal;
     color: var(--muted);
   }
-  #credits :is(.ticket, .notes) {
+  #credits .notes {
     order: 1;
   }
   #credits .amount {
@@ -1427,8 +1455,8 @@ html:has(.editor:modal) {
   #credits :is(.used, .new) {
     order: 4;
   }
-  #credits .ticket::before {
-    content: "Ticket ";
+  #credits .credit {
+    margin-left: 0;
   }
   #credits .used > div::before {
     content: "Used ";
