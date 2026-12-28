@@ -154,14 +154,6 @@ const transactionColumns = ({ flights }) => ({
   ],
   after: [
     {
-      label: "Ticket number",
-      key: "ticket",
-      cell: (t) =>
-        t.ticketNumber
-          ? `<span class="ticket-number">${esc(t.ticketNumber)}</span>`
-          : "",
-    },
-    {
       label: "Notes",
       key: "notes",
       cell: (t) => esc(t.notes ?? ""),

@@ -1404,9 +1404,6 @@ html:has(.editor:modal) {
     background: hsl(var(--hue) 40% 18%);
   }
 }
-#credits .ticket-number {
-  font: 500 0.75rem var(--mono);
-}
 #credits .amount {
   text-align: right;
 }
@@ -1446,13 +1443,13 @@ html:has(.editor:modal) {
     padding: 0;
     border: 0;
   }
-  #credits :is(.ticket, .notes, .used, .new) {
+  #credits :is(.notes, .used, .new) {
     grid-column: 2 / -1;
     max-width: none;
     white-space: normal;
     color: var(--muted);
   }
-  #credits :is(.ticket, .notes) {
+  #credits .notes {
     order: 1;
   }
   #credits .amount {
@@ -1465,9 +1462,6 @@ html:has(.editor:modal) {
   }
   #credits :is(.used, .new) {
     order: 4;
-  }
-  #credits .ticket::before {
-    content: "Ticket ";
   }
   #credits .credit {
     margin-left: 0;
