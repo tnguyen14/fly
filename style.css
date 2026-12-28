@@ -713,11 +713,11 @@ html.auth-redirect body {
 .trips .cost-fees {
   color: var(--muted);
 }
-/* Day as colored text, one brown per day: sand, caramel, copper, rust,
-   olive, umber, chocolate. They differ in warmth as well as lightness so
-   each day is easy to tell apart. They share one width, so the dates after
-   them line up. */
-.trips .day {
+/* Day and date as colored text, one brown per day: sand, caramel, copper,
+   rust, olive, umber, chocolate. They differ in warmth as well as lightness
+   so each day is easy to tell apart. The day names share one width, so the
+   dates after them line up. */
+.trips .day-name {
   display: inline-block;
   min-width: 1.875rem;
   text-align: left;

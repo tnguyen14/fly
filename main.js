@@ -118,18 +118,15 @@ function formatTime12(hhmm) {
 }
 
 const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
-// The day shows as colored text, a different color for each day (in style.css).
-const DAYS = new Set(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
-
-function dayText(value) {
-  return DAYS.has(value)
-    ? `<span class="day ${value.toLowerCase()}">${esc(value)}</span>`
-    : esc(value);
+// The flight's day and date, e.g. Fri 01/01, as colored text, a different
+// color for each day (in style.css).
+function dayAndDate(f) {
+  const day = dayOf(f);
+  const date = text(formatFlightDate(f.date));
+  return day
+    ? `<span class="day ${day.toLowerCase()}"><span class="day-name">${day}</span> ${date}</span>`
+    : date;
 }
-
-// The flight's day and date, e.g. Fri 01/01.
-const dayAndDate = (f) =>
-  `${dayText(dayOf(f))} ${text(formatFlightDate(f.date))}`.trim();
 
 // Cabin class shows as a short pill, with the full name on hover, after what
 // it is (such as "Purchased") if given. Other values show as a gray pill with
