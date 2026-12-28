@@ -715,8 +715,12 @@ html.auth-redirect body {
 }
 /* Day as colored text, one brown per day: sand, caramel, copper, rust,
    olive, umber, chocolate. They differ in warmth as well as lightness so
-   each day is easy to tell apart. */
+   each day is easy to tell apart. They share one width, so the dates after
+   them line up. */
 .trips .day {
+  display: inline-block;
+  min-width: 1.875rem;
+  text-align: left;
   font-weight: 600;
 }
 .trips .day.mon {

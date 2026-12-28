@@ -118,7 +118,7 @@ function formatTime12(hhmm) {
 }
 
 const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
-// Day shows as colored text, a different color for each day (in style.css).
+// The day shows as colored text, a different color for each day (in style.css).
 const DAYS = new Set(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
 
 function dayText(value) {
@@ -126,6 +126,10 @@ function dayText(value) {
     ? `<span class="day ${value.toLowerCase()}">${esc(value)}</span>`
     : esc(value);
 }
+
+// The flight's day and date, e.g. Fri 01/01.
+const dayAndDate = (f) =>
+  `${dayText(dayOf(f))} ${text(formatFlightDate(f.date))}`.trim();
 
 // Cabin class shows as a short pill, with the full name on hover, after what
 // it is (such as "Purchased") if given. Other values show as a gray pill with
@@ -186,18 +190,17 @@ const flightNumber = (f) =>
 // it when the row is expanded (if any), and whether the header is left blank,
 // so the column is only as wide as its values (AA, DL, 🏢, 🧳 make the column
 // clear on their own). Flown is implied by the group a flight is in, and
-// Advance days is left out to save room. If the row has details, Day is the
+// Advance days is left out to save room. If the row has details, Date is the
 // button that expands it, for the keyboard; a press anywhere on the row does
 // the same.
 const COLUMNS = [
   {
-    label: "Day",
+    label: "Date",
     cell: (f) =>
       hasDetails(f)
-        ? `<button class="details-btn" type="button" aria-expanded="false">${dayText(dayOf(f))}</button>`
-        : dayText(dayOf(f)),
+        ? `<button class="details-btn" type="button" aria-expanded="false">${dayAndDate(f)}</button>`
+        : dayAndDate(f),
   },
-  { label: "Date", cell: (f) => text(formatFlightDate(f.date)) },
   { label: "Airline", noHeader: true, cell: (f) => airlinePill(f.airline) },
   { label: "Route", cell: route, detail: flightNumber },
   {
