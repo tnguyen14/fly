@@ -1334,7 +1334,7 @@ html:has(.editor:modal) {
   color: var(--muted);
 }
 /* Dates and amounts, so that their digits line up. */
-#credits td:is(.date, .flight, .amount, .used, .new) {
+#credits td:is(.date, .flight, .points, .amount, .used, .new) {
   font-family: var(--mono);
   font-size: 0.75rem;
 }
@@ -1396,11 +1396,11 @@ html:has(.editor:modal) {
     background: hsl(var(--hue) 40% 18%);
   }
 }
-#credits .amount {
+#credits :is(.points, .amount) {
   text-align: right;
 }
 #credits .notes {
-  min-width: 10rem;
+  min-width: 8.5rem;
   max-width: 20rem;
   white-space: normal;
 }
@@ -1443,6 +1443,14 @@ html:has(.editor:modal) {
   }
   #credits .notes {
     order: 1;
+  }
+  #credits .points {
+    order: 1;
+    grid-column: 2 / -1;
+    text-align: left;
+  }
+  #credits .points::after {
+    content: " points";
   }
   #credits .amount {
     order: 2;

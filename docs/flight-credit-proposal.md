@@ -52,6 +52,7 @@ The transaction amount is the sum of its entries.
 | flightRefs          | List of flight item ids, e.g. `["2027-01-19-DL-BOS-JFK-0605"]`                            |
 | ticketNumber        | Ticket number, string                                                                     |
 | entries             | Nonempty list of entries                                                                  |
+| points              | Optional, miles or points used, integer                                                   |
 | relatedTransactions | Optional list of related transaction ids                                                  |
 | notes               | Optional                                                                                  |
 
@@ -63,6 +64,8 @@ The transaction amount is the sum of its entries.
   references the original and the new one.
 - A flight's cost comes from the transactions that reference it. When they
   cover several flights, each flight's share is in its own `usd_cents`.
+- `points` is separate from the money: it is not part of any entry, amount or
+  balance. The entries hold what was paid along with the points, usually fees.
 - `relatedTransactions` optionally links a transaction to related
   transactions for further exploration, e.g. a Transfer to the purchases it
   paid, or a refund to its purchase. Balances don't depend on it.

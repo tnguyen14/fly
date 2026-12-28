@@ -16,9 +16,11 @@ import {
   creditBalances,
 } from "../lib/credits.js";
 import { getFlights } from "../lib/flights.js";
+import { offerMovePoints } from "./move-points.js";
 
 const $status = $("status");
 const money = (cents) => esc(usd.format(dollars(cents)));
+const whole = new Intl.NumberFormat("en-US");
 
 // Accounts in docs/flight-credit-proposal.md: name, and the hue and saturation
 // of the tag they show as. Flight expenses and airline credits are in
@@ -151,6 +153,11 @@ const transactionColumns = ({ flights }) => ({
       cell: (t) =>
         (t.flightRefs ?? []).map((id) => flightLine(id, flights)).join(""),
     },
+    {
+      label: "Points",
+      key: "points",
+      cell: (t) => (t.points ? esc(whole.format(t.points)) : ""),
+    },
   ],
   after: [
     {
@@ -251,7 +258,6 @@ function onToggle(e) {
 async function loadCredits(auth) {
   const $credits = $("credits");
   $credits.textContent = "Loading credits…";
-  $credits.addEventListener("click", onToggle);
   try {
     const token = await auth.getToken();
     const [credits, transactions, flights] = await Promise.all([
@@ -260,6 +266,7 @@ async function loadCredits(auth) {
       getFlights(token),
     ]);
     render(credits, transactions, flights);
+    offerMovePoints(transactions, auth.getToken, () => loadCredits(auth));
   } catch (e) {
     console.error("Couldn't load credits", e);
     $credits.textContent = `Couldn't load credits: ${e.message || e}`;
@@ -292,6 +299,7 @@ async function start() {
     if (!$menu.contains(e.target)) $menu.open = false;
   });
   $("signedIn").hidden = false;
+  $("credits").addEventListener("click", onToggle);
   loadCredits(auth);
 }
 
