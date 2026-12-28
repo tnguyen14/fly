@@ -282,11 +282,22 @@ function flightsTable(groups) {
 // Summary of flown reservations, like the pivot table in the Flights sheet:
 // each year (newest first), then each travel type, then each airline, with
 // the sum of USD, Points and Accruals. Year and travel type rows show the
-// totals for the rows under them.
+// totals for the rows under them, except for Points and Accruals: miles of
+// different airlines don't add up.
 const SUMS = [
   { label: "USD", value: (f) => dollars(f.usd_cents), format: usd.format },
-  { label: "Points", value: (f) => f.points ?? 0, format: whole.format },
-  { label: "Accruals", value: (f) => f.accruals ?? 0, format: whole.format },
+  {
+    label: "Points",
+    value: (f) => f.points ?? 0,
+    format: whole.format,
+    byAirline: true,
+  },
+  {
+    label: "Accruals",
+    value: (f) => f.accruals ?? 0,
+    format: whole.format,
+    byAirline: true,
+  },
 ];
 
 // Matches the media query in style.css that puts the summary in a sidebar.
@@ -308,12 +319,14 @@ function groupBy(flights, field) {
   );
 }
 
-// A row's cells: the number of flights, then each sum.
-function sumCells(flights) {
+// A row's cells: the number of flights, then each sum. Sums marked
+// `byAirline` are left blank unless the row is for one airline.
+function sumCells(flights, { isAirline = false } = {}) {
   const count = `<td class="num">${flights.length}</td>`;
   return (
     count +
-    SUMS.map(({ value, format }) => {
+    SUMS.map(({ value, format, byAirline }) => {
+      if (byAirline && !isAirline) return "<td></td>";
       const total = flights.reduce((sum, f) => sum + value(f), 0);
       return `<td class="num${total ? "" : " zero"}">${esc(format(total))}</td>`;
     }).join("")
@@ -382,7 +395,7 @@ function summaryTable(label, flightsByYear, { collapseOld = false } = {}) {
           "airline",
         )) {
           rows.push(
-            `<tr class="airline" data-type="${i}"><th scope="row">${airlinePill(airline) || "?"}</th>${sumCells(airlineFlights)}</tr>`,
+            `<tr class="airline" data-type="${i}"><th scope="row">${airlinePill(airline) || "?"}</th>${sumCells(airlineFlights, { isAirline: true })}</tr>`,
           );
         }
       });
