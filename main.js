@@ -187,17 +187,9 @@ const flightNumber = (f) =>
 // it when the row is expanded (if any), and whether the header is left blank,
 // so the column is only as wide as its values (AA, DL, 🏢, 🧳 make the column
 // clear on their own). Flown is implied by the group a flight is in, and
-// Advance days is left out to save room. If the row has details, Date is the
-// button that expands it, for the keyboard; a press anywhere on the row does
-// the same.
+// Advance days is left out to save room.
 const COLUMNS = [
-  {
-    label: "Date",
-    cell: (f) =>
-      hasDetails(f)
-        ? `<button class="details-btn" type="button" aria-expanded="false">${dayAndDate(f)}</button>`
-        : dayAndDate(f),
-  },
+  { label: "Date", cell: dayAndDate },
   { label: "Airline", noHeader: true, cell: (f) => airlinePill(f.airline) },
   { label: "Route", cell: route, detail: flightNumber },
   {
@@ -229,9 +221,6 @@ function toggleDetails(row) {
   const details = row.nextElementSibling;
   details.hidden = !details.hidden;
   row.classList.toggle("open", !details.hidden);
-  row
-    .querySelector(".details-btn")
-    .setAttribute("aria-expanded", String(!details.hidden));
 }
 
 const editButton = (f) =>
@@ -278,7 +267,7 @@ function flightsTable(groups) {
         const details = columns.map((c) => `<td>${c.detail?.(f) ?? ""}</td>`);
         const detailsRow = `<tr class="details ${cls}" hidden>${details.join("")}<td></td></tr>`;
         return `
-          <tr class="${cls}${f.id === editing ? " editing" : ""}" data-id="${esc(f.id)}"${title}>${values.join("")}<td class="edit-cell">${editButton(f)}</td></tr>
+          <tr class="${cls}${hasDetails(f) ? " expandable" : ""}${f.id === editing ? " editing" : ""}" data-id="${esc(f.id)}"${title}>${values.join("")}<td class="edit-cell">${editButton(f)}</td></tr>
           ${hasDetails(f) ? detailsRow : ""}`;
       });
       return `<tbody${open ? "" : ' class="collapsed"'}>${label}${rows.join("")}</tbody>`;
@@ -509,7 +498,10 @@ function setUpEditor(auth) {
     if (pencil) {
       opener = pencil;
       editor.edit(flights.find((f) => f.id === row.dataset.id));
-    } else if (row.querySelector(".details-btn") && !String(getSelection())) {
+    } else if (
+      row.classList.contains("expandable") &&
+      !String(getSelection())
+    ) {
       // Selecting text in a row doesn't show its details.
       toggleDetails(row);
     }
