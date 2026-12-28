@@ -101,7 +101,7 @@ function creditDetails(credit, amount, { remaining, isCurrent }) {
   ];
   const details = [
     esc(formatDate(issuedDate)),
-    `<span class="credit-amount">${money(amount)}</span>`,
+    money(amount),
     expirationDate && esc(formatDate(expirationDate)),
   ];
   return `<div><span class="credit${isCurrent ? ` ${state}` : ""}" title="${esc(title.filter(Boolean).join(", "))}">${details.filter(Boolean).join(" · ")}</span></div>`;
