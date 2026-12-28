@@ -1372,7 +1372,7 @@ html:has(.editor:modal) {
     background: hsl(var(--hue) calc(40% * var(--sat)) 22%);
   }
 }
-/* Credits: open ones stand out as a tag, closed ones are plain gray text. */
+/* Credits: open ones stand out as a tag, the rest are plain gray text. */
 .credit {
   display: inline-block;
   color: var(--muted);
@@ -1380,13 +1380,16 @@ html:has(.editor:modal) {
 .credit.open,
 .credit.expired {
   --hue: 140;
-  /* Lines up the text with the closed ones above and below. */
+  /* Lines up the text with the gray ones above and below. */
   margin-left: calc(-0.4375rem - 1px);
   padding: 0 0.4375rem;
   border: 1px solid hsl(var(--hue) 45% 65%);
   border-radius: 0.25rem;
   color: hsl(var(--hue) 65% 22%);
   background: hsl(var(--hue) 60% 93%);
+}
+.credit:is(.open, .expired) .credit-amount {
+  font-weight: 600;
 }
 .credit.expired {
   --hue: 25;
