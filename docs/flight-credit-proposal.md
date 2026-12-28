@@ -77,7 +77,7 @@ One movement of money: `amount` leaves the `credit` account and arrives in the
 | entryId       | Integer, unique within its transaction, not reused      |
 | credit        | Account the money leaves                                |
 | debit         | Account the money arrives in                            |
-| amount        | Positive integer USD cents                              |
+| amount        | Integer USD cents: positive, or 0 on points Exchanges   |
 | foreignAmount | Optional, see [Money](#money)                           |
 | points        | Optional, miles or points used, integer                 |
 | usedCreditId  | Credit id, when `credit` is an `assets:credit:` account |
@@ -87,6 +87,11 @@ reference is globally unique and is not stored on the entry.
 
 `points` is separate from the money and not part of any balance. On an entry
 with points, `amount` is what was paid along with them, usually fees.
+
+On an Exchange, `points` is the new total for the flight and replaces its
+earlier points; it is not a difference to add or subtract. A flight's `points`
+is therefore that of its latest Exchange with points, or else of its Purchase.
+If only the points changed, `amount` is 0.
 
 Rules by transaction type:
 
