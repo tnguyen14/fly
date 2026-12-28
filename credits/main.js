@@ -70,19 +70,38 @@ function typePill(type) {
   return `<span class="pill" style="--hue: ${hue}; --sat: ${sat}">${esc(label)}</span>`;
 }
 
+// Today in the browser's time zone, as YYYY-MM-DD.
+const today = () => new Date().toLocaleDateString("en-CA");
+
 // A credit as the sheet labels it: when it was issued, its amount and when it
-// expires. While it has money, what is left shows in place of the amount.
-// Its number and original amount show on hover.
+// expires. An open one, which has money left, is a green tag and a closed one
+// gray text; one that expired with money left is an orange tag. If it is
+// partly used, what is left shows in place of the amount. Its state, number
+// and original amount show on hover.
 function creditDetails(credit, remaining) {
   const { creditNumber, issuedDate, originalAmount, expirationDate } = credit;
   const left = remaining.get(credit.id);
-  const title = `${creditNumber ?? "No number"}, ${usd.format(dollars(originalAmount))}`;
+  const state = !left
+    ? "closed"
+    : expirationDate && expirationDate < today()
+      ? "expired"
+      : "open";
+  const title = [
+    { open: "Open", closed: "Closed", expired: "Expired with money left" }[
+      state
+    ],
+    creditNumber ?? "No number",
+    usd.format(dollars(originalAmount)),
+    expirationDate && `expires ${formatDate(expirationDate)}`,
+  ];
   const details = [
     esc(formatDate(issuedDate)),
-    left ? `<b class="left">${money(left)} left</b>` : money(originalAmount),
-    expirationDate && `exp. ${esc(formatDate(expirationDate))}`,
+    left
+      ? `<b>${money(left)}${left === originalAmount ? "" : " left"}</b>`
+      : money(originalAmount),
+    expirationDate && esc(formatDate(expirationDate)),
   ];
-  return `<div title="${esc(title)}">${details.filter(Boolean).join(" · ")}</div>`;
+  return `<div><span class="credit ${state}" title="${esc(title.filter(Boolean).join(", "))}">${details.filter(Boolean).join(" · ")}</span></div>`;
 }
 
 function flightLine(id, flights) {
