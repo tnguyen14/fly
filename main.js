@@ -118,13 +118,11 @@ function formatTime12(hhmm) {
 }
 
 const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
-// Day shows as colored text, a different color for each day (in style.css).
-const DAYS = new Set(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
-
-function dayText(value) {
-  return DAYS.has(value)
-    ? `<span class="day ${value.toLowerCase()}">${esc(value)}</span>`
-    : esc(value);
+// The flight's day and date, e.g. Fri 01/01, as colored text, a different
+// color for each day (in style.css).
+function dayAndDate(f) {
+  const day = dayOf(f);
+  return `<span class="day ${day.toLowerCase()}">${day} ${text(formatFlightDate(f.date))}</span>`;
 }
 
 // Cabin class shows as a short pill, with the full name on hover, after what
@@ -186,18 +184,9 @@ const flightNumber = (f) =>
 // it when the row is expanded (if any), and whether the header is left blank,
 // so the column is only as wide as its values (AA, DL, 🏢, 🧳 make the column
 // clear on their own). Flown is implied by the group a flight is in, and
-// Advance days is left out to save room. If the row has details, Day is the
-// button that expands it, for the keyboard; a press anywhere on the row does
-// the same.
+// Advance days is left out to save room.
 const COLUMNS = [
-  {
-    label: "Day",
-    cell: (f) =>
-      hasDetails(f)
-        ? `<button class="details-btn" type="button" aria-expanded="false">${dayText(dayOf(f))}</button>`
-        : dayText(dayOf(f)),
-  },
-  { label: "Date", cell: (f) => text(formatFlightDate(f.date)) },
+  { label: "Date", cell: dayAndDate },
   { label: "Airline", noHeader: true, cell: (f) => airlinePill(f.airline) },
   { label: "Route", cell: route, detail: flightNumber },
   {
@@ -229,9 +218,6 @@ function toggleDetails(row) {
   const details = row.nextElementSibling;
   details.hidden = !details.hidden;
   row.classList.toggle("open", !details.hidden);
-  row
-    .querySelector(".details-btn")
-    .setAttribute("aria-expanded", String(!details.hidden));
 }
 
 const editButton = (f) =>
@@ -278,7 +264,7 @@ function flightsTable(groups) {
         const details = columns.map((c) => `<td>${c.detail?.(f) ?? ""}</td>`);
         const detailsRow = `<tr class="details ${cls}" hidden>${details.join("")}<td></td></tr>`;
         return `
-          <tr class="${cls}${f.id === editing ? " editing" : ""}" data-id="${esc(f.id)}"${title}>${values.join("")}<td class="edit-cell">${editButton(f)}</td></tr>
+          <tr class="${cls}${hasDetails(f) ? " expandable" : ""}${f.id === editing ? " editing" : ""}" data-id="${esc(f.id)}"${title}>${values.join("")}<td class="edit-cell">${editButton(f)}</td></tr>
           ${hasDetails(f) ? detailsRow : ""}`;
       });
       return `<tbody${open ? "" : ' class="collapsed"'}>${label}${rows.join("")}</tbody>`;
@@ -509,7 +495,10 @@ function setUpEditor(auth) {
     if (pencil) {
       opener = pencil;
       editor.edit(flights.find((f) => f.id === row.dataset.id));
-    } else if (row.querySelector(".details-btn") && !String(getSelection())) {
+    } else if (
+      row.classList.contains("expandable") &&
+      !String(getSelection())
+    ) {
       // Selecting text in a row doesn't show its details.
       toggleDetails(row);
     }
