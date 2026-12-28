@@ -266,7 +266,9 @@ async function loadCredits(auth) {
       getFlights(token),
     ]);
     render(credits, transactions, flights);
-    offerMovePoints(transactions, auth.getToken, () => loadCredits(auth));
+    offerMovePoints(credits, transactions, auth.getToken, () =>
+      loadCredits(auth),
+    );
   } catch (e) {
     console.error("Couldn't load credits", e);
     $credits.textContent = `Couldn't load credits: ${e.message || e}`;

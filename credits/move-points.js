@@ -1,9 +1,14 @@
 // Temporary: moves the points that the sheet kept in the notes of transactions
 // to the `points` field of their entry, and adds two exchanges that the
-// migration left out because they moved no money. Once it has run, remove it,
-// #movePoints, and createTransaction and updateTransaction if unused.
+// migration left out because they moved no money. Also corrects an expiration
+// date that was mistyped in the sheet. Once it has run, remove it, #movePoints,
+// and createTransaction, updateTransaction and updateCredit if unused.
 import { $, esc } from "../lib/common.js";
-import { createTransaction, updateTransaction } from "../lib/credits.js";
+import {
+  createTransaction,
+  updateCredit,
+  updateTransaction,
+} from "../lib/credits.js";
 
 // A note that is only a number, "12,000" or "12000", or starts with one in
 // miles, "12000 Miles + 500 JPY". Other notes stay. A transaction with several
@@ -54,15 +59,22 @@ function missingExchanges(transactions) {
   });
 }
 
-/** Shows a button to do both, if anything is left to do. */
-export function offerMovePoints(transactions, getToken, onDone) {
+const EXPIRATION = { id: "cr-646", from: "2027-01-18", to: "2027-11-18" };
+
+/** Shows a button to do all of it, if anything is left to do. */
+export function offerMovePoints(credits, transactions, getToken, onDone) {
   const moves = transactions
     .map((t) => [t.id, pointsInNote(t)])
     .filter(([, changes]) => changes);
   const exchanges = transactions.length ? missingExchanges(transactions) : [];
+  const { id, from, to } = EXPIRATION;
+  const isWrong = credits.some((c) => c.id === id && c.expirationDate === from);
   const steps = [
     ...moves.map((move) => (token) => updateTransaction(token, ...move)),
     ...exchanges.map((t) => (token) => createTransaction(token, t)),
+    ...(isWrong
+      ? [(token) => updateCredit(token, id, { expirationDate: to })]
+      : []),
   ];
   const $box = $("movePoints");
   $box.hidden = !steps.length;
@@ -70,10 +82,11 @@ export function offerMovePoints(transactions, getToken, onDone) {
   const left = [
     moves.length && `Points still in the notes: ${moves.length}.`,
     exchanges.length && `Points exchanges to add: ${exchanges.length}.`,
+    isWrong && "Expiration dates to correct: 1.",
   ];
   $box.innerHTML = `
     <span role="status">${left.filter(Boolean).join(" ")}</span>
-    <button class="btn" type="button">Update points</button>`;
+    <button class="btn" type="button">Update credits</button>`;
   const $text = $box.querySelector("span");
   const $button = $box.querySelector("button");
   $button.onclick = async () => {
@@ -84,7 +97,7 @@ export function offerMovePoints(transactions, getToken, onDone) {
         await step(await getToken());
       }
     } catch (e) {
-      console.error("Couldn't update points", e);
+      console.error("Couldn't update credits", e);
       $text.innerHTML = `Stopped: ${esc(e.message || e)}. Reload the page to continue.`;
       return;
     }
