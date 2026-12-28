@@ -715,13 +715,9 @@ html.auth-redirect body {
 }
 /* Day and date as colored text, one brown per day: sand, caramel, copper,
    rust, olive, umber, chocolate. They differ in warmth as well as lightness
-   so each day is easy to tell apart. The day names share one width, so the
-   dates after them line up. */
-.trips .day-name {
-  display: inline-block;
-  min-width: 1.875rem;
-  text-align: left;
-  font-weight: 600;
+   so each day is easy to tell apart. Monospace, so the dates line up. */
+.trips .day {
+  font: 400 0.75rem var(--mono);
 }
 .trips .day.mon {
   color: #9a7b4f;

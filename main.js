@@ -124,7 +124,7 @@ function dayAndDate(f) {
   const day = dayOf(f);
   const date = text(formatFlightDate(f.date));
   return day
-    ? `<span class="day ${day.toLowerCase()}"><span class="day-name">${day}</span> ${date}</span>`
+    ? `<span class="day ${day.toLowerCase()}">${day} ${date}</span>`
     : date;
 }
 
