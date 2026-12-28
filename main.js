@@ -122,10 +122,7 @@ const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 // color for each day (in style.css).
 function dayAndDate(f) {
   const day = dayOf(f);
-  const date = text(formatFlightDate(f.date));
-  return day
-    ? `<span class="day ${day.toLowerCase()}">${day} ${date}</span>`
-    : date;
+  return `<span class="day ${day.toLowerCase()}">${day} ${text(formatFlightDate(f.date))}</span>`;
 }
 
 // Cabin class shows as a short pill, with the full name on hover, after what
