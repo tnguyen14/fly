@@ -52,7 +52,6 @@ The transaction amount is the sum of its entries.
 | flightRefs          | List of flight item ids, e.g. `["2027-01-19-DL-BOS-JFK-0605"]`                            |
 | ticketNumber        | Ticket number, string                                                                     |
 | entries             | Nonempty list of entries                                                                  |
-| points              | Optional, miles or points used, integer                                                   |
 | relatedTransactions | Optional list of related transaction ids                                                  |
 | notes               | Optional                                                                                  |
 
@@ -64,8 +63,6 @@ The transaction amount is the sum of its entries.
   references the original and the new one.
 - A flight's cost comes from the transactions that reference it. When they
   cover several flights, each flight's share is in its own `usd_cents`.
-- `points` is separate from the money: it is not part of any entry, amount or
-  balance. The entries hold what was paid along with the points, usually fees.
 - `relatedTransactions` optionally links a transaction to related
   transactions for further exploration, e.g. a Transfer to the purchases it
   paid, or a refund to its purchase. Balances don't depend on it.
@@ -82,10 +79,14 @@ One movement of money: `amount` leaves the `credit` account and arrives in the
 | debit         | Account the money arrives in                            |
 | amount        | Positive integer USD cents                              |
 | foreignAmount | Optional, see [Money](#money)                           |
+| points        | Optional, miles or points used, integer                 |
 | usedCreditId  | Credit id, when `credit` is an `assets:credit:` account |
 
 An entry is referenced as `<transactionId>:<entryId>`, e.g. `tr-501:1`. The
 reference is globally unique and is not stored on the entry.
+
+`points` is separate from the money and not part of any balance. On an entry
+with points, `amount` is what was paid along with them, usually fees.
 
 Rules by transaction type:
 

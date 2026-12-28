@@ -1,16 +1,20 @@
 // Temporary: moves the points that the sheet kept in the notes of transactions
-// to their `points` field. Remove it, #movePoints and updateTransaction once
-// it has run.
+// to the `points` field of their entry. Remove it, #movePoints and
+// updateTransaction once it has run.
 import { $, esc } from "../lib/common.js";
 import { updateTransaction } from "../lib/credits.js";
 
 // A note that is only a number, "12,000" or "12000", or starts with one in
-// miles, "12000 Miles + 500 JPY". Other notes stay.
-function pointsInNote({ points, notes }) {
-  if (points != null) return null;
+// miles, "12000 Miles + 500 JPY". Other notes stay. A transaction with several
+// entries is skipped, since the note doesn't say which one the points go with.
+// The API replaces `entries` as a whole, so the entry is sent in full.
+function pointsInNote({ entries, notes }) {
+  if (entries.length !== 1 || entries[0].points != null) return null;
   const [, number, rest] =
     notes?.match(/^(\d{1,3}(?:,\d{3})+|\d{4,})(?: Miles \+ (.+))?$/) ?? [];
-  return number && { points: +number.replaceAll(",", ""), notes: rest ?? null };
+  if (!number) return null;
+  const points = +number.replaceAll(",", "");
+  return { entries: [{ ...entries[0], points }], notes: rest ?? null };
 }
 
 /** Shows a button to move the points, if any transaction has them in its notes. */

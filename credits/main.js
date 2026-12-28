@@ -153,11 +153,6 @@ const transactionColumns = ({ flights }) => ({
       cell: (t) =>
         (t.flightRefs ?? []).map((id) => flightLine(id, flights)).join(""),
     },
-    {
-      label: "Points",
-      key: "points",
-      cell: (t) => (t.points ? esc(whole.format(t.points)) : ""),
-    },
   ],
   after: [
     {
@@ -168,6 +163,11 @@ const transactionColumns = ({ flights }) => ({
   ],
 });
 const entryColumns = (data) => [
+  {
+    label: "Points",
+    key: "points",
+    cell: (e) => (e.points ? esc(whole.format(e.points)) : ""),
+  },
   { label: "Amount", key: "amount", cell: (e) => money(e.amount) },
   {
     label: "Credit → Debit",
