@@ -1343,8 +1343,10 @@ html:has(.editor:modal) {
   margin: 1rem 0;
   color: var(--muted);
 }
-#credits td {
-  font-variant-numeric: tabular-nums;
+/* Dates and amounts, so that their digits line up. */
+#credits td:is(.date, .flight, .amount, .used, .new) {
+  font-family: var(--mono);
+  font-size: 0.75rem;
 }
 /* Transactions with several entries span their rows, with no lines between
    the entries. */
