@@ -29,11 +29,11 @@ const FUNDING = [150, 0.7]; // green
 const CARD = [35, 0.9]; // amber
 const OTHER = [0, 0]; // gray
 const ACCOUNTS = {
-  "assets:funding:pnc": ["PNC", FUNDING],
-  "assets:funding:travel": ["Travel account", FUNDING],
-  "assets:funding:savings": ["Savings account", FUNDING],
-  "assets:cash": ["Cash", FUNDING],
-  "liabilities:card:delta-amex": ["Delta Amex", CARD],
+  "assets:funding:pnc": ["🏦 PNC", FUNDING],
+  "assets:funding:travel": ["🏦 Travel", FUNDING],
+  "assets:funding:savings": ["🏦 Savings", FUNDING],
+  "assets:cash": ["💵 Cash", FUNDING],
+  "liabilities:card:delta-amex": ["💳 Delta Amex", CARD],
   "expenses:loss:expired-credit": ["Expired credit", OTHER],
   "expenses:loss:currency": ["Currency loss", OTHER],
   "income:gain:currency": ["Currency gain", OTHER],
@@ -49,10 +49,10 @@ function accountTag(account) {
   let [label, color] = ACCOUNTS[account] ?? [account, OTHER];
   label = esc(label);
   if (kind === "expenses" && group === "flight") {
-    label = `${travelType(name)} ${esc(travelLabel(name))}`;
+    label = `✈️ ${esc(travelLabel(name))} ${travelType(name)}`;
     color = EXPENSE;
   } else if (kind === "assets" && group === "credit") {
-    label = `${travelType(purpose)} ${esc(name)} credit`;
+    label = `🎫 ${esc(name)} ${esc(travelLabel(purpose))} ${travelType(purpose)}`;
     color = airlineColor(name);
   }
   const [hue, sat] = color;
@@ -164,11 +164,14 @@ const transactionColumns = ({ flights }) => ({
 });
 const entryColumns = (data) => [
   {
-    label: "Points",
-    key: "points",
-    cell: (e) => (e.points ? esc(whole.format(e.points)) : ""),
+    label: "Amount",
+    key: "amount",
+    cell: (e) =>
+      money(e.amount) +
+      (e.points
+        ? `<div class="points" title="Points">${esc(whole.format(e.points))}</div>`
+        : ""),
   },
-  { label: "Amount", key: "amount", cell: (e) => money(e.amount) },
   {
     label: "Credit → Debit",
     key: "accounts",
