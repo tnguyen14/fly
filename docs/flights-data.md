@@ -7,28 +7,29 @@ trip, which can include connecting flights.
 
 ## Flight item
 
-| Field               | Type         | Required | Example                      | Description                                                     |
-| ------------------- | ------------ | -------- | ---------------------------- | --------------------------------------------------------------- |
-| `id`                | string       | yes      | `2027-01-19-DL-BOS-JFK-0605` | Flight ref (see [Item id](#item-id))                            |
-| `date`              | string       | yes      | `2027-01-19`                 | Date of the first departure, local to its airport, `YYYY-MM-DD` |
-| `sched_dep`         | string       | yes      | `06:05`                      | Scheduled time of the first departure, local, 24-hour `HH:MM`   |
-| `airline`           | `Airline`    | yes      | `DL`                         | Airline the reservation is with                                 |
-| `flight_number`     | string       | no       | `2105`                       | Number of the first flight, without the airline code            |
-| `pnr`               | string       | no       | `JEAQ3N`                     | Reservation code (PNR) from the airline                         |
-| `from`              | `Airport`    | yes      | `BOS`                        | Origin airport                                                  |
-| `to`                | `Airport`    | yes      | `JFK`                        | Final destination airport                                       |
-| `status`            | `Status`     | yes      | `booked`                     | Reservation status                                              |
-| `intended`          | boolean      | no       | `true`                       | Picked for travel, only for `booked` reservations               |
-| `monitoring`        | boolean      | no       | `true`                       | Being monitored, only for `open` or `booked` reservations       |
-| `travel_type`       | `TravelType` | yes      | `commute`                    | Purpose of the trip                                             |
-| `class_purchased`   | `Cabin`      | yes      | `economy`                    | Cabin booked                                                    |
-| `class_flown`       | `Cabin`      | no       | `premium_economy`            | Cabin flown, only when it differs from `class_purchased`        |
-| `upgrade`           | `Upgrade`    | no       | `GUC`                        | How the flight was upgraded, left out when it wasn't            |
-| `usd_cents`         | integer      | no       | `14740`                      | Cash paid for the reservation, in cents                         |
-| `points`            | integer      | no       | `44200`                      | Miles or points paid for the reservation                        |
-| `accruals`          | integer      | no       | `700`                        | Miles earned for the reservation                                |
-| `purchased_on`      | string       | no       | `2026-11-29`                 | Purchase date, `YYYY-MM-DD`                                     |
-| `credit_expires_on` | string       | no       | `2027-09-23`                 | Date the travel credit from this ticket expires, `YYYY-MM-DD`   |
+| Field                 | Type         | Required | Example                      | Description                                                     |
+| --------------------- | ------------ | -------- | ---------------------------- | --------------------------------------------------------------- |
+| `id`                  | string       | yes      | `2027-01-19-DL-BOS-JFK-0605` | Flight ref (see [Item id](#item-id))                            |
+| `date`                | string       | yes      | `2027-01-19`                 | Date of the first departure, local to its airport, `YYYY-MM-DD` |
+| `sched_dep`           | string       | yes      | `06:05`                      | Scheduled time of the first departure, local, 24-hour `HH:MM`   |
+| `airline`             | `Airline`    | yes      | `DL`                         | Airline the reservation is with                                 |
+| `flight_number`       | string       | no       | `2105`                       | Number of the first flight, without the airline code            |
+| `pnr`                 | string       | no       | `JEAQ3N`                     | Reservation code (PNR) from the airline                         |
+| `from`                | `Airport`    | yes      | `BOS`                        | Origin airport                                                  |
+| `to`                  | `Airport`    | yes      | `JFK`                        | Final destination airport                                       |
+| `status`              | `Status`     | yes      | `booked`                     | Reservation status                                              |
+| `intended`            | boolean      | no       | `true`                       | Picked for travel, only for `booked` reservations               |
+| `monitoring`          | boolean      | no       | `true`                       | Being monitored, only for `open` or `booked` reservations       |
+| `travel_type`         | `TravelType` | yes      | `commute`                    | Purpose of the trip                                             |
+| `class_purchased`     | `Cabin`      | yes      | `economy`                    | Cabin booked                                                    |
+| `class_flown`         | `Cabin`      | no       | `premium_economy`            | Cabin flown, only when it differs from `class_purchased`        |
+| `upgrade`             | `Upgrade`    | no       | `GUC`                        | How the flight was upgraded, left out when it wasn't            |
+| `usd_cents`           | integer      | no       | `14740`                      | Cash paid for the reservation, in cents                         |
+| `reference_usd_cents` | integer      | no       | `14740`                      | Price to compare current fares with, in cents                   |
+| `points`              | integer      | no       | `44200`                      | Miles or points paid for the reservation                        |
+| `accruals`            | integer      | no       | `700`                        | Miles earned for the reservation                                |
+| `purchased_on`        | string       | no       | `2026-11-29`                 | Purchase date, `YYYY-MM-DD`                                     |
+| `credit_expires_on`   | string       | no       | `2027-09-23`                 | Date the travel credit from this ticket expires, `YYYY-MM-DD`   |
 
 Money is stored in integer cents.
 
