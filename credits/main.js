@@ -16,7 +16,6 @@ import {
   creditBalances,
 } from "../lib/credits.js";
 import { getFlights } from "../lib/flights.js";
-import { offerMovePoints } from "./move-points.js";
 
 const $status = $("status");
 const money = (cents) => esc(usd.format(dollars(cents)));
@@ -269,7 +268,6 @@ async function loadCredits(auth) {
       getFlights(token),
     ]);
     render(credits, transactions, flights);
-    offerMovePoints(transactions, auth.getToken, () => loadCredits(auth));
   } catch (e) {
     console.error("Couldn't load credits", e);
     $credits.textContent = `Couldn't load credits: ${e.message || e}`;
