@@ -19,6 +19,7 @@ trip, which can include connecting flights.
 | `to`                | `Airport`    | yes      | `JFK`                        | Final destination airport                                       |
 | `status`            | `Status`     | yes      | `booked`                     | Reservation status                                              |
 | `intended`          | boolean      | no       | `true`                       | Picked for travel, only for `booked` reservations               |
+| `monitoring`        | boolean      | no       | `true`                       | Being monitored, only for `open` or `booked` reservations       |
 | `travel_type`       | `TravelType` | yes      | `commute`                    | Purpose of the trip                                             |
 | `class_purchased`   | `Cabin`      | yes      | `economy`                    | Cabin booked                                                    |
 | `class_flown`       | `Cabin`      | no       | `premium_economy`            | Cabin flown, only when it differs from `class_purchased`        |
@@ -81,14 +82,14 @@ airport list the site already uses, rather than a list kept by hand.
 
 ### `Status`
 
-| Value       | Meaning                      |
-| ----------- | ---------------------------- |
-| `watching`  | Watching fares, not ticketed |
-| `booked`    | Ticketed, not flown yet      |
-| `flown`     | Flown                        |
-| `cancelled` | Cancelled                    |
+| Value       | Meaning                 |
+| ----------- | ----------------------- |
+| `open`      | Not ticketed yet        |
+| `booked`    | Ticketed, not flown yet |
+| `flown`     | Flown                   |
+| `cancelled` | Cancelled               |
 
-Ticketing changes `watching` to `booked`, and `booked` becomes `flown`
+Ticketing changes `open` to `booked`, and `booked` becomes `flown`
 after travel.
 When a flight is cancelled, its status becomes `cancelled` and the item is
 kept, so transactions can reference it.
@@ -99,6 +100,13 @@ kept, so transactions can reference it.
 currently picked for travel. It can be switched on and off as plans change
 without changing the status. It isn't stored on other statuses (sent as
 `null` when a reservation stops being `booked`).
+
+### Monitoring
+
+`monitoring` is a separate yes/no on an `open` or `booked` reservation that is
+being monitored. It can be switched on and off without changing the status,
+and stays on when an `open` reservation is `booked`. It isn't stored on other
+statuses (sent as `null` when a reservation is flown or cancelled).
 
 ### `TravelType`
 

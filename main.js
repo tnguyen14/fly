@@ -21,6 +21,7 @@ import {
   dayOf,
   getFlights,
   isIntended,
+  isMonitoring,
   weekOf,
   yearOf,
 } from "./lib/flights.js";
@@ -180,6 +181,12 @@ function cost({ usd_cents: cents, points }) {
 const flightNumber = (f) =>
   f.flight_number ? esc(`${f.airline} ${f.flight_number}`) : "";
 
+// A small eye after the route of a flight that is being monitored.
+const monitoringIcon = (f) =>
+  isMonitoring(f)
+    ? `<span class="monitoring" title="Monitoring" role="img" aria-label="Monitoring"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" /><circle cx="8" cy="8" r="2" /></svg></span>`
+    : "";
+
 // Columns of the flights table, in order: header, cell HTML, HTML shown under
 // it when the row is expanded (if any), and whether the header is left blank,
 // so the column is only as wide as its values (AA, DL, 🏢, 🧳 make the column
@@ -188,7 +195,11 @@ const flightNumber = (f) =>
 const COLUMNS = [
   { label: "Date", cell: dayAndDate },
   { label: "Airline", noHeader: true, cell: (f) => airlinePill(f.airline) },
-  { label: "Route", cell: route, detail: flightNumber },
+  {
+    label: "Route",
+    cell: (f) => route(f) + monitoringIcon(f),
+    detail: flightNumber,
+  },
   {
     label: "Sched. Dep.",
     cell: (f) => text(formatTime12(f.sched_dep)),
@@ -224,10 +235,11 @@ const editButton = (f) =>
   `<button class="edit-btn" type="button" aria-label="${esc(`Edit ${formatFlightDate(f.date)} ${f.from} to ${f.to}`)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3z" /></svg></button>`;
 
 // Upcoming reservations that aren't simply booked have a look of their own
-// (in style.css), with the word on hover.
-const MARKS = { intended: "Intended", watching: STATUSES.watching };
+// (in style.css), with the word on hover. An expanded row has the class
+// `open`, so an open reservation is `unbooked`.
+const MARKS = { intended: "Intended", unbooked: STATUSES.open };
 const markOf = (f) =>
-  isIntended(f) ? "intended" : f.status === "watching" ? "watching" : "";
+  isIntended(f) ? "intended" : f.status === "open" ? "unbooked" : "";
 
 function flightsTable(groups) {
   // Leave out optional columns that no flight has a value for (e.g. Credit
@@ -439,7 +451,7 @@ function summaries(upcoming, flown) {
 }
 
 // Not flown yet.
-const UPCOMING = new Set(["watching", "booked"]);
+const UPCOMING = new Set(["open", "booked"]);
 
 // Reservations from the lists API, and the id of the one open in the editor.
 let flights = [];
