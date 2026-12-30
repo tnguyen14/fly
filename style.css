@@ -1333,7 +1333,7 @@ html:has(.editor:modal) {
   outline-offset: 2px;
 }
 
-/* Payment methods in the transaction form
+/* Entries in the transaction form
    (credits/transaction-form.js). */
 .payments,
 .payment,

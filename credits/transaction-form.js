@@ -18,7 +18,7 @@ import {
 import { TRAVEL_ICONS, byNewest } from "../lib/flights.js";
 
 // The form to record a transaction. Only a Purchase for now, of a flight that is already in the list (see
-// docs/flight-credit-proposal.md). Each payment method becomes an entry. It
+// docs/flight-credit-proposal.md). Each entry is one way it was paid. It
 // opens in the same panel as the flight form, and doesn't change the flight.
 
 const CARD = "liabilities:card:delta-amex";
@@ -64,9 +64,9 @@ const FORM = `
           ${input("Points", "points", 'inputmode="numeric" placeholder="0"')}
         </div>
         <div class="field-set" role="group" aria-labelledby="payLabel">
-          <span class="field-label" id="payLabel">Payment methods</span>
+          <span class="field-label" id="payLabel">Entries</span>
           <div class="payments"></div>
-          <button class="btn" type="button" data-action="add">+ Add payment method</button>
+          <button class="btn" type="button" data-action="add">+ Add entry</button>
           <p class="payment-total" role="status"><span>Total</span> <output></output></p>
         </div>
         ${input("Notes", "notes")}
@@ -90,9 +90,9 @@ const FORM = `
 const PAYMENT = `
   <div class="payment">
     <div class="payment-row">
-      <select data-field="method" aria-label="Payment method" required></select>
+      <select data-field="method" aria-label="Paid with" required></select>
       <label class="field"><input data-field="amount" aria-label="Amount" inputmode="decimal" autocomplete="off" placeholder="0.00" required /></label>
-      <button class="payment-remove" type="button" data-action="remove" aria-label="Remove payment method">✕</button>
+      <button class="payment-remove" type="button" data-action="remove" aria-label="Remove entry">✕</button>
     </div>
     <div class="payment-left" hidden>
       <label class="field"><span class="field-label"></span><select data-field="left"><option value="new">Moves to a new credit</option><option value="same">Stays on this credit</option></select></label>
@@ -270,7 +270,7 @@ export function createTransactionForm($dialog, options) {
       .filter(Boolean)
       .join(" · ");
 
-  // Draw the choices of every payment method again, keeping what is picked.
+  // Draw the choices of every entry again, keeping what is picked.
   // One that was picked already can't be picked twice.
   function drawMethods() {
     const { own, other } = openCredits();
@@ -483,7 +483,7 @@ export function createTransactionForm($dialog, options) {
     const { points, payments } = refresh();
     if (!pending) {
       if (!payments.length) {
-        showError("Add a payment method.");
+        showError("Add an entry.");
         return;
       }
       pending = buildPurchase(
@@ -558,7 +558,7 @@ export function createTransactionForm($dialog, options) {
           drawMethods();
           refresh();
           showError(
-            "Something else was recorded since you opened this page. Check the payment methods, then save again.",
+            "Something else was recorded since you opened this page. Check the entries, then save again.",
           );
           return;
         }
