@@ -59,7 +59,6 @@ const FORM = `
         <div class="pair-row" data-part="points">
           ${input("Points", "points", 'inputmode="numeric" placeholder="0"')}
         </div>
-        <p class="editor-note" data-part="note" role="status" hidden>Saving this also marks the flight as cancelled.</p>
         <div class="field-set" role="group" aria-labelledby="entriesLabel">
           <span class="field-label" id="entriesLabel">Entries</span>
           <div class="entries"></div>
@@ -241,7 +240,6 @@ export function createTransactionForm($dialog, options) {
     fields.ticketNumber.value = isPurchase
       ? ""
       : (history.get(f?.id)?.ticketNumber ?? "");
-    part("note").hidden = isPurchase || f?.status !== "booked";
     // A refund's entries are for one flight: its airline and travel type.
     if (!isPurchase) {
       if (refundOf !== fields.flight.value) entries = [];

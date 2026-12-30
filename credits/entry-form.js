@@ -131,12 +131,12 @@ export function createEntryForm($dialog, { accountName }) {
     const { airline, travel_type } = flight;
     const newCredit = (a) => [
       NEW_CREDIT + a,
-      `${poolLabel(a, travel_type)} · New credit`,
+      `New credit · ${poolLabel(a, travel_type)}`,
     ];
     return (
-      options([newCredit(airline), [CARD, accountName(CARD)]]) +
+      options([newCredit(airline), [CARD, `Refund · ${accountName(CARD)}`]]) +
       group(
-        "Credit of another airline",
+        "New credit of another airline",
         airlines.filter((a) => a !== airline).map(newCredit),
       )
     );
@@ -159,7 +159,9 @@ export function createEntryForm($dialog, { accountName }) {
     current = options_;
     const { entry, credits, refund } = current;
     $form.reset();
-    $("#entryMethod").textContent = refund ? "Refund to" : "Paid with";
+    $("#entryMethod").textContent = refund
+      ? "Refund or new credit"
+      : "Paid with";
     if (refund) {
       fields.method.innerHTML = refundMethods(refund);
       if (entry)
