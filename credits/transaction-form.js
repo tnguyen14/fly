@@ -262,33 +262,35 @@ export function createTransactionForm($dialog, options) {
 
   // ---- Choices ----
 
+  // Flights that can be purchased, or those with a purchase to cancel.
   function flightOptions() {
-    const isActive = (f) => ["booked", "flown"].includes(f.status);
     const isBought = (f) => history.get(f.id)?.isBought;
-    const [labels, groupOf] =
+    const [label, statuses, isListed] =
       type === "Purchase"
-        ? [["No purchase yet"], (f) => isActive(f) && !isBought(f) && labels[0]]
+        ? [
+            "Flights without purchase transaction",
+            ["booked", "flown"],
+            (f) => !isBought(f),
+          ]
         : [
-            ["Cancelled, no refund yet", "Purchase recorded", "Others"],
-            (f) =>
-              isActive(f)
-                ? labels[isBought(f) ? 1 : 2]
-                : f.status === "cancelled" && labels[isBought(f) ? 0 : 2],
+            "Flights with purchase transaction",
+            ["booked", "flown", "cancelled"],
+            isBought,
           ];
-    const groups = Map.groupBy([...getData().flights].sort(byNewest), groupOf);
-    const option = (f) =>
-      `<option value="${esc(f.id)}">${esc(
-        `${formatDate(f.date)} ${f.airline} ${f.from} → ${f.to} ${f.sched_dep ?? ""} ${TRAVEL_ICONS[f.travel_type] ?? ""}`,
-      )}</option>`;
+    const options = getData()
+      .flights.filter((f) => statuses.includes(f.status) && isListed(f))
+      .sort(byNewest)
+      .map(
+        (f) =>
+          `<option value="${esc(f.id)}">${esc(
+            `${formatDate(f.date)} ${f.airline} ${f.from} → ${f.to} ${f.sched_dep ?? ""} ${TRAVEL_ICONS[f.travel_type] ?? ""}`,
+          )}</option>`,
+      );
     return (
       `<option value="">Choose…</option>` +
-      labels
-        .filter((label) => groups.has(label))
-        .map(
-          (label) =>
-            `<optgroup label="${label}">${groups.get(label).map(option).join("")}</optgroup>`,
-        )
-        .join("")
+      (options.length
+        ? `<optgroup label="${label}">${options.join("")}</optgroup>`
+        : "")
     );
   }
 
