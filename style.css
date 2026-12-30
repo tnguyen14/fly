@@ -1333,80 +1333,93 @@ html:has(.editor:modal) {
   outline-offset: 2px;
 }
 
-/* Entries in the transaction form
-   (credits/transaction-form.js). */
-.payments,
-.payment,
-.payment-left {
+/* Entries in the transaction form (credits/transaction-form.js). Pressing one
+   opens it in the entry form. */
+.entries {
   display: grid;
+}
+.entries:empty {
+  display: none;
+}
+.entry,
+.entries-total {
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0, 1fr) 0.875rem;
+  align-items: start;
   gap: 0.625rem;
+  padding: 0.625rem 0;
+  font: 400 0.8125rem/1.5 var(--sans);
+  text-align: left;
 }
-.payment-left {
-  padding: 0 0 0.5rem 0.75rem;
-  border-left: 2px solid var(--border);
-}
-/* What it was paid with, and the amount under it. From 60em the panel has room
-   for both on one line. */
-.payment-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 2.25rem;
-  align-items: center;
-  gap: 0.5rem;
-}
-.payment-row select {
-  grid-column: 1 / -1;
-}
-.payment-amount {
-  grid-template-columns: 1fr 8rem;
-  align-items: center;
-  padding-left: 0.625rem;
-}
-.payment-row input {
-  text-align: right;
-}
-.payment-remove {
-  height: 2.25rem;
-  padding: 0;
+.entry {
   border: 0;
-  border-radius: 0.5rem;
+  border-bottom: 1px solid var(--line);
   background: none;
-  font: 400 1rem var(--sans);
-  color: var(--muted);
+  color: inherit;
   cursor: pointer;
 }
-.payment-remove:focus-visible {
+.entry:hover {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.entry:focus-visible {
   outline: 2px solid var(--accent);
 }
-.payment-total {
-  display: flex;
-  justify-content: space-between;
-  /* In line with the amounts, which have a remove button after them. */
-  padding-right: calc(2.75rem + 0.625rem);
+.entry-amount {
+  font-family: var(--mono);
+  text-align: right;
+}
+.entry-detail {
+  display: block;
+  font: 400 0.75rem/1.6 var(--mono);
+  color: var(--muted);
+}
+.entry-edit {
+  color: var(--muted);
+}
+.entries-total {
   font-weight: 600;
 }
 
-@media (min-width: 60em) {
-  #transaction {
-    width: 32rem;
-  }
-  .payment-row {
-    grid-template-columns: minmax(0, 1fr) 5.5rem 1.75rem;
-  }
-  .payment-row select {
-    grid-column: auto;
-  }
-  .payment-amount {
-    display: block;
-    padding: 0;
-  }
-  .payment-amount .field-label {
-    /* Read by screen readers, but not shown. */
-    position: absolute;
-    clip-path: inset(50%);
-  }
-  .payment-total {
-    padding-right: calc(2.25rem + 0.625rem);
-  }
+/* The entry form (credits/entry-form.js): a small window over the transaction
+   form. */
+.editor.entry-form {
+  inset: 0;
+  width: min(24rem, calc(100% - 1rem));
+  height: fit-content;
+  max-height: calc(100% - 2rem);
+  margin: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 24%);
+}
+.entry-form::backdrop {
+  background: rgb(0 0 0 / 32%);
+}
+.entry-form form,
+.entry-left {
+  display: grid;
+  gap: 0.875rem;
+}
+.entry-form form {
+  padding: 1.25rem 1rem;
+}
+.entry-form h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.entry-left {
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--border);
+}
+.entry-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.625rem;
+}
+.entry-actions .danger {
+  margin-right: auto;
 }
 
 /* Credits */

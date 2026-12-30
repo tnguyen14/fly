@@ -267,6 +267,7 @@ function setUpForm(auth) {
   const form = createTransactionForm($("transaction"), {
     getToken: () => auth.getToken(),
     getData: () => data,
+    accountTag,
     accountName: (account) => ACCOUNTS[account]?.[0] ?? account,
     onChange: ({ saved, ...changes }) => {
       data = { ...data, ...changes };

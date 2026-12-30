@@ -1,5 +1,5 @@
 import { esc } from "../lib/common.js";
-import { dollars, formatDate, travelLabel, usd } from "../lib/cells.js";
+import { dollars, formatDate, usd } from "../lib/cells.js";
 import {
   createCredit,
   createTransaction,
@@ -7,23 +7,14 @@ import {
   getCredits,
   getTransactions,
 } from "../lib/credits.js";
-import {
-  PANEL_QUERY,
-  formatWhole,
-  input,
-  parseCents,
-  parseWhole,
-  today,
-} from "../lib/editor.js";
+import { PANEL_QUERY, input, today } from "../lib/editor.js";
 import { TRAVEL_ICONS, byNewest } from "../lib/flights.js";
+import { createEntryForm } from "./entry-form.js";
 
 // The form to record a transaction (see docs/flight-credit-proposal.md). Only a
-// Purchase for now, of a flight that is already in the list. Each entry is one
-// way it was paid. It opens in the same panel as the flight form, and doesn't
+// Purchase for now, of a flight that is already in the list. Its
+// entries are added in a form of their own (entry-form.js). It opens in the same panel as the flight form, and doesn't
 // change the flight.
-
-const CARD = "liabilities:card:delta-amex";
-const ACCOUNTS = [CARD, "assets:cash"];
 
 // Each type, and whether the form can record it yet.
 const TYPES = {
@@ -32,10 +23,6 @@ const TYPES = {
   Exchange: false,
   Transfer: false,
 };
-
-// Airlines that keep the rest of a used credit under its number. The others
-// issue a new credit for it.
-const KEEPS_NUMBER = new Set(["UA"]);
 
 const money = (cents) => usd.format(dollars(cents));
 
@@ -61,14 +48,10 @@ const FORM = `
           ${input("Purchased on", "date", 'type="date" required')}
           ${input("Ticket number", "ticketNumber", 'inputmode="numeric" spellcheck="false"')}
         </div>
-        <div class="pair-row">
-          ${input("Points", "points", 'inputmode="numeric" placeholder="0"')}
-        </div>
-        <div class="field-set" role="group" aria-labelledby="payLabel">
-          <span class="field-label" id="payLabel">Entries</span>
-          <div class="payments"></div>
+        <div class="field-set" role="group" aria-labelledby="entriesLabel">
+          <span class="field-label" id="entriesLabel">Entries</span>
+          <div class="entries"></div>
           <button class="btn" type="button" data-action="add">+ Add entry</button>
-          <p class="payment-total" role="status"><span>Total</span> <output></output></p>
         </div>
         ${input("Notes", "notes")}
       </div></fieldset>
@@ -88,49 +71,29 @@ const FORM = `
     </fieldset>
   </form>`;
 
-const PAYMENT = `
-  <div class="payment">
-    <div class="payment-row">
-      <select data-field="method" aria-label="Paid with" required></select>
-      <label class="field payment-amount"><span class="field-label">Amount</span><input data-field="amount" inputmode="decimal" autocomplete="off" placeholder="0.00" required /></label>
-      <button class="payment-remove" type="button" data-action="remove" aria-label="Remove entry">✕</button>
-    </div>
-    <div class="payment-left" hidden>
-      <label class="field"><span class="field-label"></span><select data-field="left"><option value="new">Moves to a new credit</option><option value="same">Stays on this credit</option></select></label>
-      <div class="pair-row">
-        <label class="field"><span class="field-label">New credit number</span><input data-field="number" inputmode="numeric" autocomplete="off" spellcheck="false" /></label>
-        <label class="field"><span class="field-label">Expires</span><input data-field="expires" type="date" /></label>
-      </div>
-    </div>
-  </div>`;
-
 const nextId = (prefix, items) =>
   Math.max(0, ...items.map((i) => Number(i.id.slice(prefix.length)) || 0)) + 1;
 
 /**
  * The transaction for a purchase, and the credits issued for what is left of
- * those it used. Each payment is `{ account, amount }`, and for a credit also
- * `credit` and, if the rest moves to a new one, `issued`.
+ * those it used. `entries` are as entry-form.js gives them.
  */
 export function buildPurchase(purchase, { transactions, credits }) {
-  const { flight, date, ticketNumber, points, notes, payments } = purchase;
+  const { flight, date, ticketNumber, notes } = purchase;
   const id = `tr-${nextId("tr-", transactions)}`;
   const purpose = flight.travel_type;
-  // Points go with what was paid along with them, usually fees on a card.
-  const withPoints = Math.max(
-    0,
-    payments.findIndex((p) => !p.credit),
+  const entries = purchase.entries.map(
+    ({ account, credit, amount, points }, i) => ({
+      entryId: i + 1,
+      credit: account,
+      debit: `expenses:flight:${purpose}`,
+      amount,
+      ...(points && { points }),
+      ...(credit && { usedCreditId: credit.id }),
+    }),
   );
-  const entries = payments.map(({ account, credit, amount }, i) => ({
-    entryId: i + 1,
-    credit: account,
-    debit: `expenses:flight:${purpose}`,
-    amount,
-    ...(points && i === withPoints && { points }),
-    ...(credit && { usedCreditId: credit.id }),
-  }));
   let number = nextId("cr-", credits);
-  const issued = payments.flatMap(({ credit, issued }, i) => {
+  const issued = purchase.entries.flatMap(({ credit, issued }, i) => {
     if (!issued) return [];
     const creditId = `cr-${number++}`;
     return {
@@ -181,34 +144,35 @@ const isSaved = (item, stored) =>
  * - getData(): the `{ transactions, credits, flights }` on the page
  * - onChange(changes): called with the new `transactions` and `credits`, and
  *   the `saved` transaction once all of the purchase is stored
- * - accountName(account): what an account shows as
+ * - accountName(account): what an account shows as in text
+ * - accountTag(account): what it shows as in HTML
  */
 export function createTransactionForm($dialog, options) {
-  const { getToken, getData, onChange, accountName } = options;
+  const { getToken, getData, onChange, accountName, accountTag } = options;
   $dialog.innerHTML = FORM;
   const $ = (selector) => $dialog.querySelector(selector);
   const part = (name) => $(`[data-part="${name}"]`);
   const $form = $("form");
   const $all = $(".editor-all");
   const $body = part("body");
-  const $payments = $(".payments");
+  const $entries = $(".entries");
+  const $entry = document.createElement("dialog");
+  $entry.className = "editor entry-form";
+  $entry.setAttribute("aria-labelledby", "entryTitle");
+  $dialog.after($entry);
+  const entryForm = createEntryForm($entry, { accountName });
   const fields = $form.elements;
   const panel = matchMedia(PANEL_QUERY);
 
   let isOpen = false;
   let opener = null;
   let isDirty = false;
+  let entries = []; // As entry-form.js gives them.
   let remaining = new Map(); // What is left of each credit, by id.
   let pending = null; // A purchase whose transaction was sent, to finish.
 
   const flight = () =>
     getData().flights.find((f) => f.id === fields.flight.value);
-  const creditOf = (method) => getData().credits.find((c) => c.id === method);
-  const rows = () =>
-    [...$payments.children].map(($row) => ({
-      $row,
-      field: (name) => $row.querySelector(`[data-field="${name}"]`),
-    }));
 
   // ---- Choices ----
 
@@ -244,135 +208,101 @@ export function createTransactionForm($dialog, options) {
   // The credits with money left that hadn't expired when the flight was
   // purchased, soonest to expire first. Those of other airlines come last:
   // some can pay for a partner's flight.
-  function openCredits() {
+  function openCredits(entry) {
     const date = fields.date.value || today();
     const airline = flight()?.airline;
+    const used = new Set(
+      entries.filter((e) => e !== entry).map((e) => e.credit?.id),
+    );
     const open = getData()
       .credits.filter(
         (c) =>
           remaining.get(c.id) > 0 &&
+          !used.has(c.id) &&
           (!c.expirationDate || c.expirationDate >= date),
       )
       .sort((a, b) =>
         (a.expirationDate ?? "9").localeCompare(b.expirationDate ?? "9"),
       );
     return {
-      own: open.filter((c) => c.airline === airline),
-      other: open.filter((c) => c.airline !== airline),
+      own: open.filter((c) => !airline || c.airline === airline),
+      other: open.filter((c) => airline && c.airline !== airline),
     };
   }
 
-  const creditLabel = (c) =>
-    [
-      `🎫 ${c.airline} ${travelLabel(c.purpose)} ${TRAVEL_ICONS[c.purpose] ?? ""}`,
-      money(remaining.get(c.id)),
-      c.expirationDate && formatDate(c.expirationDate),
-    ]
-      .filter(Boolean)
-      .join(" · ");
+  // ---- Entries ----
 
-  // Draw the choices of every entry again, keeping what is picked.
-  // One that was picked already can't be picked twice.
-  function drawMethods() {
-    const { own, other } = openCredits();
-    const all = rows();
-    const picked = new Set(all.map(({ field }) => field("method").value));
-    const group = (label, options) =>
-      options.length
-        ? `<optgroup label="${label}">${options
-            .map(
-              ([value, text]) =>
-                `<option value="${esc(value)}">${esc(text)}</option>`,
-            )
-            .join("")}</optgroup>`
-        : "";
-    const credits = (list) => list.map((c) => [c.id, creditLabel(c)]);
-    const html =
-      `<option value="">Choose…</option>` +
-      group("Credits", credits(own)) +
-      group(
-        "Card or cash",
-        ACCOUNTS.map((a) => [a, accountName(a)]),
-      ) +
-      group("Credits of other airlines", credits(other));
-    for (const { field } of all) {
-      const $method = field("method");
-      const { value } = $method;
-      $method.innerHTML = html;
-      $method.value = value;
-      // It may be gone, when the date changed to after it expired.
-      if ($method.selectedIndex < 0) $method.value = "";
-      for (const option of $method.options)
-        option.disabled =
-          option.value !== "" &&
-          option.value !== value &&
-          picked.has(option.value);
-    }
+  // Why an entry can't be saved as it is: its credit may have been used since,
+  // or the date changed to after it expired.
+  function problem({ credit, amount, issued, keepsRest }) {
+    if (!credit) return "";
+    const available = remaining.get(credit.id) ?? 0;
+    const { expirationDate } = credit;
+    if (expirationDate && expirationDate < fields.date.value)
+      return `This credit expired on ${formatDate(expirationDate)}.`;
+    const expected = amount + (issued?.amount ?? 0);
+    return available < expected || (!keepsRest && available !== expected)
+      ? `This credit has ${money(available)} left.`
+      : "";
   }
 
-  function addPayment(method = "") {
-    $payments.insertAdjacentHTML("beforeend", PAYMENT);
-    const $method = $payments.lastElementChild.querySelector(
-      '[data-field="method"]',
-    );
-    // Its real choices are drawn next.
-    $method.innerHTML = `<option value="${esc(method)}"></option>`;
-    drawMethods();
-    return $method;
+  function entryRow(entry, i) {
+    const { account, amount, points, credit, issued, keepsRest } = entry;
+    const f = flight();
+    const line = (label, ...details) =>
+      `<div class="entry-detail">${esc([label, details.filter(Boolean).join(" · ")].join(" "))}</div>`;
+    const expires = (date) => date && formatDate(date);
+    const left = credit && remaining.get(credit.id) - amount;
+    const error = problem(entry);
+    return `
+      <button class="entry" type="button" data-action="edit" data-index="${i}">
+        <span class="entry-amount">${money(amount)}${points ? `<span class="entry-detail">${points.toLocaleString("en-US")}</span>` : ""}</span>
+        <span>
+          ${accountTag(account)}${f ? ` <span class="route-arrow" aria-label="to">→</span> ${accountTag(`expenses:flight:${f.travel_type}`)}` : ""}
+          ${credit ? line("Used", formatDate(credit.issuedDate), money(remaining.get(credit.id)), expires(credit.expirationDate)) : ""}
+          ${issued ? line("New", money(issued.amount), expires(issued.expirationDate)) : ""}
+          ${keepsRest ? line("Left", money(left)) : ""}
+          ${error ? `<div class="editor-error">${esc(error)}</div>` : ""}
+        </span>
+        <span class="entry-edit" aria-hidden="true">✎</span>
+      </button>`;
   }
 
-  // ---- Values ----
+  function drawEntries() {
+    const total = entries.reduce((n, e) => n + e.amount, 0);
+    $entries.innerHTML =
+      entries.map(entryRow).join("") +
+      (entries.length
+        ? `<p class="entries-total"><span class="entry-amount">${money(total)}</span> <span>Total</span></p>`
+        : "");
+  }
 
-  // What each row pays.
-  function readPayments() {
-    return rows().map((row) => {
-      const method = row.field("method").value;
-      const credit = creditOf(method);
-      return {
-        ...row,
-        method,
-        credit,
-        account: credit
-          ? `assets:credit:${credit.airline}:${credit.purpose}`
-          : method,
-        available: credit ? remaining.get(credit.id) : null,
-        amount: parseCents(row.field("amount").value),
-      };
+  function editEntry(entry) {
+    const change = (list, focus) => {
+      entries = list;
+      isDirty = true;
+      pending = null;
+      showError("");
+      drawEntries();
+      (focus ?? $('[data-action="add"]')).focus();
+    };
+    entryForm.open({
+      entry,
+      credits: openCredits(entry),
+      remaining,
+      onSave: (saved) =>
+        change(
+          entry
+            ? entries.map((e) => (e === entry ? saved : e))
+            : [...entries, saved],
+        ),
+      onRemove: () => change(entries.filter((e) => e !== entry)),
     });
   }
 
-  function refresh() {
-    const points = parseWhole(fields.points.value);
-    fields.points.setCustomValidity(
-      points === null || points >= 0 ? "" : "Enter a whole number.",
-    );
-    const payments = readPayments();
-    let total = 0;
-    for (const { $row, field, credit, available, amount } of payments) {
-      total += amount || 0;
-      const left = credit ? available - amount : 0;
-      field("amount").setCustomValidity(
-        left < 0
-          ? `This credit has ${money(available)} left.`
-          : amount === null || amount > 0
-            ? ""
-            : "Enter an amount above zero.",
-      );
-      const $left = $row.querySelector(".payment-left");
-      const hasLeft = left > 0 && amount > 0;
-      $left.hidden = !hasLeft;
-      if (hasLeft)
-        $left.querySelector(".field-label").textContent =
-          `${money(left)} is left on this credit`;
-      $left.querySelector(".pair-row").hidden = field("left").value !== "new";
-    }
-    $(".payment-total output").textContent = money(total);
-    return { points, payments };
-  }
-
   function showError(message) {
-    $(".editor-error").textContent = message;
-    $(".editor-error").hidden = !message;
+    $(".editor-foot .editor-error").textContent = message;
+    $(".editor-foot .editor-error").hidden = !message;
   }
 
   // ---- Opening and closing ----
@@ -404,9 +334,8 @@ export function createTransactionForm($dialog, options) {
     $body.disabled = false;
     fields.flight.innerHTML = flightOptions();
     fields.date.value = today();
-    $payments.innerHTML = "";
-    addPayment(CARD);
-    refresh();
+    entries = [];
+    drawEntries();
     showError("");
     confirmDiscard(false);
     isOpen = true;
@@ -418,6 +347,7 @@ export function createTransactionForm($dialog, options) {
   function close() {
     if (!isOpen) return;
     isOpen = false;
+    entryForm.close();
     if ($dialog.open) $dialog.close();
     opener?.focus();
   }
@@ -430,6 +360,7 @@ export function createTransactionForm($dialog, options) {
 
   panel.addEventListener("change", () => {
     if (!isOpen) return;
+    entryForm.close();
     $dialog.close();
     show();
   });
@@ -481,10 +412,13 @@ export function createTransactionForm($dialog, options) {
   }
 
   async function save() {
-    const { points, payments } = refresh();
     if (!pending) {
-      if (!payments.length) {
+      if (!entries.length) {
         showError("Add an entry.");
+        return;
+      }
+      if (entries.some(problem)) {
+        showError("Fix or remove the entries that can't be used.");
         return;
       }
       pending = buildPurchase(
@@ -492,22 +426,8 @@ export function createTransactionForm($dialog, options) {
           flight: flight(),
           date: fields.date.value,
           ticketNumber: fields.ticketNumber.value.replace(/\s/g, ""),
-          points,
           notes: fields.notes.value.trim(),
-          payments: payments.map(
-            ({ account, credit, available, amount, field }) => ({
-              account,
-              credit,
-              amount,
-              issued: credit &&
-                amount < available &&
-                field("left").value === "new" && {
-                  amount: available - amount,
-                  creditNumber: field("number").value.replace(/\s/g, ""),
-                  expirationDate: field("expires").value,
-                },
-            }),
-          ),
+          entries,
         },
         getData(),
       );
@@ -556,8 +476,7 @@ export function createTransactionForm($dialog, options) {
             credit.id = credit.creditId = `cr-${number++}`;
         } else {
           pending = null;
-          drawMethods();
-          refresh();
+          drawEntries();
           showError(
             "Something else was recorded since you opened this page. Check the entries, then save again.",
           );
@@ -581,29 +500,14 @@ export function createTransactionForm($dialog, options) {
     e.preventDefault();
     save();
   });
-  $form.addEventListener("input", (e) => {
+  $form.addEventListener("input", () => {
     isDirty = true;
     if (!pending?.isTransactionSaved) pending = null;
-    refresh();
   });
   $form.addEventListener("change", (e) => {
-    const { name, dataset, value } = e.target;
-    if (name === "flight") {
-      const f = flight();
-      fields.date.value = f?.purchased_on ?? today();
-      fields.points.value = formatWhole(f?.points);
-    }
-    if (dataset.field === "method") {
-      const $row = e.target.closest(".payment");
-      const get = (field) => $row.querySelector(`[data-field="${field}"]`);
-      const credit = creditOf(value);
-      get("left").value = KEEPS_NUMBER.has(credit?.airline) ? "same" : "new";
-      get("number").value = "";
-      get("expires").value = credit?.expirationDate ?? "";
-    }
-    if (["flight", "date"].includes(name) || dataset.field === "method")
-      drawMethods();
-    refresh();
+    if (e.target.name === "flight")
+      fields.date.value = flight()?.purchased_on ?? today();
+    drawEntries();
   });
   $dialog.addEventListener("click", (e) => {
     const $button = e.target.closest("[data-action]");
@@ -613,17 +517,8 @@ export function createTransactionForm($dialog, options) {
     else if (action === "keep") {
       confirmDiscard(false);
       part("save").focus();
-    } else if (action === "add" || action === "remove") {
-      isDirty = true;
-      pending = null;
-      if (action === "add") addPayment().focus();
-      else {
-        $button.closest(".payment").remove();
-        drawMethods();
-        $('[data-action="add"]').focus();
-      }
-      refresh();
-    }
+    } else if (action === "add") editEntry(null);
+    else if (action === "edit") editEntry(entries[$button.dataset.index]);
   });
 
   return { open };
