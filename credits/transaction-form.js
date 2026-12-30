@@ -9,7 +9,6 @@ import {
 } from "../lib/credits.js";
 import {
   PANEL_QUERY,
-  formatCents,
   formatWhole,
   input,
   parseCents,
@@ -69,7 +68,6 @@ const FORM = `
           <div class="payments"></div>
           <button class="btn" type="button" data-action="add">+ Add payment method</button>
           <p class="payment-total" role="status"><span>Total</span> <output></output></p>
-          <p class="editor-note" data-part="differs" role="status" hidden></p>
         </div>
         ${input("Notes", "notes")}
       </div></fieldset>
@@ -104,25 +102,6 @@ const PAYMENT = `
       </div>
     </div>
   </div>`;
-
-/**
- * Suggest the amounts that weren't typed, from the price of the flight (null if
- * it has none): credits pay first, as much as they have, and the card or cash
- * pays the rest. Each payment is `{ available, typed }`, where `available` is
- * what is left of a credit.
- */
-export function suggestAmounts(price, payments) {
-  if (price == null) return payments.map((p) => p.typed ?? p.available ?? 0);
-  let rest = price - payments.reduce((n, p) => n + (p.typed ?? 0), 0);
-  const amounts = payments.map((p) => p.typed);
-  for (const isCredit of [true, false])
-    payments.forEach((p, i) => {
-      if (p.typed != null || (p.available != null) !== isCredit) return;
-      amounts[i] = Math.max(0, isCredit ? Math.min(p.available, rest) : rest);
-      rest -= amounts[i];
-    });
-  return amounts;
-}
 
 const nextId = (prefix, items) =>
   Math.max(0, ...items.map((i) => Number(i.id.slice(prefix.length)) || 0)) + 1;
@@ -343,12 +322,11 @@ export function createTransactionForm($dialog, options) {
 
   // ---- Values ----
 
-  // What each row pays, with the amounts that weren't typed filled in.
+  // What each row pays.
   function readPayments() {
-    const all = rows().map((row) => {
+    return rows().map((row) => {
       const method = row.field("method").value;
       const credit = creditOf(method);
-      const $amount = row.field("amount");
       return {
         ...row,
         method,
@@ -357,25 +335,9 @@ export function createTransactionForm($dialog, options) {
           ? `assets:credit:${credit.airline}:${credit.purpose}`
           : method,
         available: credit ? remaining.get(credit.id) : null,
-        typed:
-          "typed" in $amount.dataset
-            ? parseCents($amount.value)
-            : method
-              ? null
-              : 0,
+        amount: parseCents(row.field("amount").value),
       };
     });
-    const amounts = suggestAmounts(
-      flight()?.usd_cents ?? null,
-      all.map(({ available, typed }) => ({
-        available,
-        typed: Number.isNaN(typed) ? 0 : typed,
-      })),
-    );
-    return all.map((p, i) => ({
-      ...p,
-      amount: Number.isNaN(p.typed) ? NaN : amounts[i],
-    }));
   }
 
   function refresh() {
@@ -385,20 +347,15 @@ export function createTransactionForm($dialog, options) {
     );
     const payments = readPayments();
     let total = 0;
-    for (const { $row, field, method, credit, available, amount } of payments) {
-      const $amount = field("amount");
-      if (!("typed" in $amount.dataset))
-        $amount.value = method && amount ? formatCents(amount) : "";
+    for (const { $row, field, credit, available, amount } of payments) {
       total += amount || 0;
       const left = credit ? available - amount : 0;
-      $amount.setCustomValidity(
-        !method
-          ? ""
-          : left < 0
-            ? `This credit has ${money(available)} left.`
-            : amount > 0
-              ? ""
-              : "Enter an amount above zero, or remove this payment method.",
+      field("amount").setCustomValidity(
+        left < 0
+          ? `This credit has ${money(available)} left.`
+          : amount === null || amount > 0
+            ? ""
+            : "Enter an amount above zero.",
       );
       const $left = $row.querySelector(".payment-left");
       const hasLeft = left > 0 && amount > 0;
@@ -409,13 +366,6 @@ export function createTransactionForm($dialog, options) {
       $left.querySelector(".pair-row").hidden = field("left").value !== "new";
     }
     $(".payment-total output").textContent = money(total);
-    // The flight has its own price, which this form doesn't change.
-    const price = flight()?.usd_cents;
-    const differs = price != null && total > 0 && total !== price;
-    part("differs").hidden = !differs;
-    if (differs)
-      part("differs").textContent =
-        `The flight's price is ${money(price)}. Saving this doesn't change it.`;
     return { points, payments };
   }
 
@@ -633,10 +583,6 @@ export function createTransactionForm($dialog, options) {
   $form.addEventListener("input", (e) => {
     isDirty = true;
     if (!pending?.isTransactionSaved) pending = null;
-    if (e.target.dataset.field === "amount") {
-      if (e.target.value.trim()) e.target.dataset.typed = "";
-      else delete e.target.dataset.typed;
-    }
     refresh();
   });
   $form.addEventListener("change", (e) => {
@@ -650,8 +596,6 @@ export function createTransactionForm($dialog, options) {
       const $row = e.target.closest(".payment");
       const get = (field) => $row.querySelector(`[data-field="${field}"]`);
       const credit = creditOf(value);
-      get("amount").value = "";
-      delete get("amount").dataset.typed;
       get("left").value = KEEPS_NUMBER.has(credit?.airline) ? "same" : "new";
       get("number").value = "";
       get("expires").value = credit?.expirationDate ?? "";
