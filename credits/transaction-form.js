@@ -18,8 +18,9 @@ import {
 import { ONE_COLUMN } from "../lib/layouts.js";
 import { createEntryForm } from "./entry-form.js";
 
-// The form to record a transaction (see docs/flight-credit-proposal.md) of a
-// flight that is already in the list: a Purchase, or the refund of a Cancel.
+// The form to record a transaction (see docs/flight-credit-proposal.md): the
+// Purchase of a flight that is already in the list, the refund of a Cancel, or
+// a Transfer, which has no flight.
 // Its entries are added in a form of their own (entry-form.js). It opens in the
 // same panel as the flight form. Saving a Cancel also cancels a booked flight;
 // otherwise the flight stays as it is.
@@ -29,7 +30,7 @@ const TYPES = {
   Purchase: true,
   Cancel: true,
   Exchange: false,
-  Transfer: false,
+  Transfer: true,
 };
 
 const money = (cents) => usd.format(dollars(cents));
@@ -51,7 +52,7 @@ const FORM = `
               `<label${isReady ? "" : ' title="Not available yet"'}><input type="radio" name="type" value="${type}" ${isReady ? "" : "disabled"} /><span>${type}</span></label>`,
           )
           .join("")}</div>
-        <label class="field"><span class="field-label">Flight</span><select name="flight" required></select></label>
+        <label class="field" data-part="flight"><span class="field-label">Flight</span><select name="flight" required></select></label>
         <div class="pair-row">
           ${input("", "date", 'type="date" required')}
           ${input("Ticket number", "ticketNumber", 'inputmode="numeric" spellcheck="false"')}
@@ -106,19 +107,19 @@ function flightHistory(transactions) {
 }
 
 /**
- * The transaction for a purchase or a refund, and the credits it issues.
+ * The transaction, and the credits it issues. A Transfer has no `flight`.
  * `entries` are as entry-form.js gives them.
  */
 export function buildTransaction(values, { transactions, credits }) {
   const { type, flight, date, ticketNumber, points, notes } = values;
   const id = `tr-${nextId("tr-", transactions)}`;
-  const purpose = flight.travel_type;
+  const purpose = flight?.travel_type;
   const expense = `expenses:flight:${purpose}`;
-  const entries = values.entries.map(({ account, credit, amount }, i) => ({
+  const entries = values.entries.map(({ account, to, credit, amount }, i) => ({
     entryId: i + 1,
     ...(type === "Cancel"
       ? { credit: expense, debit: account }
-      : { credit: account, debit: expense }),
+      : { credit: account, debit: to ?? expense }),
     amount,
     ...(credit && { usedCreditId: credit.id }),
   }));
@@ -144,8 +145,7 @@ export function buildTransaction(values, { transactions, credits }) {
     date,
     type,
     entries,
-    purpose,
-    flightRefs: [flight.id],
+    ...(flight && { purpose, flightRefs: [flight.id] }),
     ...(points && { points }),
     ...(ticketNumber && { ticketNumber }),
     ...(notes && { notes }),
@@ -220,12 +220,24 @@ export function createTransactionForm($dialog, options) {
     const draft = drafts[type] ?? { entries: [], id };
     ({ entries } = draft);
     fields.type.value = type;
-    const isPurchase = type === "Purchase";
+    showError("");
+    const isTransfer = type === "Transfer";
+    const DATES = { Purchase: "Purchased on", Cancel: "Cancelled on" };
     fields.date.closest(".field").querySelector(".field-label").textContent =
-      isPurchase ? "Purchased on" : "Cancelled on";
-    part("points").hidden = !isPurchase;
-    fields.points.disabled = !isPurchase;
-    fields.flight.innerHTML = flightOptions();
+      DATES[type] ?? "Date";
+    // Hidden fields are disabled, so that the browser doesn't check them.
+    const setHidden = ($field, $box, isHidden) => {
+      $box.hidden = isHidden;
+      $field.disabled = isHidden;
+    };
+    setHidden(fields.points, part("points"), type !== "Purchase");
+    setHidden(fields.flight, part("flight"), isTransfer);
+    setHidden(
+      fields.ticketNumber,
+      fields.ticketNumber.closest(".field"),
+      isTransfer,
+    );
+    fields.flight.innerHTML = isTransfer ? "" : flightOptions();
     fields.flight.value = draft.id || id;
     if (fields.flight.selectedIndex < 0) fields.flight.value = "";
     onFlight();
@@ -241,7 +253,7 @@ export function createTransactionForm($dialog, options) {
       ? ""
       : (history.get(f?.id)?.ticketNumber ?? "");
     // A refund's entries are for one flight: its airline and travel type.
-    if (!isPurchase) {
+    if (type === "Cancel") {
       if (refundOf !== fields.flight.value) entries = [];
       refundOf = fields.flight.value;
     }
@@ -322,7 +334,7 @@ export function createTransactionForm($dialog, options) {
   }
 
   function entryRow(entry, i) {
-    const { account, amount, credit, issued, keepsRest } = entry;
+    const { account, to, amount, credit, issued, keepsRest } = entry;
     const f = flight();
     const line = (label, ...details) =>
       `<div class="entry-detail">${esc([label, details.filter(Boolean).join(" · ")].join(" "))}</div>`;
@@ -331,6 +343,7 @@ export function createTransactionForm($dialog, options) {
     const error = problem(entry);
     const tags = [
       accountTag(account),
+      ...(to ? [accountTag(to)] : []),
       ...(f ? [accountTag(`expenses:flight:${f.travel_type}`)] : []),
     ];
     if (type === "Cancel") tags.reverse();
@@ -370,6 +383,7 @@ export function createTransactionForm($dialog, options) {
     };
     entryForm.open({
       entry,
+      isTransfer: type === "Transfer",
       refund: isRefund
         ? {
             flight: flight(),
