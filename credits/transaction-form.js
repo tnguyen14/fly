@@ -269,7 +269,7 @@ export function createTransactionForm($dialog, options) {
       type === "Purchase"
         ? [["No purchase yet"], (f) => isActive(f) && !isBought(f) && labels[0]]
         : [
-            ["Purchase recorded", "Others"],
+            ["Flights with purchase transaction", "Others"],
             (f) =>
               (isActive(f) || f.status === "cancelled") &&
               labels[isBought(f) ? 0 : 1],
