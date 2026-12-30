@@ -596,8 +596,8 @@ html.auth-redirect body {
   text-align: left;
   border-bottom: 1px solid var(--line);
 }
-/* Less space between columns where the table is short of room: laptops with
-   the summary sidebar, tablets and, most of all, phones. */
+/* Less space between columns on narrower screens, where the table is short
+   of room. */
 @media (max-width: 85em) {
   .trips th,
   .trips td {
