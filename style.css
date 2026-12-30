@@ -592,29 +592,20 @@ html.auth-redirect body {
 }
 .trips th,
 .trips td {
-  padding: 0.375rem 0.625rem;
+  padding: 0.375rem;
   text-align: left;
   border-bottom: 1px solid var(--line);
 }
-/* Less space between columns on narrower screens, where the table is short
-   of room. */
-@media (max-width: 85em) {
-  .trips th,
-  .trips td {
-    padding-inline: 0.375rem;
-  }
-}
-@media (max-width: 55em) {
+/* Less space between columns until the summary moves to the sidebar. */
+@media (width < 80em) {
   .trips th,
   .trips td {
     padding-inline: 0.25rem;
   }
 }
 /* Keeps the text clear of the bar on the left edge. */
-@media (max-width: 85em) {
-  .trips :is(th, td):first-child {
-    padding-left: 0.5rem;
-  }
+.trips :is(th, td):first-child {
+  padding-left: 0.5rem;
 }
 /* Flight rows are monospace, so dates, times and amounts line up. */
 .trips tr:is([data-id], .details) td {
