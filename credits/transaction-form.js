@@ -269,11 +269,10 @@ export function createTransactionForm($dialog, options) {
       type === "Purchase"
         ? [["No purchase yet"], (f) => isActive(f) && !isBought(f) && labels[0]]
         : [
-            ["Cancelled, no refund yet", "Purchase recorded", "Others"],
+            ["Purchase recorded", "Others"],
             (f) =>
-              isActive(f)
-                ? labels[isBought(f) ? 1 : 2]
-                : f.status === "cancelled" && labels[isBought(f) ? 0 : 2],
+              (isActive(f) || f.status === "cancelled") &&
+              labels[isBought(f) ? 0 : 1],
           ];
     const groups = Map.groupBy([...getData().flights].sort(byNewest), groupOf);
     const option = (f) =>
