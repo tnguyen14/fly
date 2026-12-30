@@ -1345,11 +1345,21 @@ html:has(.editor:modal) {
   padding: 0 0 0.5rem 0.75rem;
   border-left: 2px solid var(--border);
 }
+/* What it was paid with, and the amount under it. From 60em the panel has room
+   for both on one line. */
 .payment-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 2.25rem;
   align-items: center;
   gap: 0.5rem;
+}
+.payment-row select {
+  grid-column: 1 / -1;
+}
+.payment-amount {
+  grid-template-columns: 1fr 8rem;
+  align-items: center;
+  padding-left: 0.625rem;
 }
 .payment-row input {
   text-align: right;
@@ -1367,16 +1377,36 @@ html:has(.editor:modal) {
 .payment-remove:focus-visible {
   outline: 2px solid var(--accent);
 }
-/* The credits' names need the whole width of a phone or the panel. */
-.payment-row select {
-  grid-column: 1 / -1;
-}
 .payment-total {
   display: flex;
   justify-content: space-between;
   /* In line with the amounts, which have a remove button after them. */
   padding-right: calc(2.75rem + 0.625rem);
   font-weight: 600;
+}
+
+@media (min-width: 60em) {
+  #transaction {
+    width: 32rem;
+  }
+  .payment-row {
+    grid-template-columns: minmax(0, 1fr) 5.5rem 1.75rem;
+  }
+  .payment-row select {
+    grid-column: auto;
+  }
+  .payment-amount {
+    display: block;
+    padding: 0;
+  }
+  .payment-amount .field-label {
+    /* Read by screen readers, but not shown. */
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .payment-total {
+    padding-right: calc(2.25rem + 0.625rem);
+  }
 }
 
 /* Credits */

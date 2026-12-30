@@ -17,9 +17,10 @@ import {
 } from "../lib/editor.js";
 import { TRAVEL_ICONS, byNewest } from "../lib/flights.js";
 
-// The form to record a transaction. Only a Purchase for now, of a flight that is already in the list (see
-// docs/flight-credit-proposal.md). Each entry is one way it was paid. It
-// opens in the same panel as the flight form, and doesn't change the flight.
+// The form to record a transaction (see docs/flight-credit-proposal.md). Only a
+// Purchase for now, of a flight that is already in the list. Each entry is one
+// way it was paid. It opens in the same panel as the flight form, and doesn't
+// change the flight.
 
 const CARD = "liabilities:card:delta-amex";
 const ACCOUNTS = [CARD, "assets:cash"];
@@ -91,7 +92,7 @@ const PAYMENT = `
   <div class="payment">
     <div class="payment-row">
       <select data-field="method" aria-label="Paid with" required></select>
-      <label class="field"><input data-field="amount" aria-label="Amount" inputmode="decimal" autocomplete="off" placeholder="0.00" required /></label>
+      <label class="field payment-amount"><span class="field-label">Amount</span><input data-field="amount" inputmode="decimal" autocomplete="off" placeholder="0.00" required /></label>
       <button class="payment-remove" type="button" data-action="remove" aria-label="Remove entry">✕</button>
     </div>
     <div class="payment-left" hidden>
