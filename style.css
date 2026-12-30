@@ -1598,8 +1598,8 @@ html:has(.editor:not(.entry-form):modal) {
   #credits tbody.collapsed tr:not(.group) {
     display: none;
   }
-  /* The line between the entries of a transaction starts at the accounts, so
-     only a full one starts another transaction. */
+  /* The line between the entries of a transaction is dashed, so only a solid one
+     starts another transaction. */
   #credits tr.more {
     padding-bottom: 0.25rem;
     border-bottom: 0;
@@ -1609,9 +1609,9 @@ html:has(.editor:not(.entry-form):modal) {
   }
   #credits tr.more + tr::before {
     content: "";
-    grid-column: 2 / -1;
+    grid-column: 1 / -1;
     margin-bottom: 0.25rem;
-    border-top: 1px solid var(--line);
+    border-top: 1px dashed var(--line);
   }
   #credits td {
     padding: 0;
