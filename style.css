@@ -1540,10 +1540,21 @@ html:has(.editor:not(.entry-form):modal) {
   display: inline-block;
   min-width: 8rem;
 }
-/* Credits: open ones stand out as a tag, the rest are plain gray text. */
+/* Credits: used ones are gray and created ones green. Open ones stand out as a
+   tag. */
 .credit {
   display: inline-block;
   color: var(--muted);
+}
+#credits .new .credit:not(.expired),
+.entry-detail.created {
+  color: hsl(140 65% 26%);
+}
+@media (prefers-color-scheme: dark) {
+  #credits .new .credit:not(.expired),
+  .entry-detail.created {
+    color: hsl(140 45% 68%);
+  }
 }
 .credit.open,
 .credit.expired {

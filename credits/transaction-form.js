@@ -401,8 +401,8 @@ export function createTransactionForm($dialog, options) {
   function entryRow(entry, i) {
     const { account, to, amount, credit, issued, keepsRest, isLocked } = entry;
     const f = trip();
-    const line = (...details) =>
-      `<div class="entry-detail">${esc(details.filter(Boolean).join(" · "))}</div>`;
+    const line = (isCreated, ...details) =>
+      `<div class="entry-detail${isCreated ? " created" : ""}">${esc(details.filter(Boolean).join(" · "))}</div>`;
     const expires = (date) => date && formatDate(date);
     const left =
       credit && remaining.get(credit.id) - amount - (issued?.amount ?? 0);
@@ -418,9 +418,9 @@ export function createTransactionForm($dialog, options) {
         <span class="entry-amount">${money(amount)}</span>
         <span>
           ${tags.join(' <span class="route-arrow" aria-label="to">→</span> ')}
-          ${credit ? line(formatDate(credit.issuedDate), money(remaining.get(credit.id)), expires(credit.expirationDate)) : ""}
-          ${issued ? line(money(issued.amount), expires(issued.expirationDate)) : ""}
-          ${keepsRest ? line(money(left)) : ""}
+          ${credit ? line(false, formatDate(credit.issuedDate), money(remaining.get(credit.id)), expires(credit.expirationDate)) : ""}
+          ${issued ? line(true, money(issued.amount), expires(issued.expirationDate)) : ""}
+          ${keepsRest ? line(true, money(left)) : ""}
           ${error ? `<div class="editor-error">${esc(error)}</div>` : ""}
         </span>
         <span class="entry-edit" aria-hidden="true">${isLocked ? "" : "✎"}</span>
