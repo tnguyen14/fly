@@ -24,6 +24,7 @@ import {
   weekOf,
   yearOf,
 } from "./lib/flights.js";
+import { ONE_COLUMN, SIDEBAR } from "./lib/layouts.js";
 
 // Shown only to signed-in users. This hides the section in the browser; any
 // data it shows later must come from an API that checks the sign-in token,
@@ -301,12 +302,6 @@ const SUMS = [
   },
 ];
 
-// Matches the media query in style.css that puts the summary in a sidebar.
-const SIDEBAR_QUERY = "(min-width: 80em)";
-// Matches the media query in style.css from which the Flown table is always
-// shown (side by side with Intended, or stacked in the sidebar).
-const SIDE_BY_SIDE_QUERY = "(min-width: 50em)";
-
 // Group flights by a field's value, sorted by that value (blanks last).
 function groupBy(flights, field) {
   const groups = new Map();
@@ -413,16 +408,16 @@ function summaryTable(label, flightsByYear, { collapseOld = false } = {}) {
 }
 
 // Upcoming reservations marked intended (the trips picked for travel among
-// those booked), and flown ones: side by side on medium screens, stacked on
-// phones and in the sidebar.
+// those booked), and flown ones: side by side in the two-column layout,
+// stacked in the others.
 function summaries(upcoming, flown) {
   const intended = upcoming.filter(isIntended);
-  // Beside the flights table on wide screens (open), above it on narrow
-  // ones (closed), so the flights list stays the main view.
-  const open = matchMedia(SIDEBAR_QUERY).matches ? " open" : "";
-  // On phones (tables stacked) the Flown table can be collapsed on its own,
-  // since it's long. From 50em it's always shown (its toggle is hidden).
-  const flownOpen = matchMedia(SIDE_BY_SIDE_QUERY).matches ? " open" : "";
+  // Open in the sidebar, and closed in the other layouts, where it's above
+  // the flights table, so the flights list stays the main view.
+  const open = matchMedia(SIDEBAR).matches ? " open" : "";
+  // In the one-column layout the Flown table can be collapsed on its own,
+  // since it's long. In the others it's always shown (its toggle is hidden).
+  const flownOpen = matchMedia(ONE_COLUMN).matches ? "" : " open";
   const flownTable = summaryTable("Flown", byYear(flown), {
     collapseOld: true,
   });
