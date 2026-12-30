@@ -197,7 +197,7 @@ const entryColumns = (data) => [
 ];
 
 // The class of a cell is its column's key; style.css uses it to stack the cells
-// on phones. One row per entry. The transaction's own cells span all of its rows.
+// in the one-column layout. One row per entry. The transaction's own cells span all of its rows.
 function transactionRows(t, { before, after }, entryCells) {
   const cells = (columns) =>
     columns

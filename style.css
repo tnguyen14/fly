@@ -2,6 +2,16 @@
    Sizes are in rem (1rem = 16px at the default text size) so the layout scales
    with the browser's text size. Borders, outlines and focus rings stay in px
    so they remain hairlines. */
+
+/* The three layouts, by screen width. Media queries for width use only these
+   names. lib/layouts.js has the same widths for scripts.
+   - one-column: everything stacked in one column.
+   - two-column: the summary tables side by side, above the flights.
+   - sidebar: the summary in a sidebar, to the right of the flights. */
+@custom-media --one-column (width < 50em);
+@custom-media --two-column (50em <= width < 80em);
+@custom-media --sidebar (width >= 80em);
+
 :root {
   --bg: #f5f7fa;
   --surface: #ffffff;
@@ -458,7 +468,7 @@ li.empty code {
   font: 500 0.7812rem var(--mono);
   color: var(--fg);
 }
-@media (max-width: 30em) {
+@media (--one-column) {
   li.pair {
     grid-template-columns: auto auto auto minmax(0, 1fr);
   }
@@ -592,9 +602,19 @@ html.auth-redirect body {
 }
 .trips th,
 .trips td {
-  padding: 0.375rem 0.625rem;
+  padding: 0.375rem 0.25rem;
   text-align: left;
   border-bottom: 1px solid var(--line);
+}
+@media (--sidebar) {
+  .trips th,
+  .trips td {
+    padding-inline: 0.375rem;
+  }
+}
+/* Keeps the text clear of the bar on the left edge. */
+.trips :is(th, td):first-child {
+  padding-left: 0.5rem;
 }
 /* Flight rows are monospace, so dates, times and amounts line up. */
 .trips tr:is([data-id], .details) td {
@@ -790,7 +810,7 @@ html.auth-redirect body {
 
 /* Summary (upcoming intended, and flown): year > travel type > airline,
    with sums. A collapsible
-   section above the flights table; on wide screens, a sidebar to its right
+   section above the flights table; in the sidebar layout, to its right
    that stays in view while the flights scroll. */
 .summary summary {
   cursor: pointer;
@@ -803,9 +823,8 @@ html.auth-redirect body {
 .summary .flown:not([open]) summary {
   margin-bottom: 0;
 }
-/* Intended and Flown: one column on phones, two equal columns from
-   50em while the summary sits above the flights table, and stacked again
-   in the wide-screen sidebar. The columns don't depend on the tables'
+/* Intended and Flown: stacked in the one-column and sidebar layouts, and in
+   two equal columns in the two-column layout. The columns don't depend on the tables'
    content, so collapsing Flown doesn't change the layout. */
 .summary-tables {
   display: grid;
@@ -814,11 +833,13 @@ html.auth-redirect body {
   gap: 0.75rem;
   max-width: 36rem;
 }
-@media (min-width: 50em) {
+@media (--two-column) {
   .summary-tables {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     max-width: 60rem;
   }
+}
+@media (--two-column), (--sidebar) {
   .summary .flown summary {
     display: none;
   }
@@ -830,13 +851,13 @@ html.auth-redirect body {
 .summary .flown summary {
   font-size: 0.8125rem;
 }
-/* Tighter cells than the flights table, so the five columns fit on a
-   phone. */
+/* Tighter cells than the flights table, so the five columns fit in
+   the one-column layout. */
 .summary .trips th,
 .summary .trips td {
   padding: 0.25rem 0.4375rem;
 }
-@media (max-width: 30em) {
+@media (--one-column) {
   .summary .trips table,
   .summary .trips tr.type th,
   .summary .trips tr.airline th {
@@ -847,7 +868,7 @@ html.auth-redirect body {
     padding-inline: 0.375rem;
   }
 }
-@media (min-width: 80em) {
+@media (--sidebar) {
   #flights:has(.summary) {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
@@ -1001,9 +1022,8 @@ html.auth-redirect body {
   color: var(--surface);
 }
 
-/* Form to add or edit a flight: covers the page on narrow screens, and is a
-   panel over the right side of the page from 60em (PANEL_QUERY in
-   lib/editor.js). The page under it doesn't move, and can still be used. */
+/* Form to add or edit a flight: covers the page in the one-column layout, and
+   is a panel over the right side of the page in the others. The page under it doesn't move, and can still be used. */
 .editor {
   --head-height: 3.5rem;
   position: fixed;
@@ -1262,7 +1282,7 @@ html:has(.editor:modal) {
 .editor .wide-only {
   display: none;
 }
-@media (min-width: 60em) {
+@media (--two-column), (--sidebar) {
   .editor {
     inset: 0 0 0 auto;
     width: 26rem;
@@ -1415,9 +1435,9 @@ html:has(.editor:modal) {
   max-width: 20rem;
   white-space: normal;
 }
-/* On phones, stack the cells: the transaction on top, then each entry with
+/* One-column: stack the cells: the transaction on top, then each entry with
    its credits under it. */
-@media (max-width: 50em) {
+@media (--one-column) {
   #credits :is(table, tbody, tr.group, tr.group th) {
     display: block;
   }
@@ -1427,9 +1447,9 @@ html:has(.editor:modal) {
   }
   #credits tr:not(.group) {
     display: grid;
-    grid-template-columns: 4.5rem minmax(0, 1fr) auto;
-    gap: 0.125rem 0.5rem;
-    padding: 0.5rem 0.625rem;
+    grid-template-columns: 4rem minmax(0, 1fr) auto;
+    gap: 0.125rem 0.375rem;
+    padding: 0.5rem 0.375rem;
     border-bottom: 1px solid var(--line);
   }
   #credits tbody.collapsed tr:not(.group) {
@@ -1466,11 +1486,11 @@ html:has(.editor:modal) {
   }
   /* Smaller, to fit two accounts beside each other. */
   #credits .accounts .account-tag {
-    padding-inline: 0.25rem;
+    padding-inline: 0.125rem;
     font-size: 0.6875rem;
   }
   #credits .accounts .from {
-    min-width: 7rem;
+    min-width: 6.625rem;
   }
   #credits :is(.used, .new) {
     order: 4;
@@ -1483,19 +1503,5 @@ html:has(.editor:modal) {
   }
   #credits .new > div::before {
     content: "New ";
-  }
-}
-/* Tighter on the narrowest phones, so that the accounts still fit on a line. */
-@media (max-width: 24em) {
-  #credits tr:not(.group) {
-    grid-template-columns: 4rem minmax(0, 1fr) auto;
-    column-gap: 0.375rem;
-    padding-inline: 0.375rem;
-  }
-  #credits .accounts .account-tag {
-    padding-inline: 0.125rem;
-  }
-  #credits .accounts .from {
-    min-width: 6.625rem;
   }
 }
