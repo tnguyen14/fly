@@ -6,10 +6,17 @@ import { TRAVEL_ICONS } from "../lib/flights.js";
 // The form to add or edit one entry of a transaction, a layer over the lower
 // half of the transaction form. An entry of a Purchase says what paid for it,
 // and what happens to money left on a credit that is used. An entry of a Cancel
-// says where the refund goes.
+// says where the refund goes. An entry of a Transfer moves money between two
+// accounts.
 
 const CARD = "liabilities:card:delta-amex";
-const ACCOUNTS = [CARD, "assets:cash"];
+const CASH = "assets:cash";
+const ACCOUNTS = [CARD, CASH];
+const FUNDING = [
+  "assets:funding:pnc",
+  "assets:funding:travel",
+  "assets:funding:savings",
+];
 
 // The choice of a refund that becomes a new credit, followed by its airline.
 const NEW_CREDIT = "new:";
@@ -24,6 +31,7 @@ const FORM = `
   <form>
     <h2 id="entryTitle"></h2>
     <label class="field"><span class="field-label" id="entryMethod"></span><select name="method" required></select></label>
+    <label class="field"><span class="field-label">To</span><select name="to" required></select></label>
     ${input("Amount", "amount", 'inputmode="decimal" placeholder="0.00" required')}
     <div class="entry-left" hidden>
       <label class="field" data-part="left"><span class="field-label" id="entryLeft"></span><select name="left"><option value="new">Moves to a new credit</option><option value="same">Stays on this credit</option></select></label>
@@ -51,7 +59,8 @@ const group = (label, list) =>
 /**
  * The form, in a <dialog>. `open` takes
  * - entry: the entry to edit, or null for a new one
- * - refund: null for a Purchase. For a Cancel, what is refunded:
+ * - isTransfer: whether it is of a Transfer
+ * - refund: null unless it is of a Cancel. Then, what is refunded:
  *   `{ flight, ticketNumber, airlines }`, with the airlines that can issue a
  *   credit for it
  * - credits: those that can be used, as `{ own, other }`: of the flight's
@@ -62,7 +71,8 @@ const group = (label, list) =>
  * An entry is `{ account, amount }`, and if it uses a credit also
  * `credit`, and `issued` if the rest of it moves to a new one:
  * `{ airline, purpose, amount, creditNumber, expirationDate }`. A refund to a
- * new credit has `issued` for all of its amount, and no `credit`.
+ * new credit has `issued` for all of its amount, and no `credit`. That of a
+ * Transfer is `{ account, to, amount }`.
  */
 export function createEntryForm($dialog, { accountName }) {
   $dialog.innerHTML = FORM;
@@ -72,7 +82,7 @@ export function createEntryForm($dialog, { accountName }) {
   let current;
 
   const credit = () => {
-    if (current.refund) return undefined;
+    if (current.refund || current.isTransfer) return undefined;
     const { own, other } = current.credits;
     return [...own, ...other].find((c) => c.id === fields.method.value);
   };
@@ -106,6 +116,11 @@ export function createEntryForm($dialog, { accountName }) {
           ? ""
           : "Enter an amount above zero.",
     );
+    fields.to.setCustomValidity(
+      current.isTransfer && fields.to.value === fields.method.value
+        ? "Choose another account."
+        : "",
+    );
     const hasLeft = amount > 0 && left > 0;
     const movesRest = hasLeft && fields.left.value === "new";
     const isNewCredit = Boolean(refundAirline());
@@ -125,6 +140,8 @@ export function createEntryForm($dialog, { accountName }) {
       refundAirline() === "DL" ? current.refund.ticketNumber : "";
     fields.expirationDate.value = c?.expirationDate ?? "";
   }
+
+  const names = (accounts) => accounts.map((a) => [a, accountName(a)]);
 
   // Where a refund can go.
   function refundMethods({ flight, airlines }) {
@@ -147,22 +164,28 @@ export function createEntryForm($dialog, { accountName }) {
     return (
       options([["", "Choose…"]]) +
       group("Credits", list(credits.own)) +
-      group(
-        "Card or cash",
-        ACCOUNTS.map((a) => [a, accountName(a)]),
-      ) +
+      group("Card or cash", names(ACCOUNTS)) +
       group("Credits of other airlines", list(credits.other))
     );
   }
 
   function open(options_) {
     current = options_;
-    const { entry, credits, refund } = current;
+    const { entry, credits, refund, isTransfer } = current;
     $form.reset();
     $("#entryMethod").textContent = refund
       ? "Refund or new credit"
-      : "Paid with";
-    if (refund) {
+      : isTransfer
+        ? "From"
+        : "Paid with";
+    fields.to.closest(".field").hidden = !isTransfer;
+    fields.to.disabled = !isTransfer;
+    if (isTransfer) {
+      fields.method.innerHTML = options([["", "Choose…"], ...names(FUNDING)]);
+      fields.to.innerHTML = options(names([CARD, ...FUNDING, CASH]));
+      fields.method.value = entry?.account ?? "";
+      fields.to.value = entry?.to ?? CARD;
+    } else if (refund) {
       fields.method.innerHTML = refundMethods(refund);
       if (entry)
         fields.method.value = entry.issued
@@ -196,6 +219,11 @@ export function createEntryForm($dialog, { accountName }) {
     e.preventDefault();
     const { amount, credit: c, left, movesRest } = refresh();
     $dialog.close();
+    if (current.isTransfer) {
+      const account = fields.method.value;
+      current.onSave({ account, to: fields.to.value, amount });
+      return;
+    }
     const airline = refundAirline();
     // The credit that the entry uses, or the pool of the one it creates.
     const pool =

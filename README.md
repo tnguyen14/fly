@@ -11,8 +11,8 @@ Flight tools, published with GitHub Pages at
   users only. Lists the transactions (`fly/transactions`) with their entries
   and the credits (`fly/credits`) they use and create, and what is left of the
   credits. Fields are in `docs/flight-credit-proposal.md`. **Add transaction**
-  records the purchase of a listed flight, or its refund,
-  which also cancels the flight (`credits/transaction-form.js`).
+  records the purchase of a listed flight, its refund, which also cancels the
+  flight, or a transfer between accounts (`credits/transaction-form.js`).
 - [Airport codes](https://tridnguyen.com/fly/airports/) (`airports/`): search
   by IATA code (`BOS`), ICAO code (`KBOS`), or part of an airport or city name.
 - [Route miles](https://tridnguyen.com/fly/miles/) (`miles/`): miles between
