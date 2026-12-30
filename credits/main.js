@@ -136,6 +136,9 @@ function flightLine(id, flights) {
 
 // Columns of a transaction, shown once beside all of its entries, and those of
 // each entry.
+const editButton = (t) =>
+  `<button class="edit-btn" type="button" aria-label="${esc(`Edit ${(TYPES[t.type]?.[0] ?? t.type).toLowerCase()} of ${formatDate(t.date)}`)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3z" /></svg></button>`;
+
 const transactionColumns = ({ flights }) => ({
   before: [
     {
@@ -218,8 +221,12 @@ function transactionRows(t, { before, after }, entryCells) {
       const own = entryCells
         .map((c) => `<td class="${c.key}">${c.cell(e, t)}</td>`)
         .join("");
-      const more = i < t.entries.length - 1 ? ' class="more"' : "";
-      return `<tr data-transaction="${esc(t.id)}"${more}>${i ? own : cells(before) + own + cells(after)}</tr>`;
+      const cls = [
+        i < t.entries.length - 1 && "more",
+        t.id === editing && "editing",
+      ];
+      const edit = `<td class="edit-cell" rowspan="${t.entries.length}">${editButton(t)}</td>`;
+      return `<tr data-transaction="${esc(t.id)}" class="${cls.filter(Boolean).join(" ")}">${i ? own : cells(before) + own + cells(after) + edit}</tr>`;
     })
     .join("");
 }
@@ -235,12 +242,12 @@ function transactionsTable(transactions, data) {
       const open = yearStartsOpen(year);
       return `
         <tbody${open ? "" : ' class="collapsed"'}>
-          <tr class="group"><th colspan="${all.length}"><button class="row-toggle" type="button" aria-expanded="${open}">${esc(year)} <span class="count">${list.length}</span></button></th></tr>
+          <tr class="group"><th colspan="${all.length + 1}"><button class="row-toggle" type="button" aria-expanded="${open}">${esc(year)} <span class="count">${list.length}</span></button></th></tr>
           ${list.map((t) => transactionRows(t, columns, entryCells)).join("")}
         </tbody>`;
     })
     .join("");
-  return `<div class="table-scroll trips"><table><thead><tr>${head}</tr></thead>${body}</table></div>`;
+  return `<div class="table-scroll trips"><table><thead><tr>${head}<th class="no-header edit-cell" aria-label="Edit"></th></tr></thead>${body}</table></div>`;
 }
 
 // What PNC and Travel owe on the card. PNC pays for commute flights.
@@ -258,6 +265,8 @@ function cardOwedLine(transactions) {
 
 // What the lists API has, as shown on the page.
 let data = { credits: [], transactions: [], flights: [] };
+
+let editing = null; // The id of the transaction that is open in the form.
 
 function render() {
   const { credits, transactions, flights } = data;
@@ -289,6 +298,11 @@ function setUpForm(auth) {
     getData: () => data,
     accountTag,
     accountName: (account) => ACCOUNTS[account]?.[0] ?? account,
+    onToggle: (id) => {
+      editing = id;
+      for (const row of $("credits").querySelectorAll("tr[data-transaction]"))
+        row.classList.toggle("editing", row.dataset.transaction === id);
+    },
     onChange: ({ saved, ...changes }) => {
       data = { ...data, ...changes };
       render();
@@ -299,10 +313,22 @@ function setUpForm(auth) {
       if (row.closest("tbody.collapsed"))
         row.closest("tbody").querySelector(".row-toggle").click();
       row.scrollIntoView({ block: "center" });
+      // After an edit, its button was drawn again and lost the focus.
+      if (document.activeElement !== $add)
+        row.querySelector(".edit-btn").focus({ preventScroll: true });
     },
   });
   $add.onclick = () => form.open($add);
   $add.hidden = false;
+  $("credits").addEventListener("click", (e) => {
+    const $button = e.target.closest(".edit-btn");
+    if (!$button) return;
+    const { transaction: id } = $button.closest("tr").dataset;
+    form.open(
+      $button,
+      data.transactions.find((t) => t.id === id),
+    );
+  });
 }
 
 async function loadCredits(auth) {
