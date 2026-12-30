@@ -43,7 +43,12 @@
           </details>
         </div>
       </header>
-      <h1>Credits</h1>
+      <div class="title-row">
+        <h1>Credits</h1>
+        <button class="btn primary" type="button" id="addPurchase" hidden>
+          + Add purchase
+        </button>
+      </div>
       <p class="sub" id="status">Checking sign-in…</p>
 
       <div class="gate" id="signedOut" hidden>
@@ -54,6 +59,11 @@
         <div id="credits"></div>
       </div>
     </div>
+    <dialog
+      class="editor"
+      id="purchase"
+      aria-labelledby="purchaseTitle"
+    ></dialog>
     <script type="module" src="./main.js"></script>
   </body>
 </html>

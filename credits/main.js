@@ -16,6 +16,7 @@ import {
   creditBalances,
 } from "../lib/credits.js";
 import { getFlights } from "../lib/flights.js";
+import { createPurchaseForm } from "./purchase.js";
 
 const $status = $("status");
 const money = (cents) => esc(usd.format(dollars(cents)));
@@ -212,7 +213,7 @@ function transactionRows(t, { before, after }, entryCells) {
         .map((c) => `<td class="${c.key}">${c.cell(e, t)}</td>`)
         .join("");
       const more = i < t.entries.length - 1 ? ' class="more"' : "";
-      return `<tr${more}>${i ? own : cells(before) + own + cells(after)}</tr>`;
+      return `<tr data-id="${esc(t.id)}"${more}>${i ? own : cells(before) + own + cells(after)}</tr>`;
     })
     .join("");
 }
@@ -236,7 +237,11 @@ function transactionsTable(transactions, data) {
   return `<div class="table-scroll trips"><table><thead><tr>${head}</tr></thead>${body}</table></div>`;
 }
 
-function render(credits, transactions, flights) {
+// What the lists API has, as shown on the page.
+let data = { credits: [], transactions: [], flights: [] };
+
+function render() {
+  const { credits, transactions, flights } = data;
   const createdBy = Map.groupBy(credits, (c) => c.createdFrom);
   $("credits").innerHTML = transactions.length
     ? transactionsTable(transactions, {
@@ -257,6 +262,26 @@ function onToggle(e) {
     .setAttribute("aria-expanded", String(!collapsed));
 }
 
+function setUpPurchaseForm(auth) {
+  const $add = $("addPurchase");
+  const form = createPurchaseForm($("purchase"), {
+    getToken: () => auth.getToken(),
+    getData: () => data,
+    accountName: (account) => ACCOUNTS[account]?.[0] ?? account,
+    onChange: ({ saved, ...changes }) => {
+      data = { ...data, ...changes };
+      render();
+      if (!saved) return;
+      const row = $("credits").querySelector(`tr[data-id="${saved.id}"]`);
+      if (row.closest("tbody.collapsed"))
+        row.closest("tbody").querySelector(".row-toggle").click();
+      row.scrollIntoView({ block: "center" });
+    },
+  });
+  $add.onclick = () => form.open($add);
+  $add.hidden = false;
+}
+
 async function loadCredits(auth) {
   const $credits = $("credits");
   $credits.textContent = "Loading credits…";
@@ -267,7 +292,9 @@ async function loadCredits(auth) {
       getTransactions(token),
       getFlights(token),
     ]);
-    render(credits, transactions, flights);
+    data = { credits, transactions, flights };
+    render();
+    setUpPurchaseForm(auth);
   } catch (e) {
     console.error("Couldn't load credits", e);
     $credits.textContent = `Couldn't load credits: ${e.message || e}`;

@@ -10,7 +10,8 @@ Flight tools, published with GitHub Pages at
 - [Credits](https://tridnguyen.com/fly/credits/) (`credits/`): for signed-in
   users only. Lists the transactions (`fly/transactions`) with their entries
   and the credits (`fly/credits`) they use and create, and what is left of the
-  credits. Fields are in `docs/flight-credit-proposal.md`.
+  credits. Fields are in `docs/flight-credit-proposal.md`. "Add purchase" records
+  the purchase of a listed flight (`credits/purchase.js`).
 - [Airport codes](https://tridnguyen.com/fly/airports/) (`airports/`): search
   by IATA code (`BOS`), ICAO code (`KBOS`), or part of an airport or city name.
 - [Route miles](https://tridnguyen.com/fly/miles/) (`miles/`): miles between
