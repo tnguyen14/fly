@@ -1646,8 +1646,4 @@ html:has(.editor:not(.entry-form):modal) {
   #credits .credit {
     margin-left: 0;
   }
-  /* What is left of the credit in the line above. */
-  #credits .used:not(:empty) + .new > div::before {
-    content: "→ " / "to ";
-  }
 }

@@ -29,7 +29,7 @@ import {
   isRefundType,
   nextId,
   readEntries,
-} from "./records.js";
+} from "./transaction-data.js";
 
 // The form to add or edit a transaction (see docs/flight-credit-proposal.md): the
 // Purchase of a flight that is already in the list, the refund of a Cancel, or
@@ -401,8 +401,8 @@ export function createTransactionForm($dialog, options) {
   function entryRow(entry, i) {
     const { account, to, amount, credit, issued, keepsRest, isLocked } = entry;
     const f = trip();
-    const line = (label, ...details) =>
-      `<div class="entry-detail">${esc([label, details.filter(Boolean).join(" · ")].join(" ").trim())}</div>`;
+    const line = (...details) =>
+      `<div class="entry-detail">${esc(details.filter(Boolean).join(" · "))}</div>`;
     const expires = (date) => date && formatDate(date);
     const left =
       credit && remaining.get(credit.id) - amount - (issued?.amount ?? 0);
@@ -418,9 +418,9 @@ export function createTransactionForm($dialog, options) {
         <span class="entry-amount">${money(amount)}</span>
         <span>
           ${tags.join(' <span class="route-arrow" aria-label="to">→</span> ')}
-          ${credit ? line("", formatDate(credit.issuedDate), money(remaining.get(credit.id)), expires(credit.expirationDate)) : ""}
-          ${issued ? line(credit ? "→" : "", money(issued.amount), expires(issued.expirationDate)) : ""}
-          ${keepsRest ? line("→", money(left)) : ""}
+          ${credit ? line(formatDate(credit.issuedDate), money(remaining.get(credit.id)), expires(credit.expirationDate)) : ""}
+          ${issued ? line(money(issued.amount), expires(issued.expirationDate)) : ""}
+          ${keepsRest ? line(money(left)) : ""}
           ${error ? `<div class="editor-error">${esc(error)}</div>` : ""}
         </span>
         <span class="entry-edit" aria-hidden="true">${isLocked ? "" : "✎"}</span>
