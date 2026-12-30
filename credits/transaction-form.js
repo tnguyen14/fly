@@ -418,9 +418,9 @@ export function createTransactionForm($dialog, options) {
         <span class="entry-amount">${money(amount)}</span>
         <span>
           ${tags.join(' <span class="route-arrow" aria-label="to">→</span> ')}
-          ${credit ? line("Used", formatDate(credit.issuedDate), money(remaining.get(credit.id)), expires(credit.expirationDate)) : ""}
-          ${issued ? line(isRefundType(type) ? "" : "New", money(issued.amount), expires(issued.expirationDate)) : ""}
-          ${keepsRest ? line("Left", money(left)) : ""}
+          ${credit ? line("", formatDate(credit.issuedDate), money(remaining.get(credit.id)), expires(credit.expirationDate)) : ""}
+          ${issued ? line(credit ? "→" : "", money(issued.amount), expires(issued.expirationDate)) : ""}
+          ${keepsRest ? line("→", money(left)) : ""}
           ${error ? `<div class="editor-error">${esc(error)}</div>` : ""}
         </span>
         <span class="entry-edit" aria-hidden="true">${isLocked ? "" : "✎"}</span>
