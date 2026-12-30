@@ -596,6 +596,26 @@ html.auth-redirect body {
   text-align: left;
   border-bottom: 1px solid var(--line);
 }
+/* Less space between columns where the table is short of room: laptops with
+   the summary sidebar, tablets and, most of all, phones. */
+@media (max-width: 85em) {
+  .trips th,
+  .trips td {
+    padding-inline: 0.375rem;
+  }
+}
+@media (max-width: 55em) {
+  .trips th,
+  .trips td {
+    padding-inline: 0.25rem;
+  }
+}
+/* Keeps the text clear of the bar on the left edge. */
+@media (max-width: 85em) {
+  .trips :is(th, td):first-child {
+    padding-left: 0.5rem;
+  }
+}
 /* Flight rows are monospace, so dates, times and amounts line up. */
 .trips tr:is([data-id], .details) td {
   font-family: var(--mono);
