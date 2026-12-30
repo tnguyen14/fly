@@ -81,9 +81,9 @@ const nextId = (prefix, items) =>
   Math.max(0, ...items.map((i) => Number(i.id.slice(prefix.length)) || 0)) + 1;
 
 /**
- * What the transactions say about each flight, by its id: whether it has a
- * purchase that wasn't cancelled since (`isBought`), and its last
- * `ticketNumber`.
+ * What the transactions say about each flight, by its id: whether it was
+ * purchased, or moved to by an Exchange, and not cancelled since (`isBought`),
+ * and its last `ticketNumber`.
  */
 function flightHistory(transactions) {
   const history = new Map();
@@ -91,7 +91,9 @@ function flightHistory(transactions) {
     for (const id of t.flightRefs ?? []) {
       const { isBought, ticketNumber } = history.get(id) ?? {};
       history.set(id, {
-        isBought: t.type === "Purchase" || (isBought && t.type !== "Cancel"),
+        isBought:
+          ["Purchase", "Exchange"].includes(t.type) ||
+          (isBought && t.type !== "Cancel"),
         ticketNumber: t.ticketNumber ?? ticketNumber,
       });
     }
@@ -193,7 +195,7 @@ export function createTransactionForm($dialog, options) {
   let isDirty = false;
   let type = "Purchase";
   let entries = []; // As entry-form.js gives them.
-  let otherEntries = {}; // Those of the types that aren't shown, by type.
+  let drafts = {}; // The entries and flight id of the types not shown, by type.
   let refundOf = ""; // The flight id that the entries of a Cancel are for.
   let history = new Map(); // See flightHistory.
   let remaining = new Map(); // What is left of each credit, by id.
@@ -204,20 +206,22 @@ export function createTransactionForm($dialog, options) {
 
   // ---- Type ----
 
-  // Show what the type needs. The flight stays, if the type can have it.
+  // Show what the type needs, with the entries and flight it had. At first it
+  // gets the flight of the type before, if it can have it.
   function setType(value) {
-    otherEntries[type] = entries;
+    const { value: id } = fields.flight;
+    drafts[type] = { entries, id };
     type = value;
-    entries = otherEntries[type] ?? [];
+    const draft = drafts[type] ?? { entries: [], id };
+    ({ entries } = draft);
     fields.type.value = type;
     const isPurchase = type === "Purchase";
     fields.date.closest(".field").querySelector(".field-label").textContent =
       isPurchase ? "Purchased on" : "Cancelled on";
     part("points").hidden = !isPurchase;
     fields.points.disabled = !isPurchase;
-    const { value: id } = fields.flight;
     fields.flight.innerHTML = flightOptions();
-    fields.flight.value = id;
+    fields.flight.value = draft.id || id;
     if (fields.flight.selectedIndex < 0) fields.flight.value = "";
     onFlight();
   }
@@ -247,10 +251,7 @@ export function createTransactionForm($dialog, options) {
     const isBought = (f) => history.get(f.id)?.isBought;
     const [labels, groupOf] =
       type === "Purchase"
-        ? [
-            ["No purchase yet", "Purchase recorded"],
-            (f) => isActive(f) && labels[isBought(f) ? 1 : 0],
-          ]
+        ? [["No purchase yet"], (f) => isActive(f) && !isBought(f) && labels[0]]
         : [
             ["Cancelled, no refund yet", "Purchase recorded", "Others"],
             (f) =>
@@ -420,11 +421,12 @@ export function createTransactionForm($dialog, options) {
     $form.reset();
     $body.disabled = false;
     entries = [];
-    otherEntries = {};
+    drafts = {};
     refundOf = "";
     fields.flight.innerHTML = "";
-    setType("Purchase");
-    otherEntries = {};
+    type = "Purchase";
+    setType(type);
+    drafts = {};
     showError("");
     confirmDiscard(false);
     isOpen = true;
