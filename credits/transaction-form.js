@@ -53,7 +53,7 @@ const FORM = `
           )
           .join("")}</div>
         <div class="field" data-part="find">
-          ${input("Find by ticket number or PNR", "find", 'type="search" spellcheck="false" autocapitalize="characters"')}
+          ${input("Look up flight", "find", 'type="search" spellcheck="false" autocapitalize="characters"')}
           <p class="sub" role="status"></p>
         </div>
         <label class="field" data-part="flight"><span class="field-label">Flight</span><select name="flight" required></select></label>
@@ -262,7 +262,7 @@ export function createTransactionForm($dialog, options) {
     part("find").querySelector("p").textContent = !isSearch
       ? ""
       : !ids.length
-        ? "No flight to cancel has this ticket number or PNR."
+        ? "No flight found."
         : ids.length > 1
           ? `${ids.length} flights match.`
           : "";
