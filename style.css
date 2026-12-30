@@ -1598,12 +1598,20 @@ html:has(.editor:not(.entry-form):modal) {
   #credits tbody.collapsed tr:not(.group) {
     display: none;
   }
+  /* The line between the entries of a transaction starts at the accounts, so
+     only a full one starts another transaction. */
   #credits tr.more {
-    padding-bottom: 0;
+    padding-bottom: 0.25rem;
     border-bottom: 0;
   }
   #credits tr.more + tr {
-    padding-top: 0.25rem;
+    padding-top: 0;
+  }
+  #credits tr.more + tr::before {
+    content: "";
+    grid-column: 2 / -1;
+    margin-bottom: 0.25rem;
+    border-top: 1px solid var(--line);
   }
   #credits td {
     padding: 0;
@@ -1643,7 +1651,12 @@ html:has(.editor:not(.entry-form):modal) {
   #credits :is(.used, .new) {
     order: 4;
   }
+  /* Lined up with each other and with the accounts above. */
   #credits .credit {
     margin-left: 0;
+    padding-inline: 0.125rem;
+  }
+  #credits .credit:is(.open, .expired) {
+    margin: -1px;
   }
 }
