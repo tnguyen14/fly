@@ -1516,6 +1516,10 @@ html:has(.editor:not(.entry-form):modal) {
   margin: 0.5rem 0 0.75rem;
   font-size: 0.8125rem;
 }
+/* "from" reads on into the first account. */
+.card-owed > :first-child {
+  margin-right: -0.875rem;
+}
 .card-owed b {
   font: 400 0.8125rem var(--mono);
   color: var(--fg);

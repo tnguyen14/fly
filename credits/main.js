@@ -252,7 +252,7 @@ function cardOwedLine(transactions) {
     `<div>${accountTag(account)} <b>${money(cents)}</b></div>`;
   return `
     <div class="card-owed">
-      <div>Owed on ${accountTag("liabilities:card:delta-amex")}</div>
+      <div>Owed on ${accountTag("liabilities:card:delta-amex")} from</div>
       ${amount("assets:funding:pnc", commute)}
       ${amount("assets:funding:travel", travel)}
     </div>`;
