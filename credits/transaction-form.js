@@ -7,7 +7,7 @@ import {
   getCredits,
   getTransactions,
 } from "../lib/credits.js";
-import { input, today } from "../lib/editor.js";
+import { formatWhole, input, parseWhole, today } from "../lib/editor.js";
 import { TRAVEL_ICONS, byNewest } from "../lib/flights.js";
 import { ONE_COLUMN } from "../lib/layouts.js";
 import { createEntryForm } from "./entry-form.js";
@@ -49,6 +49,9 @@ const FORM = `
           ${input("Purchased on", "date", 'type="date" required')}
           ${input("Ticket number", "ticketNumber", 'inputmode="numeric" spellcheck="false"')}
         </div>
+        <div class="pair-row">
+          ${input("Points", "points", 'inputmode="numeric" placeholder="0"')}
+        </div>
         <div class="field-set" role="group" aria-labelledby="entriesLabel">
           <span class="field-label" id="entriesLabel">Entries</span>
           <div class="entries"></div>
@@ -80,19 +83,22 @@ const nextId = (prefix, items) =>
  * those it used. `entries` are as entry-form.js gives them.
  */
 export function buildPurchase(purchase, { transactions, credits }) {
-  const { flight, date, ticketNumber, notes } = purchase;
+  const { flight, date, ticketNumber, points, notes } = purchase;
   const id = `tr-${nextId("tr-", transactions)}`;
   const purpose = flight.travel_type;
-  const entries = purchase.entries.map(
-    ({ account, credit, amount, points }, i) => ({
-      entryId: i + 1,
-      credit: account,
-      debit: `expenses:flight:${purpose}`,
-      amount,
-      ...(points && { points }),
-      ...(credit && { usedCreditId: credit.id }),
-    }),
+  // Points go with what was paid along with them, usually fees on a card.
+  const withPoints = Math.max(
+    0,
+    purchase.entries.findIndex((e) => !e.credit),
   );
+  const entries = purchase.entries.map(({ account, credit, amount }, i) => ({
+    entryId: i + 1,
+    credit: account,
+    debit: `expenses:flight:${purpose}`,
+    amount,
+    ...(points && i === withPoints && { points }),
+    ...(credit && { usedCreditId: credit.id }),
+  }));
   let number = nextId("cr-", credits);
   const issued = purchase.entries.flatMap(({ credit, issued }, i) => {
     if (!issued) return [];
@@ -248,7 +254,7 @@ export function createTransactionForm($dialog, options) {
   }
 
   function entryRow(entry, i) {
-    const { account, amount, points, credit, issued, keepsRest } = entry;
+    const { account, amount, credit, issued, keepsRest } = entry;
     const f = flight();
     const line = (label, ...details) =>
       `<div class="entry-detail">${esc([label, details.filter(Boolean).join(" · ")].join(" "))}</div>`;
@@ -257,7 +263,7 @@ export function createTransactionForm($dialog, options) {
     const error = problem(entry);
     return `
       <button class="entry" type="button" data-action="edit" data-index="${i}">
-        <span class="entry-amount">${money(amount)}${points ? `<span class="entry-detail">${points.toLocaleString("en-US")}</span>` : ""}</span>
+        <span class="entry-amount">${money(amount)}</span>
         <span>
           ${accountTag(account)}${f ? ` <span class="route-arrow" aria-label="to">→</span> ${accountTag(`expenses:flight:${f.travel_type}`)}` : ""}
           ${credit ? line("Used", formatDate(credit.issuedDate), money(remaining.get(credit.id)), expires(credit.expirationDate)) : ""}
@@ -427,6 +433,7 @@ export function createTransactionForm($dialog, options) {
           flight: flight(),
           date: fields.date.value,
           ticketNumber: fields.ticketNumber.value.replace(/\s/g, ""),
+          points: parseWhole(fields.points.value),
           notes: fields.notes.value.trim(),
           entries,
         },
@@ -502,12 +509,18 @@ export function createTransactionForm($dialog, options) {
     save();
   });
   $form.addEventListener("input", () => {
+    const points = parseWhole(fields.points.value);
+    fields.points.setCustomValidity(
+      points === null || points >= 0 ? "" : "Enter a whole number.",
+    );
     isDirty = true;
     if (!pending?.isTransactionSaved) pending = null;
   });
   $form.addEventListener("change", (e) => {
-    if (e.target.name === "flight")
+    if (e.target.name === "flight") {
       fields.date.value = flight()?.purchased_on ?? today();
+      fields.points.value = formatWhole(flight()?.points);
+    }
     drawEntries();
   });
   $dialog.addEventListener("click", (e) => {

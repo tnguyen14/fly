@@ -1,12 +1,6 @@
 import { esc } from "../lib/common.js";
 import { dollars, formatDate, travelLabel, usd } from "../lib/cells.js";
-import {
-  formatCents,
-  formatWhole,
-  input,
-  parseCents,
-  parseWhole,
-} from "../lib/editor.js";
+import { formatCents, input, parseCents } from "../lib/editor.js";
 import { TRAVEL_ICONS } from "../lib/flights.js";
 
 // The small form to add or edit one entry of a Purchase, over the transaction
@@ -24,10 +18,7 @@ const FORM = `
   <form>
     <h2 id="entryTitle"></h2>
     <label class="field"><span class="field-label">Paid with</span><select name="method" required></select></label>
-    <div class="pair-row">
-      ${input("Amount", "amount", 'inputmode="decimal" placeholder="0.00" required')}
-      ${input("Points", "points", 'inputmode="numeric" placeholder="Optional"')}
-    </div>
+    ${input("Amount", "amount", 'inputmode="decimal" placeholder="0.00" required')}
     <div class="entry-left" hidden>
       <label class="field"><span class="field-label" id="entryLeft"></span><select name="left"><option value="new">Moves to a new credit</option><option value="same">Stays on this credit</option></select></label>
       <div class="pair-row">
@@ -59,7 +50,7 @@ const group = (label, list) =>
  * - remaining: what is left of each credit, by id
  * - onSave(entry), onRemove()
  *
- * An entry is `{ account, amount, points }`, and if it uses a credit also
+ * An entry is `{ account, amount }`, and if it uses a credit also
  * `credit`, and `issued` if the rest of it moves to a new one:
  * `{ amount, creditNumber, expirationDate }`.
  */
@@ -86,7 +77,6 @@ export function createEntryForm($dialog, { accountName }) {
 
   function refresh() {
     const amount = parseCents(fields.amount.value);
-    const points = parseWhole(fields.points.value);
     const c = credit();
     const available = c && current.remaining.get(c.id);
     const left = c ? available - amount : 0;
@@ -97,16 +87,13 @@ export function createEntryForm($dialog, { accountName }) {
           ? ""
           : "Enter an amount above zero.",
     );
-    fields.points.setCustomValidity(
-      points === null || points >= 0 ? "" : "Enter a whole number.",
-    );
     const hasLeft = amount > 0 && left > 0;
     const movesRest = hasLeft && fields.left.value === "new";
     $(".entry-left").hidden = !hasLeft;
     $(".entry-left .pair-row").hidden = !movesRest;
     if (hasLeft)
       $("#entryLeft").textContent = `${money(left)} is left on this credit`;
-    return { amount, points, credit: c, left, movesRest };
+    return { amount, credit: c, left, movesRest };
   }
 
   function setUpCredit() {
@@ -135,7 +122,6 @@ export function createEntryForm($dialog, { accountName }) {
     setUpCredit();
     if (entry) {
       fields.amount.value = formatCents(entry.amount);
-      fields.points.value = formatWhole(entry.points);
       if (entry.keepsRest) fields.left.value = "same";
       if (entry.issued) {
         fields.left.value = "new";
@@ -153,14 +139,13 @@ export function createEntryForm($dialog, { accountName }) {
 
   $form.addEventListener("submit", (e) => {
     e.preventDefault();
-    const { amount, points, credit: c, left, movesRest } = refresh();
+    const { amount, credit: c, left, movesRest } = refresh();
     $dialog.close();
     current.onSave({
       account: c
         ? `assets:credit:${c.airline}:${c.purpose}`
         : fields.method.value,
       amount,
-      points,
       ...(c && { credit: c, keepsRest: left > 0 && !movesRest }),
       ...(movesRest && {
         issued: {
