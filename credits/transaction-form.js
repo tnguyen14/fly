@@ -18,12 +18,20 @@ import {
 } from "../lib/editor.js";
 import { TRAVEL_ICONS, byNewest } from "../lib/flights.js";
 
-// The form to record a Purchase of a flight that is already in the list (see
+// The form to record a transaction. Only a Purchase for now, of a flight that is already in the list (see
 // docs/flight-credit-proposal.md). Each payment method becomes an entry. It
 // opens in the same panel as the flight form, and doesn't change the flight.
 
 const CARD = "liabilities:card:delta-amex";
 const ACCOUNTS = [CARD, "assets:cash"];
+
+// Each type, and whether the form can record it yet.
+const TYPES = {
+  Purchase: true,
+  Cancel: false,
+  Exchange: false,
+  Transfer: false,
+};
 
 // Airlines that keep the rest of a used credit under its number. The others
 // issue a new credit for it.
@@ -36,10 +44,18 @@ const FORM = `
     <fieldset class="editor-all">
       <header class="editor-head">
         <button class="editor-close" type="button" data-action="close" aria-label="Close"><span class="wide-only" aria-hidden="true">✕</span><span class="narrow-only">Close</span></button>
-        <h2 id="purchaseTitle">Add purchase</h2>
+        <h2 id="transactionTitle">Add transaction</h2>
         <button class="btn primary narrow-only" type="submit">Save</button>
       </header>
       <fieldset data-part="body"><div class="editor-body">
+        <div class="segments" role="radiogroup" aria-label="Type">${Object.entries(
+          TYPES,
+        )
+          .map(
+            ([type, isReady]) =>
+              `<label${isReady ? "" : ' title="Not available yet"'}><input type="radio" name="type" value="${type}" ${isReady ? "checked" : "disabled"} /><span>${type}</span></label>`,
+          )
+          .join("")}</div>
         <label class="field"><span class="field-label">Flight</span><select name="flight" required></select></label>
         <div class="pair-row">
           ${input("Purchased on", "date", 'type="date" required')}
@@ -186,7 +202,7 @@ const isSaved = (item, stored) =>
  *   the `saved` transaction once all of the purchase is stored
  * - accountName(account): what an account shows as
  */
-export function createPurchaseForm($dialog, options) {
+export function createTransactionForm($dialog, options) {
   const { getToken, getData, onChange, accountName } = options;
   $dialog.innerHTML = FORM;
   const $ = (selector) => $dialog.querySelector(selector);

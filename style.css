@@ -1218,6 +1218,14 @@ html:has(.editor:modal) {
     background: hsl(var(--hue) calc(45% * var(--sat)) 24%);
   }
 }
+/* A choice that is off by itself, not because the form is being saved. */
+.segments label:has(input[disabled]) {
+  color: var(--muted);
+  font-weight: 400;
+}
+.segments input[disabled] {
+  cursor: default;
+}
 .segments label:has(:focus-visible),
 .choices label:has(:focus-visible) {
   outline: 2px solid var(--accent);
@@ -1325,7 +1333,8 @@ html:has(.editor:modal) {
   outline-offset: 2px;
 }
 
-/* Payment methods in the purchase form (credits/purchase.js). */
+/* Payment methods in the transaction form
+   (credits/transaction-form.js). */
 .payments,
 .payment,
 .payment-left {

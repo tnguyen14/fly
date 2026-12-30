@@ -16,7 +16,7 @@ import {
   creditBalances,
 } from "../lib/credits.js";
 import { getFlights } from "../lib/flights.js";
-import { createPurchaseForm } from "./purchase.js";
+import { createTransactionForm } from "./transaction-form.js";
 
 const $status = $("status");
 const money = (cents) => esc(usd.format(dollars(cents)));
@@ -262,9 +262,9 @@ function onToggle(e) {
     .setAttribute("aria-expanded", String(!collapsed));
 }
 
-function setUpPurchaseForm(auth) {
-  const $add = $("addPurchase");
-  const form = createPurchaseForm($("purchase"), {
+function setUpForm(auth) {
+  const $add = $("addTransaction");
+  const form = createTransactionForm($("transaction"), {
     getToken: () => auth.getToken(),
     getData: () => data,
     accountName: (account) => ACCOUNTS[account]?.[0] ?? account,
@@ -294,7 +294,7 @@ async function loadCredits(auth) {
     ]);
     data = { credits, transactions, flights };
     render();
-    setUpPurchaseForm(auth);
+    setUpForm(auth);
   } catch (e) {
     console.error("Couldn't load credits", e);
     $credits.textContent = `Couldn't load credits: ${e.message || e}`;
