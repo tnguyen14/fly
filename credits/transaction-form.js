@@ -9,14 +9,20 @@ import {
   getTransactions,
 } from "../lib/credits.js";
 import { formatWhole, input, parseWhole, today } from "../lib/editor.js";
-import { TRAVEL_ICONS, byNewest } from "../lib/flights.js";
+import {
+  TRAVEL_ICONS,
+  byNewest,
+  cancellation,
+  updateFlight,
+} from "../lib/flights.js";
 import { ONE_COLUMN } from "../lib/layouts.js";
 import { createEntryForm } from "./entry-form.js";
 
 // The form to record a transaction (see docs/flight-credit-proposal.md) of a
 // flight that is already in the list: a Purchase, or the refund of a Cancel.
 // Its entries are added in a form of their own (entry-form.js). It opens in the
-// same panel as the flight form, and doesn't change the flight.
+// same panel as the flight form. Saving a Cancel also cancels a booked flight;
+// otherwise the flight stays as it is.
 
 // Each type, and whether the form can record it yet.
 const TYPES = {
@@ -53,7 +59,7 @@ const FORM = `
         <div class="pair-row" data-part="points">
           ${input("Points", "points", 'inputmode="numeric" placeholder="0"')}
         </div>
-        <p class="editor-note" data-part="note" role="status" hidden>This records the refund only. To cancel the flight, use the Flights page.</p>
+        <p class="editor-note" data-part="note" role="status" hidden>Saving this also marks the flight as cancelled.</p>
         <div class="field-set" role="group" aria-labelledby="entriesLabel">
           <span class="field-label" id="entriesLabel">Entries</span>
           <div class="entries"></div>
@@ -168,7 +174,7 @@ const isSaved = (item, stored) =>
  * The form, in the page's <dialog>.
  * - getToken(): an access token for the lists API
  * - getData(): the `{ transactions, credits, flights }` on the page
- * - onChange(changes): called with the new `transactions` and `credits`, and
+ * - onChange(changes): called with the new `transactions`, `credits` and `flights`, and
  *   the `saved` transaction once all of it is stored
  * - accountName(account): what an account shows as in text
  * - accountTag(account): what it shows as in HTML
@@ -524,6 +530,9 @@ export function createTransactionForm($dialog, options) {
         },
         getData(),
       );
+      // One that was flown was booked again since, so it stays.
+      if (type === "Cancel" && flight().status === "booked")
+        pending.cancelled = flight();
     }
     $all.disabled = true;
     showError("");
@@ -543,6 +552,16 @@ export function createTransactionForm($dialog, options) {
         await add(createCredit, getCredits, credit);
         pending.credits = rest;
         onChange({ credits: [...getData().credits, credit] });
+      }
+      if (pending.cancelled) {
+        const { id } = pending.cancelled;
+        const changes = cancellation(pending.cancelled);
+        await updateFlight(await getToken(), id, changes);
+        onChange({
+          flights: getData().flights.map((f) =>
+            f.id === id ? { ...f, ...changes } : f,
+          ),
+        });
       }
     } catch (e) {
       console.error("Couldn't save the transaction", e);
@@ -582,7 +601,9 @@ export function createTransactionForm($dialog, options) {
     }
     if (isPartial)
       showError(
-        "The transaction was saved, but not its new credit. Save again to add it.",
+        pending.credits.length
+          ? "The transaction was saved, but not its new credit. Save again to add it."
+          : "The transaction was saved, but the flight wasn't cancelled. Save again to cancel it.",
       );
     else showError(`Couldn't save: ${e.message || e}`);
   }
