@@ -8,6 +8,11 @@ const page = (path) => resolve(import.meta.dirname, path);
 
 export default defineConfig({
   base: process.env.BASE_PATH || "/",
+  // For the named layouts (@custom-media) in style.css.
+  css: {
+    transformer: "lightningcss",
+    lightningcss: { drafts: { customMedia: true } },
+  },
   server: { port: 4006, strictPort: true },
   preview: { port: 4006, strictPort: true },
   build: {

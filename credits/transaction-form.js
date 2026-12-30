@@ -7,14 +7,15 @@ import {
   getCredits,
   getTransactions,
 } from "../lib/credits.js";
-import { PANEL_QUERY, input, today } from "../lib/editor.js";
+import { input, today } from "../lib/editor.js";
 import { TRAVEL_ICONS, byNewest } from "../lib/flights.js";
+import { ONE_COLUMN } from "../lib/layouts.js";
 import { createEntryForm } from "./entry-form.js";
 
 // The form to record a transaction (see docs/flight-credit-proposal.md). Only a
-// Purchase for now, of a flight that is already in the list. Its
-// entries are added in a form of their own (entry-form.js). It opens in the same panel as the flight form, and doesn't
-// change the flight.
+// Purchase for now, of a flight that is already in the list. Its entries are
+// added in a form of their own (entry-form.js). It opens in the same panel as
+// the flight form, and doesn't change the flight.
 
 // Each type, and whether the form can record it yet.
 const TYPES = {
@@ -162,7 +163,7 @@ export function createTransactionForm($dialog, options) {
   $dialog.after($entry);
   const entryForm = createEntryForm($entry, { accountName });
   const fields = $form.elements;
-  const panel = matchMedia(PANEL_QUERY);
+  const oneColumn = matchMedia(ONE_COLUMN);
 
   let isOpen = false;
   let opener = null;
@@ -308,7 +309,7 @@ export function createTransactionForm($dialog, options) {
   // ---- Opening and closing ----
 
   function show() {
-    if (panel.matches) $dialog.show();
+    if (!oneColumn.matches) $dialog.show();
     else $dialog.showModal();
   }
 
@@ -358,7 +359,7 @@ export function createTransactionForm($dialog, options) {
     else close();
   }
 
-  panel.addEventListener("change", () => {
+  oneColumn.addEventListener("change", () => {
     if (!isOpen) return;
     entryForm.close();
     $dialog.close();
@@ -373,7 +374,7 @@ export function createTransactionForm($dialog, options) {
     leave();
   });
   $dialog.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || !panel.matches) return;
+    if (e.key !== "Escape" || oneColumn.matches) return;
     e.preventDefault();
     leave();
   });

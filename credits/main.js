@@ -198,7 +198,7 @@ const entryColumns = (data) => [
 ];
 
 // The class of a cell is its column's key; style.css uses it to stack the cells
-// on phones. One row per entry. The transaction's own cells span all of its rows.
+// in the one-column layout. One row per entry. The transaction's own cells span all of its rows.
 function transactionRows(t, { before, after }, entryCells) {
   const cells = (columns) =>
     columns
@@ -213,7 +213,7 @@ function transactionRows(t, { before, after }, entryCells) {
         .map((c) => `<td class="${c.key}">${c.cell(e, t)}</td>`)
         .join("");
       const more = i < t.entries.length - 1 ? ' class="more"' : "";
-      return `<tr data-id="${esc(t.id)}"${more}>${i ? own : cells(before) + own + cells(after)}</tr>`;
+      return `<tr data-transaction="${esc(t.id)}"${more}>${i ? own : cells(before) + own + cells(after)}</tr>`;
     })
     .join("");
 }
@@ -273,7 +273,9 @@ function setUpForm(auth) {
       data = { ...data, ...changes };
       render();
       if (!saved) return;
-      const row = $("credits").querySelector(`tr[data-id="${saved.id}"]`);
+      const row = $("credits").querySelector(
+        `tr[data-transaction="${saved.id}"]`,
+      );
       if (row.closest("tbody.collapsed"))
         row.closest("tbody").querySelector(".row-toggle").click();
       row.scrollIntoView({ block: "center" });

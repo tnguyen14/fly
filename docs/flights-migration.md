@@ -66,7 +66,7 @@ migration can be repeated until the report is clean.
 `sched_dep`.
 
 The Day and Advance days columns aren't copied, because both are derived.
-Trips contains ticketed reservations, so no row becomes `watching`.
+Trips contains ticketed reservations, so no row becomes `open`.
 
 ## Report
 
