@@ -1,5 +1,6 @@
 import { $, airlineColor, esc } from "../lib/common.js";
 import { initAuth } from "../lib/auth.js";
+import { loadList, updateList } from "../lib/cache.js";
 import {
   dollars,
   formatDate,
@@ -330,6 +331,8 @@ function setUpForm(auth) {
     },
     onChange: ({ saved, ...changes }) => {
       data = { ...data, ...changes };
+      for (const [name, items] of Object.entries(changes))
+        updateList(name, items);
       render();
       if (!saved) return;
       const row = $("credits").querySelector(
@@ -360,11 +363,12 @@ async function loadCredits(auth) {
   const $credits = $("credits");
   $credits.textContent = "Loading credits…";
   try {
-    const token = await auth.getToken();
+    const load = (name, get) =>
+      loadList(name, async () => get(await auth.getToken()));
     const [credits, transactions, flights] = await Promise.all([
-      getCredits(token),
-      getTransactions(token),
-      getFlights(token),
+      load("credits", getCredits),
+      load("transactions", getTransactions),
+      load("flights", getFlights),
     ]);
     data = { credits, transactions, flights };
     render();

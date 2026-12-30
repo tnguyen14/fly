@@ -18,6 +18,9 @@ Flight tools, published with GitHub Pages at
 - [Route miles](https://tridnguyen.com/fly/miles/) (`miles/`): miles between
   airport pairs.
 
+Flights, credits and transactions stay loaded for 5 minutes while switching
+pages in a browser tab (`lib/cache.js`). Reload the page to load them again.
+
 Searches are kept in the query string, so a view can be linked:
 `https://tridnguyen.com/fly/airports/?q=BOS`. Shared code (fonts, styles,
 airport data) is in `lib/common.js`.

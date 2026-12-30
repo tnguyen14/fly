@@ -1,5 +1,6 @@
 import { $, esc } from "./lib/common.js";
 import { handleAuthRedirect, initAuth, isAuthRedirect } from "./lib/auth.js";
+import { loadList, updateList } from "./lib/cache.js";
 import {
   airlinePill,
   dollars,
@@ -471,12 +472,14 @@ function setUpEditor(auth) {
       const find = () => flights.find((f) => f.id === id);
       if (!find()) {
         flights = await getFlights(await auth.getToken());
+        updateList("flights", flights);
         renderFlights();
       }
       return find();
     },
     onSaved: (flight) => {
       flights = [...flights.filter((f) => f.id !== flight.id), flight];
+      updateList("flights", flights);
       renderFlights();
       const row = flightRow(flight.id);
       if (!row) return $add.focus(); // Cancelled, so it's no longer listed.
@@ -520,7 +523,9 @@ async function loadFlights(auth) {
   $flights.textContent = "Loading flights…";
   $flights.addEventListener("click", onGroupToggle);
   try {
-    flights = await getFlights(await auth.getToken());
+    flights = await loadList("flights", async () =>
+      getFlights(await auth.getToken()),
+    );
     renderFlights();
     setUpEditor(auth);
   } catch (e) {
