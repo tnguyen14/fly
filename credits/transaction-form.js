@@ -86,17 +86,11 @@ export function buildPurchase(purchase, { transactions, credits }) {
   const { flight, date, ticketNumber, points, notes } = purchase;
   const id = `tr-${nextId("tr-", transactions)}`;
   const purpose = flight.travel_type;
-  // Points go with what was paid along with them, usually fees on a card.
-  const withPoints = Math.max(
-    0,
-    purchase.entries.findIndex((e) => !e.credit),
-  );
   const entries = purchase.entries.map(({ account, credit, amount }, i) => ({
     entryId: i + 1,
     credit: account,
     debit: `expenses:flight:${purpose}`,
     amount,
-    ...(points && i === withPoints && { points }),
     ...(credit && { usedCreditId: credit.id }),
   }));
   let number = nextId("cr-", credits);
@@ -123,6 +117,7 @@ export function buildPurchase(purchase, { transactions, credits }) {
     entries,
     purpose,
     flightRefs: [flight.id],
+    ...(points && { points }),
     ...(ticketNumber && { ticketNumber }),
     ...(notes && { notes }),
   };

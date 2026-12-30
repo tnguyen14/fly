@@ -51,6 +51,7 @@ The transaction amount is the sum of its entries.
 | purpose             | `commute` or `travel`; on Purchase, Cancel, Exchange, and a WriteOff that corrects a card |
 | flightRefs          | List of flight item ids, e.g. `["2027-01-19-DL-BOS-JFK-0605"]`                            |
 | ticketNumber        | Ticket number, string                                                                     |
+| points              | Optional, miles or points used, integer                                                   |
 | entries             | Nonempty list of entries                                                                  |
 | relatedTransactions | Optional list of related transaction ids                                                  |
 | notes               | Optional                                                                                  |
@@ -66,6 +67,13 @@ The transaction amount is the sum of its entries.
 - `relatedTransactions` optionally links a transaction to related
   transactions for further exploration, e.g. a Transfer to the purchases it
   paid, or a refund to its purchase. Balances don't depend on it.
+- `points` is separate from the money and not part of any balance. The entries
+  are what was paid along with them, usually fees.
+- On an Exchange, `points` is the new total for the flight and replaces its
+  earlier points; it is not a difference to add or subtract. A flight's `points`
+  is therefore that of its latest Exchange with points, or else of its
+  Purchase. If only the points changed, the Exchange has one entry with
+  `amount` 0.
 
 ### Entry
 
@@ -79,19 +87,10 @@ One movement of money: `amount` leaves the `credit` account and arrives in the
 | debit         | Account the money arrives in                            |
 | amount        | Integer USD cents: positive, or 0 on points Exchanges   |
 | foreignAmount | Optional, see [Money](#money)                           |
-| points        | Optional, miles or points used, integer                 |
 | usedCreditId  | Credit id, when `credit` is an `assets:credit:` account |
 
 An entry is referenced as `<transactionId>:<entryId>`, e.g. `tr-501:1`. The
 reference is globally unique and is not stored on the entry.
-
-`points` is separate from the money and not part of any balance. On an entry
-with points, `amount` is what was paid along with them, usually fees.
-
-On an Exchange, `points` is the new total for the flight and replaces its
-earlier points; it is not a difference to add or subtract. A flight's `points`
-is therefore that of its latest Exchange with points, or else of its Purchase.
-If only the points changed, `amount` is 0.
 
 Rules by transaction type:
 

@@ -14,8 +14,10 @@ import {
   getTransactions,
   byOldest,
   creditBalances,
+  transactionPoints,
 } from "../lib/credits.js";
 import { getFlights } from "../lib/flights.js";
+import { offerMovePoints } from "./move-points.js";
 import { createTransactionForm } from "./transaction-form.js";
 
 const $status = $("status");
@@ -166,11 +168,16 @@ const entryColumns = (data) => [
   {
     label: "Amount",
     key: "amount",
-    cell: (e) =>
-      money(e.amount) +
-      (e.points
-        ? `<div class="points" title="Points">${esc(whole.format(e.points))}</div>`
-        : ""),
+    // The points of the transaction go below its last amount.
+    cell: (e, t) => {
+      const points = e === t.entries.at(-1) && transactionPoints(t);
+      return (
+        money(e.amount) +
+        (points
+          ? `<div class="points" title="Points">${esc(whole.format(points))}</div>`
+          : "")
+      );
+    },
   },
   {
     label: "Credit → Debit",
@@ -298,6 +305,14 @@ async function loadCredits(auth) {
     data = { credits, transactions, flights };
     render();
     setUpForm(auth);
+    offerMovePoints({
+      getTransactions: () => data.transactions,
+      getToken: () => auth.getToken(),
+      onChange: (transactions) => {
+        data = { ...data, transactions };
+        render();
+      },
+    });
   } catch (e) {
     console.error("Couldn't load credits", e);
     $credits.textContent = `Couldn't load credits: ${e.message || e}`;
