@@ -1045,7 +1045,7 @@ html.auth-redirect body {
   color: var(--fg);
 }
 /* While it covers the page, only the form scrolls. */
-html:has(.editor:modal) {
+html:has(.editor:not(.entry-form):modal) {
   overflow: hidden;
 }
 .editor fieldset {
@@ -1408,29 +1408,44 @@ html:has(.editor:modal) {
   font-weight: 600;
 }
 
-/* The entry form (credits/entry-form.js): a small window over the transaction
-   form. */
+/* The entry form (credits/entry-form.js): a layer over the lower half of the
+   transaction form. It gets taller only if its fields need more room. */
 .editor.entry-form {
-  inset: 0;
-  width: min(24rem, calc(100% - 1rem));
+  inset: auto 0 0 auto;
   height: fit-content;
-  max-height: calc(100% - 2rem);
-  margin: auto;
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
+  min-height: 50%;
+  max-height: calc(100% - var(--head-height));
+  border-top: 1px solid var(--line);
+  border-radius: 0.75rem 0.75rem 0 0;
   background: var(--surface);
-  box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 24%);
+  box-shadow: 0 -0.5rem 1.5rem rgb(0 0 0 / 16%);
 }
+.entry-form[open] {
+  display: grid;
+}
+/* It dims the transaction form, not the page beside it. */
 .entry-form::backdrop {
   background: rgb(0 0 0 / 32%);
 }
-.entry-form form,
-.entry-left {
-  display: grid;
-  gap: 0.875rem;
+@media (--two-column), (--sidebar) {
+  .entry-form::backdrop {
+    left: auto;
+    width: 26rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .entry-form[open] {
+    transition: translate 0.2s ease-out;
+    @starting-style {
+      translate: 0 100%;
+    }
+  }
 }
 .entry-form form {
-  padding: 1.25rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: 1.25rem 1.25rem max(1.25rem, env(safe-area-inset-bottom, 0px));
 }
 .entry-form h2 {
   margin: 0;
@@ -1438,11 +1453,14 @@ html:has(.editor:modal) {
   font-weight: 600;
 }
 .entry-left {
+  display: grid;
+  gap: 0.875rem;
   padding-left: 0.75rem;
   border-left: 2px solid var(--border);
 }
 .entry-actions {
   display: flex;
+  margin-top: auto;
   justify-content: flex-end;
   gap: 0.625rem;
 }

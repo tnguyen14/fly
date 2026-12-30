@@ -3,8 +3,8 @@ import { dollars, formatDate, travelLabel, usd } from "../lib/cells.js";
 import { formatCents, input, parseCents } from "../lib/editor.js";
 import { TRAVEL_ICONS } from "../lib/flights.js";
 
-// The small form to add or edit one entry of a Purchase, over the transaction
-// form. It also asks what happens to money left on the credit that is used.
+// The form to add or edit one entry of a Purchase, a layer over the lower half
+// of the transaction form. It also asks what happens to money left on the credit that is used.
 
 const ACCOUNTS = ["liabilities:card:delta-amex", "assets:cash"];
 
