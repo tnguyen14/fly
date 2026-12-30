@@ -52,6 +52,10 @@ const FORM = `
               `<label${isReady ? "" : ' title="Not available yet"'}><input type="radio" name="type" value="${type}" ${isReady ? "" : "disabled"} /><span>${type}</span></label>`,
           )
           .join("")}</div>
+        <div class="field" data-part="find">
+          ${input("Look up flight", "find", 'type="search" spellcheck="false" autocapitalize="characters"')}
+          <p class="sub" role="status"></p>
+        </div>
         <label class="field" data-part="flight"><span class="field-label">Flight</span><select name="flight" required></select></label>
         <div class="pair-row">
           ${input("", "date", 'type="date" required')}
@@ -231,6 +235,9 @@ export function createTransactionForm($dialog, options) {
       $field.disabled = isHidden;
     };
     setHidden(fields.points, part("points"), type !== "Purchase");
+    setHidden(fields.find, part("find"), type !== "Cancel");
+    fields.find.value = "";
+    part("find").querySelector("p").textContent = "";
     setHidden(fields.flight, part("flight"), isTransfer);
     setHidden(
       fields.ticketNumber,
@@ -241,6 +248,25 @@ export function createTransactionForm($dialog, options) {
     fields.flight.value = draft.id || id;
     if (fields.flight.selectedIndex < 0) fields.flight.value = "";
     onFlight();
+  }
+
+  // List only the flights that match the search, and pick the one if there is
+  // only one.
+  function findFlight() {
+    const { value: id } = fields.flight;
+    fields.flight.innerHTML = flightOptions();
+    const ids = [...fields.flight.options].map((o) => o.value).filter(Boolean);
+    const isSearch = Boolean(searchText());
+    fields.flight.value =
+      isSearch && ids.length === 1 ? ids[0] : ids.includes(id) ? id : "";
+    part("find").querySelector("p").textContent = !isSearch
+      ? ""
+      : !ids.length
+        ? "No flight found."
+        : ids.length > 1
+          ? `${ids.length} flights match.`
+          : "";
+    if (fields.flight.value !== id) onFlight();
   }
 
   // Fill in what is known about the flight.
@@ -262,7 +288,11 @@ export function createTransactionForm($dialog, options) {
 
   // ---- Choices ----
 
-  // Flights that can be purchased, or those with a purchase to cancel.
+  const searchText = () =>
+    fields.find.value.replace(/[\s-]/g, "").toUpperCase();
+
+  // Flights that can be purchased, or those with a purchase to cancel that
+  // match the search.
   function flightOptions() {
     const isBought = (f) => history.get(f.id)?.isBought;
     const [label, statuses, isListed] =
@@ -275,7 +305,11 @@ export function createTransactionForm($dialog, options) {
         : [
             "Flights with purchase transaction",
             ["booked", "flown", "cancelled"],
-            isBought,
+            (f) =>
+              isBought(f) &&
+              [history.get(f.id).ticketNumber, f.pnr].some((text) =>
+                (text ?? "").toUpperCase().includes(searchText()),
+              ),
           ];
     const options = getData()
       .flights.filter((f) => statuses.includes(f.status) && isListed(f))
@@ -628,7 +662,12 @@ export function createTransactionForm($dialog, options) {
     e.preventDefault();
     save();
   });
-  $form.addEventListener("input", () => {
+  // Enter would save the form.
+  fields.find.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") e.preventDefault();
+  });
+  $form.addEventListener("input", (e) => {
+    if (e.target === fields.find) findFlight();
     const points = parseWhole(fields.points.value);
     fields.points.setCustomValidity(
       points === null || points >= 0 ? "" : "Enter a whole number.",
