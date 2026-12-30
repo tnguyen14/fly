@@ -13,6 +13,7 @@ import {
   getCredits,
   getTransactions,
   byOldest,
+  cardOwed,
   creditBalances,
 } from "../lib/credits.js";
 import { getFlights } from "../lib/flights.js";
@@ -242,6 +243,19 @@ function transactionsTable(transactions, data) {
   return `<div class="table-scroll trips"><table><thead><tr>${head}</tr></thead>${body}</table></div>`;
 }
 
+// What PNC and Travel owe on the card. PNC pays for commute flights.
+function cardOwedLine(transactions) {
+  const { commute, travel } = cardOwed(transactions);
+  const amount = (account, cents) =>
+    `<div>${accountTag(account)} <b>${money(cents)}</b></div>`;
+  return `
+    <div class="card-owed">
+      <div>Owed on ${accountTag("liabilities:card:delta-amex")} from</div>
+      ${amount("assets:funding:pnc", commute)}
+      ${amount("assets:funding:travel", travel)}
+    </div>`;
+}
+
 // What the lists API has, as shown on the page.
 let data = { credits: [], transactions: [], flights: [] };
 
@@ -249,7 +263,8 @@ function render() {
   const { credits, transactions, flights } = data;
   const createdBy = Map.groupBy(credits, (c) => c.createdFrom);
   $("credits").innerHTML = transactions.length
-    ? transactionsTable(transactions, {
+    ? cardOwedLine(transactions) +
+      transactionsTable(transactions, {
         flights: new Map(flights.map((f) => [f.id, f])),
         credits: new Map(credits.map((c) => [c.id, c])),
         createdBy,
