@@ -1507,25 +1507,30 @@ html:has(.editor:not(.entry-form):modal) {
     background: hsl(var(--hue) calc(40% * var(--sat)) 22%);
   }
 }
-/* What PNC and Travel owe on the card, above the transactions. */
-.card-owed {
+/* Above the transactions: what PNC and Travel owe on the card, and what is left
+   on open credits. */
+.balances {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0.75rem;
+}
+.balance-line {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.25rem 1.25rem;
-  margin: 0.5rem 0 0.75rem;
   font-size: 0.8125rem;
 }
-/* "from" reads on into the first account. */
-.card-owed > :first-child {
+/* The label reads on into the first account. */
+.balance-line > :first-child {
   margin-right: -0.875rem;
 }
-.card-owed b {
+.balance-line b {
   font: 400 0.8125rem var(--mono);
   color: var(--fg);
 }
 @media (--one-column) {
-  .card-owed > :first-child {
+  .balance-line > :first-child {
     flex-basis: 100%;
   }
 }

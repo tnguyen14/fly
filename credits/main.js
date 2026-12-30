@@ -15,6 +15,7 @@ import {
   byOldest,
   cardOwed,
   creditBalances,
+  creditTotals,
 } from "../lib/credits.js";
 import { getFlights } from "../lib/flights.js";
 import { createTransactionForm } from "./transaction-form.js";
@@ -243,17 +244,39 @@ function transactionsTable(transactions, data) {
   return `<div class="table-scroll trips"><table><thead><tr>${head}</tr></thead>${body}</table></div>`;
 }
 
+// A line above the transactions: a label, then accounts with their amounts.
+const balanceLine = (label, amounts) => `
+  <div class="balance-line">
+    <div>${label}</div>
+    ${amounts
+      .map(
+        ([account, cents]) =>
+          `<div>${account ? accountTag(account) : ""} <b>${money(cents)}</b></div>`,
+      )
+      .join("")}
+  </div>`;
+
 // What PNC and Travel owe on the card. PNC pays for commute flights.
 function cardOwedLine(transactions) {
   const { commute, travel } = cardOwed(transactions);
-  const amount = (account, cents) =>
-    `<div>${accountTag(account)} <b>${money(cents)}</b></div>`;
-  return `
-    <div class="card-owed">
-      <div>Owed on ${accountTag("liabilities:card:delta-amex")} from</div>
-      ${amount("assets:funding:pnc", commute)}
-      ${amount("assets:funding:travel", travel)}
-    </div>`;
+  return balanceLine(
+    `Owed on ${accountTag("liabilities:card:delta-amex")} from`,
+    [
+      ["assets:funding:pnc", commute],
+      ["assets:funding:travel", travel],
+    ],
+  );
+}
+
+// What is left on open credits, by airline and purpose. Expired credits can't
+// be used, so they don't count.
+function openCreditsLine(credits, { remaining }) {
+  const open = credits.filter((c) => creditState(c, remaining) === "open");
+  const totals = creditTotals(open, remaining);
+  return balanceLine(
+    "Outstanding credits",
+    totals.length ? totals : [[null, 0]],
+  );
 }
 
 // What the lists API has, as shown on the page.
@@ -262,13 +285,14 @@ let data = { credits: [], transactions: [], flights: [] };
 function render() {
   const { credits, transactions, flights } = data;
   const createdBy = Map.groupBy(credits, (c) => c.createdFrom);
+  const balances = creditBalances(credits, transactions, createdBy);
   $("credits").innerHTML = transactions.length
-    ? cardOwedLine(transactions) +
+    ? `<div class="balances">${cardOwedLine(transactions)}${openCreditsLine(credits, balances)}</div>` +
       transactionsTable(transactions, {
         flights: new Map(flights.map((f) => [f.id, f])),
         credits: new Map(credits.map((c) => [c.id, c])),
         createdBy,
-        balances: creditBalances(credits, transactions, createdBy),
+        balances,
       })
     : `<p class="sub">No transactions yet.</p>`;
 }
