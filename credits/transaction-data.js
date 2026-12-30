@@ -2,8 +2,7 @@
 // store, and back (see docs/flight-credit-proposal.md). Entries in the form are
 // as entry-form.js gives them. Those of a stored transaction also have it as
 // `stored`: `{ entry, credit }`, with the credit it created, if any.
-import { creditBalances } from "../lib/credits.js";
-import { CARD, CASH, FUNDING } from "./entry-form.js";
+import { CARD, CASH, FUNDING, creditBalances } from "../lib/credits.js";
 
 /** Whether its entries take money back from a flight, instead of paying it. */
 export const isRefundType = (type) => type === "Cancel" || type === "Exchange";

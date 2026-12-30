@@ -1,5 +1,6 @@
 import { esc } from "../lib/common.js";
 import { dollars, formatDate, travelLabel, usd } from "../lib/cells.js";
+import { CARD, CASH, FUNDING } from "../lib/credits.js";
 import { formatCents, input, parseCents } from "../lib/editor.js";
 import { TRAVEL_ICONS } from "../lib/flights.js";
 
@@ -8,15 +9,6 @@ import { TRAVEL_ICONS } from "../lib/flights.js";
 // and what happens to money left on a credit that is used. An entry of a Cancel
 // says where the refund goes. An entry of a Transfer moves money between two
 // accounts.
-
-export const CARD = "liabilities:card:delta-amex";
-export const CASH = "assets:cash";
-const ACCOUNTS = [CARD, CASH];
-export const FUNDING = [
-  "assets:funding:pnc",
-  "assets:funding:travel",
-  "assets:funding:savings",
-];
 
 // The choice of a refund that becomes a new credit, followed by its airline.
 const NEW_CREDIT = "new:";
@@ -145,8 +137,9 @@ export function createEntryForm($dialog, { accountName }) {
 
   const names = (accounts) => accounts.map((a) => [a, accountName(a)]);
 
-  // Where a refund can go: a credit of the flight's airline, or the card. One
-  // that was stored as a credit of another airline keeps it.
+  // Where a refund can go: a credit of the flight's airline, or the card. When
+  // editing an entry that created a credit of another airline (United's for an
+  // Air Canada flight), that airline is a choice too, so that it isn't lost.
   function refundMethods({ airline, travel_type }, entry) {
     const airlines = new Set([entry?.issued?.airline, airline]);
     return options([
@@ -162,7 +155,7 @@ export function createEntryForm($dialog, { accountName }) {
     return (
       options([["", "Choose…"]]) +
       group("Credits", list(credits.own)) +
-      group("Card or cash", names(ACCOUNTS)) +
+      group("Card or cash", names([CARD, CASH])) +
       group("Credits of other airlines", list(credits.other))
     );
   }
