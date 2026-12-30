@@ -1045,7 +1045,7 @@ html.auth-redirect body {
   color: var(--fg);
 }
 /* While it covers the page, only the form scrolls. */
-html:has(.editor:modal) {
+html:has(.editor:not(.entry-form):modal) {
   overflow: hidden;
 }
 .editor fieldset {
@@ -1243,6 +1243,14 @@ html:has(.editor:modal) {
     background: hsl(var(--hue) calc(45% * var(--sat)) 24%);
   }
 }
+/* A choice that is off by itself, not because the form is being saved. */
+.segments label:has(input[disabled]) {
+  color: var(--muted);
+  font-weight: 400;
+}
+.segments input[disabled] {
+  cursor: default;
+}
 .segments label:has(:focus-visible),
 .choices label:has(:focus-visible) {
   outline: 2px solid var(--accent);
@@ -1351,6 +1359,113 @@ html:has(.editor:modal) {
 .editor-close:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* Entries in the transaction form (credits/transaction-form.js). Pressing one
+   opens it in the entry form. */
+.entries {
+  display: grid;
+}
+.entries:empty {
+  display: none;
+}
+.entry,
+.entries-total {
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0, 1fr) 0.875rem;
+  align-items: start;
+  gap: 0.625rem;
+  padding: 0.625rem 0;
+  font: 400 0.8125rem/1.5 var(--sans);
+  text-align: left;
+}
+.entry {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.entry:hover {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.entry:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.entry-amount {
+  font-family: var(--mono);
+  text-align: right;
+}
+.entry-detail {
+  display: block;
+  font: 400 0.75rem/1.6 var(--mono);
+  color: var(--muted);
+}
+.entry-edit {
+  color: var(--muted);
+}
+.entries-total {
+  font-weight: 600;
+}
+
+/* The entry form (credits/entry-form.js): a layer over the lower half of the
+   transaction form. It gets taller only if its fields need more room. */
+.editor.entry-form {
+  inset: auto 0 0 auto;
+  height: fit-content;
+  min-height: 50%;
+  max-height: calc(100% - var(--head-height));
+  border-top: 1px solid var(--line);
+  border-radius: 0.75rem 0.75rem 0 0;
+  background: var(--surface);
+  box-shadow: 0 -0.5rem 1.5rem rgb(0 0 0 / 16%);
+}
+.entry-form[open] {
+  display: grid;
+}
+/* It dims the transaction form, not the page beside it. */
+.entry-form::backdrop {
+  background: rgb(0 0 0 / 32%);
+}
+@media (--two-column), (--sidebar) {
+  .entry-form::backdrop {
+    left: auto;
+    width: 26rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .entry-form[open] {
+    transition: translate 0.2s ease-out;
+    @starting-style {
+      translate: 0 100%;
+    }
+  }
+}
+.entry-form form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: 1.25rem 1.25rem max(1.25rem, env(safe-area-inset-bottom, 0px));
+}
+.entry-form h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.entry-left {
+  display: grid;
+  gap: 0.875rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--border);
+}
+.entry-actions {
+  display: flex;
+  margin-top: auto;
+  justify-content: flex-end;
+  gap: 0.625rem;
+}
+.entry-actions .danger {
+  margin-right: auto;
 }
 
 /* Credits */
