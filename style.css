@@ -1371,12 +1371,12 @@ html:has(.editor:modal) {
 .payment-row select {
   grid-column: 1 / -1;
 }
-.payment-sum {
-  font-size: 0.8125rem;
-  color: var(--muted);
-}
-.editor .payment-sum.off {
-  color: var(--warn);
+.payment-total {
+  display: flex;
+  justify-content: space-between;
+  /* In line with the amounts, which have a remove button after them. */
+  padding-right: calc(2.75rem + 0.625rem);
+  font-weight: 600;
 }
 
 /* Credits */

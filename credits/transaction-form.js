@@ -62,15 +62,14 @@ const FORM = `
           ${input("Ticket number", "ticketNumber", 'inputmode="numeric" spellcheck="false"')}
         </div>
         <div class="pair-row">
-          ${input("Total price", "total", 'inputmode="decimal" placeholder="0.00" required')}
           ${input("Points", "points", 'inputmode="numeric" placeholder="0"')}
         </div>
-        <p class="editor-note" data-part="differs" role="status" hidden></p>
         <div class="field-set" role="group" aria-labelledby="payLabel">
           <span class="field-label" id="payLabel">Payment methods</span>
           <div class="payments"></div>
           <button class="btn" type="button" data-action="add">+ Add payment method</button>
-          <p class="payment-sum" role="status"></p>
+          <p class="payment-total" role="status"><span>Total</span> <output></output></p>
+          <p class="editor-note" data-part="differs" role="status" hidden></p>
         </div>
         ${input("Notes", "notes")}
       </div></fieldset>
@@ -107,12 +106,14 @@ const PAYMENT = `
   </div>`;
 
 /**
- * Fill in the amounts that weren't typed: credits pay first, as much as they
- * have, and the card or cash pays the rest. Each payment is
- * `{ available, typed }`, where `available` is what is left of a credit.
+ * Suggest the amounts that weren't typed, from the price of the flight (null if
+ * it has none): credits pay first, as much as they have, and the card or cash
+ * pays the rest. Each payment is `{ available, typed }`, where `available` is
+ * what is left of a credit.
  */
-export function allocate(total, payments) {
-  let rest = total - payments.reduce((n, p) => n + (p.typed ?? 0), 0);
+export function suggestAmounts(price, payments) {
+  if (price == null) return payments.map((p) => p.typed ?? p.available ?? 0);
+  let rest = price - payments.reduce((n, p) => n + (p.typed ?? 0), 0);
   const amounts = payments.map((p) => p.typed);
   for (const isCredit of [true, false])
     payments.forEach((p, i) => {
@@ -364,9 +365,8 @@ export function createTransactionForm($dialog, options) {
               : 0,
       };
     });
-    const total = parseCents(fields.total.value) || 0;
-    const amounts = allocate(
-      total,
+    const amounts = suggestAmounts(
+      flight()?.usd_cents ?? null,
       all.map(({ available, typed }) => ({
         available,
         typed: Number.isNaN(typed) ? 0 : typed,
@@ -379,21 +379,17 @@ export function createTransactionForm($dialog, options) {
   }
 
   function refresh() {
-    const total = parseCents(fields.total.value);
-    fields.total.setCustomValidity(
-      total > 0 || !fields.total.value ? "" : "Enter an amount above zero.",
-    );
     const points = parseWhole(fields.points.value);
     fields.points.setCustomValidity(
       points === null || points >= 0 ? "" : "Enter a whole number.",
     );
     const payments = readPayments();
-    let sum = 0;
+    let total = 0;
     for (const { $row, field, method, credit, available, amount } of payments) {
       const $amount = field("amount");
       if (!("typed" in $amount.dataset))
         $amount.value = method && amount ? formatCents(amount) : "";
-      sum += amount || 0;
+      total += amount || 0;
       const left = credit ? available - amount : 0;
       $amount.setCustomValidity(
         !method
@@ -412,15 +408,7 @@ export function createTransactionForm($dialog, options) {
           `${money(left)} is left on this credit`;
       $left.querySelector(".pair-row").hidden = field("left").value !== "new";
     }
-    const difference = (total || 0) - sum;
-    const $sum = $(".payment-sum");
-    $sum.hidden = !total;
-    $sum.classList.toggle("off", difference !== 0);
-    $sum.textContent = !difference
-      ? `Adds up to ${money(sum)}`
-      : difference > 0
-        ? `${money(difference)} left to pay`
-        : `${money(-difference)} more than the total`;
+    $(".payment-total output").textContent = money(total);
     // The flight has its own price, which this form doesn't change.
     const price = flight()?.usd_cents;
     const differs = price != null && total > 0 && total !== price;
@@ -428,7 +416,7 @@ export function createTransactionForm($dialog, options) {
     if (differs)
       part("differs").textContent =
         `The flight's price is ${money(price)}. Saving this doesn't change it.`;
-    return { total, points, payments, difference };
+    return { points, payments };
   }
 
   function showError(message) {
@@ -542,10 +530,10 @@ export function createTransactionForm($dialog, options) {
   }
 
   async function save() {
-    const { points, payments, difference } = refresh();
+    const { points, payments } = refresh();
     if (!pending) {
-      if (difference) {
-        showError("The payment methods don't add up to the total price.");
+      if (!payments.length) {
+        showError("Add a payment method.");
         return;
       }
       pending = buildPurchase(
@@ -656,7 +644,6 @@ export function createTransactionForm($dialog, options) {
     if (name === "flight") {
       const f = flight();
       fields.date.value = f?.purchased_on ?? today();
-      fields.total.value = formatCents(f?.usd_cents);
       fields.points.value = formatWhole(f?.points);
     }
     if (dataset.field === "method") {
