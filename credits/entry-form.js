@@ -3,10 +3,16 @@ import { dollars, formatDate, travelLabel, usd } from "../lib/cells.js";
 import { formatCents, input, parseCents } from "../lib/editor.js";
 import { TRAVEL_ICONS } from "../lib/flights.js";
 
-// The form to add or edit one entry of a Purchase, a layer over the lower half
-// of the transaction form. It also asks what happens to money left on the credit that is used.
+// The form to add or edit one entry of a transaction, a layer over the lower
+// half of the transaction form. An entry of a Purchase says what paid for it,
+// and what happens to money left on a credit that is used. An entry of a Cancel
+// says where the refund goes.
 
-const ACCOUNTS = ["liabilities:card:delta-amex", "assets:cash"];
+const CARD = "liabilities:card:delta-amex";
+const ACCOUNTS = [CARD, "assets:cash"];
+
+// The choice of a refund that becomes a new credit, followed by its airline.
+const NEW_CREDIT = "new:";
 
 // Airlines that keep the rest of a used credit under its number. The others
 // issue a new credit for it.
@@ -17,10 +23,10 @@ const money = (cents) => usd.format(dollars(cents));
 const FORM = `
   <form>
     <h2 id="entryTitle"></h2>
-    <label class="field"><span class="field-label">Paid with</span><select name="method" required></select></label>
+    <label class="field"><span class="field-label" id="entryMethod"></span><select name="method" required></select></label>
     ${input("Amount", "amount", 'inputmode="decimal" placeholder="0.00" required')}
     <div class="entry-left" hidden>
-      <label class="field"><span class="field-label" id="entryLeft"></span><select name="left"><option value="new">Moves to a new credit</option><option value="same">Stays on this credit</option></select></label>
+      <label class="field" data-part="left"><span class="field-label" id="entryLeft"></span><select name="left"><option value="new">Moves to a new credit</option><option value="same">Stays on this credit</option></select></label>
       <div class="pair-row">
         ${input("New credit number", "creditNumber", 'inputmode="numeric" spellcheck="false"')}
         ${input("Expires", "expirationDate", 'type="date"')}
@@ -45,6 +51,9 @@ const group = (label, list) =>
 /**
  * The form, in a <dialog>. `open` takes
  * - entry: the entry to edit, or null for a new one
+ * - refund: null for a Purchase. For a Cancel, what is refunded:
+ *   `{ flight, ticketNumber, airlines }`, with the airlines that can issue a
+ *   credit for it
  * - credits: those that can be used, as `{ own, other }`: of the flight's
  *   airline, and of others
  * - remaining: what is left of each credit, by id
@@ -52,7 +61,8 @@ const group = (label, list) =>
  *
  * An entry is `{ account, amount }`, and if it uses a credit also
  * `credit`, and `issued` if the rest of it moves to a new one:
- * `{ amount, creditNumber, expirationDate }`.
+ * `{ airline, purpose, amount, creditNumber, expirationDate }`. A refund to a
+ * new credit has `issued` for all of its amount, and no `credit`.
  */
 export function createEntryForm($dialog, { accountName }) {
   $dialog.innerHTML = FORM;
@@ -62,13 +72,22 @@ export function createEntryForm($dialog, { accountName }) {
   let current;
 
   const credit = () => {
+    if (current.refund) return undefined;
     const { own, other } = current.credits;
     return [...own, ...other].find((c) => c.id === fields.method.value);
   };
 
+  // The airline of the new credit, if the entry is a refund to one.
+  const refundAirline = () =>
+    current.refund && fields.method.value.startsWith(NEW_CREDIT)
+      ? fields.method.value.slice(NEW_CREDIT.length)
+      : null;
+
+  const poolLabel = (airline, purpose) =>
+    `🎫 ${airline} ${travelLabel(purpose)} ${TRAVEL_ICONS[purpose] ?? ""}`;
   const creditLabel = (c) =>
     [
-      `🎫 ${c.airline} ${travelLabel(c.purpose)} ${TRAVEL_ICONS[c.purpose] ?? ""}`,
+      poolLabel(c.airline, c.purpose),
       money(current.remaining.get(c.id)),
       c.expirationDate && formatDate(c.expirationDate),
     ]
@@ -89,8 +108,10 @@ export function createEntryForm($dialog, { accountName }) {
     );
     const hasLeft = amount > 0 && left > 0;
     const movesRest = hasLeft && fields.left.value === "new";
-    $(".entry-left").hidden = !hasLeft;
-    $(".entry-left .pair-row").hidden = !movesRest;
+    const isNewCredit = Boolean(refundAirline());
+    $(".entry-left").hidden = !hasLeft && !isNewCredit;
+    $('[data-part="left"]').hidden = !hasLeft;
+    $(".entry-left .pair-row").hidden = !movesRest && !isNewCredit;
     if (hasLeft)
       $("#entryLeft").textContent = `${money(left)} is left on this credit`;
     return { amount, credit: c, left, movesRest };
@@ -99,24 +120,56 @@ export function createEntryForm($dialog, { accountName }) {
   function setUpCredit() {
     const c = credit();
     fields.left.value = KEEPS_NUMBER.has(c?.airline) ? "same" : "new";
-    fields.creditNumber.value = "";
+    // Delta's credit for a cancelled ticket has the number of the ticket.
+    fields.creditNumber.value =
+      refundAirline() === "DL" ? current.refund.ticketNumber : "";
     fields.expirationDate.value = c?.expirationDate ?? "";
   }
 
-  function open(options_) {
-    current = options_;
-    const { entry, credits } = current;
+  // Where a refund can go.
+  function refundMethods({ flight, airlines }) {
+    const { airline, travel_type } = flight;
+    const newCredit = (a) => [
+      NEW_CREDIT + a,
+      `${poolLabel(a, travel_type)} · New credit`,
+    ];
+    return (
+      options([newCredit(airline), [CARD, accountName(CARD)]]) +
+      group(
+        "Credit of another airline",
+        airlines.filter((a) => a !== airline).map(newCredit),
+      )
+    );
+  }
+
+  function purchaseMethods(credits) {
     const list = (all) => all.map((c) => [c.id, creditLabel(c)]);
-    $form.reset();
-    fields.method.innerHTML =
+    return (
       options([["", "Choose…"]]) +
       group("Credits", list(credits.own)) +
       group(
         "Card or cash",
         ACCOUNTS.map((a) => [a, accountName(a)]),
       ) +
-      group("Credits of other airlines", list(credits.other));
-    fields.method.value = entry ? (entry.credit?.id ?? entry.account) : "";
+      group("Credits of other airlines", list(credits.other))
+    );
+  }
+
+  function open(options_) {
+    current = options_;
+    const { entry, credits, refund } = current;
+    $form.reset();
+    $("#entryMethod").textContent = refund ? "Refund to" : "Paid with";
+    if (refund) {
+      fields.method.innerHTML = refundMethods(refund);
+      if (entry)
+        fields.method.value = entry.issued
+          ? NEW_CREDIT + entry.issued.airline
+          : entry.account;
+    } else {
+      fields.method.innerHTML = purchaseMethods(credits);
+      fields.method.value = entry ? (entry.credit?.id ?? entry.account) : "";
+    }
     // The credit may have expired or been used since.
     if (fields.method.selectedIndex < 0) fields.method.value = "";
     setUpCredit();
@@ -134,22 +187,28 @@ export function createEntryForm($dialog, { accountName }) {
     $('[data-action="remove"]').hidden = !entry;
     refresh();
     $dialog.showModal();
-    fields.method.focus();
+    (refund ? fields.amount : fields.method).focus();
   }
 
   $form.addEventListener("submit", (e) => {
     e.preventDefault();
     const { amount, credit: c, left, movesRest } = refresh();
     $dialog.close();
+    const airline = refundAirline();
+    // The credit that the entry uses, or the pool of the one it creates.
+    const pool =
+      c ?? (airline && { airline, purpose: current.refund.flight.travel_type });
     current.onSave({
-      account: c
-        ? `assets:credit:${c.airline}:${c.purpose}`
+      account: pool
+        ? `assets:credit:${pool.airline}:${pool.purpose}`
         : fields.method.value,
       amount,
       ...(c && { credit: c, keepsRest: left > 0 && !movesRest }),
-      ...(movesRest && {
+      ...((movesRest || airline) && {
         issued: {
-          amount: left,
+          airline: pool.airline,
+          purpose: pool.purpose,
+          amount: airline ? amount : left,
           creditNumber: fields.creditNumber.value.replace(/\s/g, ""),
           expirationDate: fields.expirationDate.value,
         },

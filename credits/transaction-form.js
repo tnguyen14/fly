@@ -1,6 +1,7 @@
 import { esc } from "../lib/common.js";
 import { dollars, formatDate, usd } from "../lib/cells.js";
 import {
+  byOldest,
   createCredit,
   createTransaction,
   creditBalances,
@@ -12,15 +13,15 @@ import { TRAVEL_ICONS, byNewest } from "../lib/flights.js";
 import { ONE_COLUMN } from "../lib/layouts.js";
 import { createEntryForm } from "./entry-form.js";
 
-// The form to record a transaction (see docs/flight-credit-proposal.md). Only a
-// Purchase for now, of a flight that is already in the list. Its entries are
-// added in a form of their own (entry-form.js). It opens in the same panel as
-// the flight form, and doesn't change the flight.
+// The form to record a transaction (see docs/flight-credit-proposal.md) of a
+// flight that is already in the list: a Purchase, or the refund of a Cancel.
+// Its entries are added in a form of their own (entry-form.js). It opens in the
+// same panel as the flight form, and doesn't change the flight.
 
 // Each type, and whether the form can record it yet.
 const TYPES = {
   Purchase: true,
-  Cancel: false,
+  Cancel: true,
   Exchange: false,
   Transfer: false,
 };
@@ -41,17 +42,18 @@ const FORM = `
         )
           .map(
             ([type, isReady]) =>
-              `<label${isReady ? "" : ' title="Not available yet"'}><input type="radio" name="type" value="${type}" ${isReady ? "checked" : "disabled"} /><span>${type}</span></label>`,
+              `<label${isReady ? "" : ' title="Not available yet"'}><input type="radio" name="type" value="${type}" ${isReady ? "" : "disabled"} /><span>${type}</span></label>`,
           )
           .join("")}</div>
         <label class="field"><span class="field-label">Flight</span><select name="flight" required></select></label>
         <div class="pair-row">
-          ${input("Purchased on", "date", 'type="date" required')}
+          ${input("", "date", 'type="date" required')}
           ${input("Ticket number", "ticketNumber", 'inputmode="numeric" spellcheck="false"')}
         </div>
-        <div class="pair-row">
+        <div class="pair-row" data-part="points">
           ${input("Points", "points", 'inputmode="numeric" placeholder="0"')}
         </div>
+        <p class="editor-note" data-part="note" role="status" hidden>This records the refund only. To cancel the flight, use the Flights page.</p>
         <div class="field-set" role="group" aria-labelledby="entriesLabel">
           <span class="field-label" id="entriesLabel">Entries</span>
           <div class="entries"></div>
@@ -64,8 +66,8 @@ const FORM = `
         <div class="editor-actions" data-part="actions">
           <button class="btn primary" type="submit" data-part="save">Save</button>
         </div>
-        <div class="editor-confirm" data-part="confirm" role="group" aria-labelledby="purchaseConfirm" hidden>
-          <p id="purchaseConfirm">Discard this purchase?</p>
+        <div class="editor-confirm" data-part="confirm" role="group" aria-labelledby="transactionConfirm" hidden>
+          <p id="transactionConfirm">Discard this transaction?</p>
           <div class="editor-actions">
             <button class="btn" type="button" data-action="keep">Go back</button>
             <button class="btn danger" type="button" data-action="discard">Discard</button>
@@ -79,29 +81,49 @@ const nextId = (prefix, items) =>
   Math.max(0, ...items.map((i) => Number(i.id.slice(prefix.length)) || 0)) + 1;
 
 /**
- * The transaction for a purchase, and the credits issued for what is left of
- * those it used. `entries` are as entry-form.js gives them.
+ * What the transactions say about each flight, by its id: whether it has a
+ * purchase that wasn't cancelled since (`isBought`), and its last
+ * `ticketNumber`.
  */
-export function buildPurchase(purchase, { transactions, credits }) {
-  const { flight, date, ticketNumber, points, notes } = purchase;
+function flightHistory(transactions) {
+  const history = new Map();
+  for (const t of [...transactions].sort(byOldest))
+    for (const id of t.flightRefs ?? []) {
+      const { isBought, ticketNumber } = history.get(id) ?? {};
+      history.set(id, {
+        isBought: t.type === "Purchase" || (isBought && t.type !== "Cancel"),
+        ticketNumber: t.ticketNumber ?? ticketNumber,
+      });
+    }
+  return history;
+}
+
+/**
+ * The transaction for a purchase or a refund, and the credits it issues.
+ * `entries` are as entry-form.js gives them.
+ */
+export function buildTransaction(values, { transactions, credits }) {
+  const { type, flight, date, ticketNumber, points, notes } = values;
   const id = `tr-${nextId("tr-", transactions)}`;
   const purpose = flight.travel_type;
-  const entries = purchase.entries.map(({ account, credit, amount }, i) => ({
+  const expense = `expenses:flight:${purpose}`;
+  const entries = values.entries.map(({ account, credit, amount }, i) => ({
     entryId: i + 1,
-    credit: account,
-    debit: `expenses:flight:${purpose}`,
+    ...(type === "Cancel"
+      ? { credit: expense, debit: account }
+      : { credit: account, debit: expense }),
     amount,
     ...(credit && { usedCreditId: credit.id }),
   }));
   let number = nextId("cr-", credits);
-  const issued = purchase.entries.flatMap(({ credit, issued }, i) => {
+  const issued = values.entries.flatMap(({ issued }, i) => {
     if (!issued) return [];
     const creditId = `cr-${number++}`;
     return {
       id: creditId,
       creditId,
-      airline: credit.airline,
-      purpose: credit.purpose,
+      airline: issued.airline,
+      purpose: issued.purpose,
       ...(issued.creditNumber && { creditNumber: issued.creditNumber }),
       issuedDate: date,
       ...(issued.expirationDate && { expirationDate: issued.expirationDate }),
@@ -113,7 +135,7 @@ export function buildPurchase(purchase, { transactions, credits }) {
     id,
     transactionId: id,
     date,
-    type: "Purchase",
+    type,
     entries,
     purpose,
     flightRefs: [flight.id],
@@ -145,7 +167,7 @@ const isSaved = (item, stored) =>
  * - getToken(): an access token for the lists API
  * - getData(): the `{ transactions, credits, flights }` on the page
  * - onChange(changes): called with the new `transactions` and `credits`, and
- *   the `saved` transaction once all of the purchase is stored
+ *   the `saved` transaction once all of it is stored
  * - accountName(account): what an account shows as in text
  * - accountTag(account): what it shows as in HTML
  */
@@ -169,35 +191,81 @@ export function createTransactionForm($dialog, options) {
   let isOpen = false;
   let opener = null;
   let isDirty = false;
+  let type = "Purchase";
   let entries = []; // As entry-form.js gives them.
+  let otherEntries = {}; // Those of the types that aren't shown, by type.
+  let refundOf = ""; // The flight id that the entries of a Cancel are for.
+  let history = new Map(); // See flightHistory.
   let remaining = new Map(); // What is left of each credit, by id.
-  let pending = null; // A purchase whose transaction was sent, to finish.
+  let pending = null; // What is being saved, to finish if part of it failed.
 
   const flight = () =>
     getData().flights.find((f) => f.id === fields.flight.value);
 
+  // ---- Type ----
+
+  // Show what the type needs. The flight stays, if the type can have it.
+  function setType(value) {
+    otherEntries[type] = entries;
+    type = value;
+    entries = otherEntries[type] ?? [];
+    fields.type.value = type;
+    const isPurchase = type === "Purchase";
+    fields.date.closest(".field").querySelector(".field-label").textContent =
+      isPurchase ? "Purchased on" : "Cancelled on";
+    part("points").hidden = !isPurchase;
+    fields.points.disabled = !isPurchase;
+    const { value: id } = fields.flight;
+    fields.flight.innerHTML = flightOptions();
+    fields.flight.value = id;
+    if (fields.flight.selectedIndex < 0) fields.flight.value = "";
+    onFlight();
+  }
+
+  // Fill in what is known about the flight.
+  function onFlight() {
+    const f = flight();
+    const isPurchase = type === "Purchase";
+    fields.date.value = (isPurchase && f?.purchased_on) || today();
+    fields.points.value = isPurchase ? formatWhole(f?.points) : "";
+    fields.ticketNumber.value = isPurchase
+      ? ""
+      : (history.get(f?.id)?.ticketNumber ?? "");
+    part("note").hidden = isPurchase || f?.status !== "booked";
+    // A refund's entries are for one flight: its airline and travel type.
+    if (!isPurchase) {
+      if (refundOf !== fields.flight.value) entries = [];
+      refundOf = fields.flight.value;
+    }
+    drawEntries();
+  }
+
   // ---- Choices ----
 
   function flightOptions() {
-    const { flights, transactions } = getData();
-    const purchased = new Set(
-      transactions
-        .filter((t) => t.type === "Purchase")
-        .flatMap((t) => t.flightRefs ?? []),
-    );
-    const groups = Map.groupBy(
-      flights
-        .filter((f) => ["booked", "flown"].includes(f.status))
-        .sort(byNewest),
-      (f) => (purchased.has(f.id) ? "Purchase recorded" : "No purchase yet"),
-    );
+    const isActive = (f) => ["booked", "flown"].includes(f.status);
+    const isBought = (f) => history.get(f.id)?.isBought;
+    const [labels, groupOf] =
+      type === "Purchase"
+        ? [
+            ["No purchase yet", "Purchase recorded"],
+            (f) => isActive(f) && labels[isBought(f) ? 1 : 0],
+          ]
+        : [
+            ["Cancelled, no refund yet", "Purchase recorded", "Others"],
+            (f) =>
+              isActive(f)
+                ? labels[isBought(f) ? 1 : 2]
+                : f.status === "cancelled" && labels[isBought(f) ? 0 : 2],
+          ];
+    const groups = Map.groupBy([...getData().flights].sort(byNewest), groupOf);
     const option = (f) =>
       `<option value="${esc(f.id)}">${esc(
         `${formatDate(f.date)} ${f.airline} ${f.from} → ${f.to} ${f.sched_dep ?? ""} ${TRAVEL_ICONS[f.travel_type] ?? ""}`,
       )}</option>`;
     return (
       `<option value="">Choose…</option>` +
-      ["No purchase yet", "Purchase recorded"]
+      labels
         .filter((label) => groups.has(label))
         .map(
           (label) =>
@@ -256,11 +324,16 @@ export function createTransactionForm($dialog, options) {
     const expires = (date) => date && formatDate(date);
     const left = credit && remaining.get(credit.id) - amount;
     const error = problem(entry);
+    const tags = [
+      accountTag(account),
+      ...(f ? [accountTag(`expenses:flight:${f.travel_type}`)] : []),
+    ];
+    if (type === "Cancel") tags.reverse();
     return `
       <button class="entry" type="button" data-action="edit" data-index="${i}">
         <span class="entry-amount">${money(amount)}</span>
         <span>
-          ${accountTag(account)}${f ? ` <span class="route-arrow" aria-label="to">→</span> ${accountTag(`expenses:flight:${f.travel_type}`)}` : ""}
+          ${tags.join(' <span class="route-arrow" aria-label="to">→</span> ')}
           ${credit ? line("Used", formatDate(credit.issuedDate), money(remaining.get(credit.id)), expires(credit.expirationDate)) : ""}
           ${issued ? line("New", money(issued.amount), expires(issued.expirationDate)) : ""}
           ${keepsRest ? line("Left", money(left)) : ""}
@@ -280,6 +353,8 @@ export function createTransactionForm($dialog, options) {
   }
 
   function editEntry(entry) {
+    const isRefund = type === "Cancel";
+    if (isRefund && !fields.flight.reportValidity()) return;
     const change = (list, focus) => {
       entries = list;
       isDirty = true;
@@ -290,6 +365,15 @@ export function createTransactionForm($dialog, options) {
     };
     entryForm.open({
       entry,
+      refund: isRefund
+        ? {
+            flight: flight(),
+            ticketNumber: fields.ticketNumber.value.replace(/\s/g, ""),
+            airlines: [
+              ...new Set(getData().credits.map((c) => c.airline)),
+            ].sort(),
+          }
+        : null,
       credits: openCredits(entry),
       remaining,
       onSave: (saved) =>
@@ -324,6 +408,7 @@ export function createTransactionForm($dialog, options) {
     const { credits, transactions } = getData();
     const createdBy = Map.groupBy(credits, (c) => c.createdFrom);
     ({ remaining } = creditBalances(credits, transactions, createdBy));
+    history = flightHistory(transactions);
   }
 
   function open($opener) {
@@ -334,10 +419,12 @@ export function createTransactionForm($dialog, options) {
     loadBalances();
     $form.reset();
     $body.disabled = false;
-    fields.flight.innerHTML = flightOptions();
-    fields.date.value = today();
     entries = [];
-    drawEntries();
+    otherEntries = {};
+    refundOf = "";
+    fields.flight.innerHTML = "";
+    setType("Purchase");
+    otherEntries = {};
     showError("");
     confirmDiscard(false);
     isOpen = true;
@@ -423,8 +510,9 @@ export function createTransactionForm($dialog, options) {
         showError("Fix or remove the entries that can't be used.");
         return;
       }
-      pending = buildPurchase(
+      pending = buildTransaction(
         {
+          type,
           flight: flight(),
           date: fields.date.value,
           ticketNumber: fields.ticketNumber.value.replace(/\s/g, ""),
@@ -455,7 +543,7 @@ export function createTransactionForm($dialog, options) {
         onChange({ credits: [...getData().credits, credit] });
       }
     } catch (e) {
-      console.error("Couldn't save the purchase", e);
+      console.error("Couldn't save the transaction", e);
       await explain(e);
       return;
     } finally {
@@ -492,7 +580,7 @@ export function createTransactionForm($dialog, options) {
     }
     if (isPartial)
       showError(
-        "The purchase was saved, but not the new credit for what is left. Save again to add it.",
+        "The transaction was saved, but not its new credit. Save again to add it.",
       );
     else showError(`Couldn't save: ${e.message || e}`);
   }
@@ -512,11 +600,9 @@ export function createTransactionForm($dialog, options) {
     if (!pending?.isTransactionSaved) pending = null;
   });
   $form.addEventListener("change", (e) => {
-    if (e.target.name === "flight") {
-      fields.date.value = flight()?.purchased_on ?? today();
-      fields.points.value = formatWhole(flight()?.points);
-    }
-    drawEntries();
+    if (e.target.name === "type") setType(e.target.value);
+    else if (e.target.name === "flight") onFlight();
+    else drawEntries();
   });
   $dialog.addEventListener("click", (e) => {
     const $button = e.target.closest("[data-action]");
