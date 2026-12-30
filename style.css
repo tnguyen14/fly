@@ -1507,6 +1507,24 @@ html:has(.editor:not(.entry-form):modal) {
     background: hsl(var(--hue) calc(40% * var(--sat)) 22%);
   }
 }
+/* What PNC and Travel owe on the card, above the transactions. */
+.card-owed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1.25rem;
+  margin: 0.5rem 0 0.75rem;
+  font-size: 0.8125rem;
+}
+.card-owed b {
+  font: 400 0.8125rem var(--mono);
+  color: var(--fg);
+}
+@media (--one-column) {
+  .card-owed > :first-child {
+    flex-basis: 100%;
+  }
+}
 /* As wide as the longest account, so that the arrows line up. */
 #credits .accounts .from {
   display: inline-block;
