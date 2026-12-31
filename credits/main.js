@@ -1,4 +1,4 @@
-import { $, airlineColor, esc } from "../lib/common.js";
+import { $, airlineColor, bindQuery, esc } from "../lib/common.js";
 import { initAuth } from "../lib/auth.js";
 import {
   dollars,
@@ -18,6 +18,7 @@ import {
   creditTotals,
 } from "../lib/credits.js";
 import { getFlights } from "../lib/flights.js";
+import { matches, searchIndex } from "./search.js";
 import { createTransactionForm } from "./transaction-form.js";
 
 const $status = $("status");
@@ -61,6 +62,15 @@ function accountTag(account) {
   return `<span class="account-tag" title="${esc(account)}" style="--hue: ${hue}; --sat: ${sat}">${label}</span>`;
 }
 
+// The text of an account's tag, for the search.
+function accountLabel(account) {
+  const [kind, group, name, purpose] = account.split(":");
+  if (kind === "expenses" && group === "flight") return travelLabel(name);
+  if (kind === "assets" && group === "credit")
+    return `${name} ${travelLabel(purpose)}`;
+  return ACCOUNTS[account]?.[0] ?? account;
+}
+
 // Transaction types show as pills: [label, hue, saturation].
 const TYPES = {
   Purchase: ["Purchase", 212, 0.8], // blue
@@ -69,6 +79,8 @@ const TYPES = {
   Transfer: ["Transfer", 175, 0.7], // teal
   WriteOff: ["Write-off", 0, 0], // gray
 };
+
+const typeLabel = (type) => TYPES[type]?.[0] ?? type;
 
 function typePill(type) {
   const [label, hue, sat] = TYPES[type] ?? [type, 0, 0];
@@ -138,7 +150,7 @@ function flightLine(id, flights) {
 // Columns of a transaction, shown once beside all of its entries, and those of
 // each entry.
 const editButton = (t) =>
-  `<button class="edit-btn" type="button" aria-label="${esc(`Edit ${(TYPES[t.type]?.[0] ?? t.type).toLowerCase()} of ${formatDate(t.date)}`)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3z" /></svg></button>`;
+  `<button class="edit-btn" type="button" aria-label="${esc(`Edit ${typeLabel(t.type).toLowerCase()} of ${formatDate(t.date)}`)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3z" /></svg></button>`;
 
 const transactionColumns = ({ flights }) => ({
   before: [
@@ -232,7 +244,8 @@ function transactionRows(t, { before, after }, entryCells) {
     .join("");
 }
 
-function transactionsTable(transactions, data) {
+// `isSearch` opens every year, so that no result is hidden.
+function transactionsTable(transactions, data, isSearch) {
   const columns = transactionColumns(data);
   const entryCells = entryColumns(data);
   const all = [...columns.before, ...entryCells, ...columns.after];
@@ -240,7 +253,7 @@ function transactionsTable(transactions, data) {
   const sorted = [...transactions].sort((a, b) => byOldest(b, a));
   const body = [...Map.groupBy(sorted, (t) => t.date.slice(0, 4))]
     .map(([year, list]) => {
-      const open = yearStartsOpen(year);
+      const open = isSearch || yearStartsOpen(year);
       return `
         <tbody${open ? "" : ' class="collapsed"'}>
           <tr class="group"><th colspan="${all.length + 1}"><button class="row-toggle" type="button" aria-expanded="${open}">${esc(year)} <span class="count">${list.length}</span></button></th></tr>
@@ -292,19 +305,55 @@ let data = { credits: [], transactions: [], flights: [] };
 
 let editing = null; // The id of the transaction that is open in the form.
 
+let shown; // `data` by id, with its balances and search index.
+
 function render() {
   const { credits, transactions, flights } = data;
   const createdBy = Map.groupBy(credits, (c) => c.createdFrom);
   const balances = creditBalances(credits, transactions, createdBy);
-  $("credits").innerHTML = transactions.length
-    ? `<div class="balances">${cardOwedBlock(transactions)}${openCreditsBlock(credits, balances)}</div>` +
-      transactionsTable(transactions, {
-        flights: new Map(flights.map((f) => [f.id, f])),
-        credits: new Map(credits.map((c) => [c.id, c])),
-        createdBy,
-        balances,
-      })
-    : `<p class="sub">No transactions yet.</p>`;
+  shown = {
+    flights: new Map(flights.map((f) => [f.id, f])),
+    credits: new Map(credits.map((c) => [c.id, c])),
+    createdBy,
+    balances,
+  };
+  shown.index = searchIndex(transactions, {
+    ...shown,
+    typeLabel,
+    accountLabel,
+  });
+  const hasAny = transactions.length > 0;
+  $("balances").innerHTML = hasAny
+    ? cardOwedBlock(transactions) + openCreditsBlock(credits, balances)
+    : "";
+  $("balances").hidden = $("search").hidden = !hasAny;
+  renderTransactions();
+}
+
+// Wait for a pause in typing, since drawing all the years takes a moment.
+let searchTimer;
+function onSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(renderTransactions, 150);
+}
+
+// The transactions that match the search, or all of them without one.
+function renderTransactions() {
+  clearTimeout(searchTimer);
+  const query = $("q").value.trim();
+  const found = data.transactions.filter((t) =>
+    matches(shown.index.get(t.id), query),
+  );
+  $("found").textContent = !query
+    ? ""
+    : !found.length
+      ? "No transactions found."
+      : `${whole.format(found.length)} transaction${found.length === 1 ? "" : "s"}`;
+  $("credits").innerHTML = found.length
+    ? transactionsTable(found, shown, Boolean(query))
+    : query
+      ? ""
+      : `<p class="sub">No transactions yet.</p>`;
 }
 
 function onToggle(e) {
@@ -332,9 +381,15 @@ function setUpForm(auth) {
       data = { ...data, ...changes };
       render();
       if (!saved) return;
-      const row = $("credits").querySelector(
-        `tr[data-transaction="${saved.id}"]`,
-      );
+      const savedRow = () =>
+        $("credits").querySelector(`tr[data-transaction="${saved.id}"]`);
+      // Show it even if the search leaves it out.
+      if (!savedRow()) {
+        $("q").value = "";
+        $("q").dispatchEvent(new Event("input"));
+        renderTransactions();
+      }
+      const row = savedRow();
       if (row.closest("tbody.collapsed"))
         row.closest("tbody").querySelector(".row-toggle").click();
       row.scrollIntoView({ block: "center" });
@@ -367,6 +422,7 @@ async function loadCredits(auth) {
       getFlights(token),
     ]);
     data = { credits, transactions, flights };
+    bindQuery($("q"), onSearch);
     render();
     setUpForm(auth);
   } catch (e) {
