@@ -18,7 +18,6 @@ import {
   creditTotals,
 } from "../lib/credits.js";
 import { getFlights } from "../lib/flights.js";
-import { matches, searchIndex } from "./search.js";
 import { createTransactionForm } from "./transaction-form.js";
 
 const $status = $("status");
@@ -62,15 +61,6 @@ function accountTag(account) {
   return `<span class="account-tag" title="${esc(account)}" style="--hue: ${hue}; --sat: ${sat}">${label}</span>`;
 }
 
-// The text of an account's tag, for the search.
-function accountLabel(account) {
-  const [kind, group, name, purpose] = account.split(":");
-  if (kind === "expenses" && group === "flight") return travelLabel(name);
-  if (kind === "assets" && group === "credit")
-    return `${name} ${travelLabel(purpose)}`;
-  return ACCOUNTS[account]?.[0] ?? account;
-}
-
 // Transaction types show as pills: [label, hue, saturation].
 const TYPES = {
   Purchase: ["Purchase", 212, 0.8], // blue
@@ -79,8 +69,6 @@ const TYPES = {
   Transfer: ["Transfer", 175, 0.7], // teal
   WriteOff: ["Write-off", 0, 0], // gray
 };
-
-const typeLabel = (type) => TYPES[type]?.[0] ?? type;
 
 function typePill(type) {
   const [label, hue, sat] = TYPES[type] ?? [type, 0, 0];
@@ -150,7 +138,7 @@ function flightLine(id, flights) {
 // Columns of a transaction, shown once beside all of its entries, and those of
 // each entry.
 const editButton = (t) =>
-  `<button class="edit-btn" type="button" aria-label="${esc(`Edit ${typeLabel(t.type).toLowerCase()} of ${formatDate(t.date)}`)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3z" /></svg></button>`;
+  `<button class="edit-btn" type="button" aria-label="${esc(`Edit ${(TYPES[t.type]?.[0] ?? t.type).toLowerCase()} of ${formatDate(t.date)}`)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3z" /></svg></button>`;
 
 const transactionColumns = ({ flights }) => ({
   before: [
@@ -305,7 +293,7 @@ let data = { credits: [], transactions: [], flights: [] };
 
 let editing = null; // The id of the transaction that is open in the form.
 
-let shown; // `data` by id, with its balances and search index.
+let shown; // `data` by id, with its balances.
 
 function render() {
   const { credits, transactions, flights } = data;
@@ -317,17 +305,33 @@ function render() {
     createdBy,
     balances,
   };
-  shown.index = searchIndex(transactions, {
-    ...shown,
-    typeLabel,
-    accountLabel,
-  });
   const hasAny = transactions.length > 0;
   $("balances").innerHTML = hasAny
     ? cardOwedBlock(transactions) + openCreditsBlock(credits, balances)
     : "";
   $("overview").hidden = !hasAny;
   renderTransactions();
+}
+
+// Whether part of its ticket number or of a PNR of its flights is the query, or
+// the date of a flight starts with it: 12/02/26, 12/2 or 12/02/2026.
+function matches(t, query) {
+  const flights = (t.flightRefs ?? [])
+    .map((id) => shown.flights.get(id))
+    .filter(Boolean);
+  if (query.includes("/")) {
+    const date = query.replace(/\/20(\d\d)$/, "/$1");
+    return flights.some((f) => {
+      const padded = formatDate(f.date);
+      return [padded, padded.replace(/\b0/g, "")].some((d) =>
+        d.startsWith(date),
+      );
+    });
+  }
+  const plain = (s) => (s ?? "").replace(/[\s-]/g, "").toUpperCase();
+  return [t.ticketNumber, ...flights.map((f) => f.pnr)].some((number) =>
+    plain(number).includes(plain(query)),
+  );
 }
 
 // Wait for a pause in typing, since drawing all the years takes a moment.
@@ -341,9 +345,9 @@ function onSearch() {
 function renderTransactions() {
   clearTimeout(searchTimer);
   const query = $("q").value.trim();
-  const found = data.transactions.filter((t) =>
-    matches(shown.index.get(t.id), query),
-  );
+  const found = query
+    ? data.transactions.filter((t) => matches(t, query))
+    : data.transactions;
   $("credits").innerHTML = found.length
     ? transactionsTable(found, shown, Boolean(query))
     : `<p class="sub" role="status">${query ? "No transactions found." : "No transactions yet."}</p>`;
