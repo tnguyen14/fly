@@ -1,4 +1,4 @@
-import { $, airlineColor, esc } from "../lib/common.js";
+import { $, airlineColor, bindQuery, esc } from "../lib/common.js";
 import { initAuth } from "../lib/auth.js";
 import { loadList, updateList } from "../lib/cache.js";
 import {
@@ -233,7 +233,8 @@ function transactionRows(t, { before, after }, entryCells) {
     .join("");
 }
 
-function transactionsTable(transactions, data) {
+// `isSearch` opens every year, so that no result is hidden.
+function transactionsTable(transactions, data, isSearch) {
   const columns = transactionColumns(data);
   const entryCells = entryColumns(data);
   const all = [...columns.before, ...entryCells, ...columns.after];
@@ -241,7 +242,7 @@ function transactionsTable(transactions, data) {
   const sorted = [...transactions].sort((a, b) => byOldest(b, a));
   const body = [...Map.groupBy(sorted, (t) => t.date.slice(0, 4))]
     .map(([year, list]) => {
-      const open = yearStartsOpen(year);
+      const open = isSearch || yearStartsOpen(year);
       return `
         <tbody${open ? "" : ' class="collapsed"'}>
           <tr class="group"><th colspan="${all.length + 1}"><button class="row-toggle" type="button" aria-expanded="${open}">${esc(year)} <span class="count">${list.length}</span></button></th></tr>
@@ -293,19 +294,64 @@ let data = { credits: [], transactions: [], flights: [] };
 
 let editing = null; // The id of the transaction that is open in the form.
 
+let shown; // `data` by id, with its balances.
+
 function render() {
   const { credits, transactions, flights } = data;
   const createdBy = Map.groupBy(credits, (c) => c.createdFrom);
   const balances = creditBalances(credits, transactions, createdBy);
-  $("credits").innerHTML = transactions.length
-    ? `<div class="balances">${cardOwedBlock(transactions)}${openCreditsBlock(credits, balances)}</div>` +
-      transactionsTable(transactions, {
-        flights: new Map(flights.map((f) => [f.id, f])),
-        credits: new Map(credits.map((c) => [c.id, c])),
-        createdBy,
-        balances,
-      })
-    : `<p class="sub">No transactions yet.</p>`;
+  shown = {
+    flights: new Map(flights.map((f) => [f.id, f])),
+    credits: new Map(credits.map((c) => [c.id, c])),
+    createdBy,
+    balances,
+  };
+  const hasAny = transactions.length > 0;
+  $("balances").innerHTML = hasAny
+    ? cardOwedBlock(transactions) + openCreditsBlock(credits, balances)
+    : "";
+  $("overview").hidden = !hasAny;
+  renderTransactions();
+}
+
+// Whether part of its ticket number or of a PNR of its flights is the query, or
+// the date of a flight starts with it: 12/02/26, 12/2 or 12/02/2026.
+function matches(t, query) {
+  const flights = (t.flightRefs ?? [])
+    .map((id) => shown.flights.get(id))
+    .filter(Boolean);
+  if (query.includes("/")) {
+    const date = query.replace(/\/20(\d\d)$/, "/$1");
+    return flights.some((f) => {
+      const padded = formatDate(f.date);
+      return [padded, padded.replace(/\b0/g, "")].some((d) =>
+        d.startsWith(date),
+      );
+    });
+  }
+  const plain = (s) => (s ?? "").replace(/[\s-]/g, "").toUpperCase();
+  return [t.ticketNumber, ...flights.map((f) => f.pnr)].some((number) =>
+    plain(number).includes(plain(query)),
+  );
+}
+
+// Wait for a pause in typing, since drawing all the years takes a moment.
+let searchTimer;
+function onSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(renderTransactions, 150);
+}
+
+// The transactions that match the search, or all of them without one.
+function renderTransactions() {
+  clearTimeout(searchTimer);
+  const query = $("q").value.trim();
+  const found = query
+    ? data.transactions.filter((t) => matches(t, query))
+    : data.transactions;
+  $("credits").innerHTML = found.length
+    ? transactionsTable(found, shown, Boolean(query))
+    : `<p class="sub" role="status">${query ? "No transactions found." : "No transactions yet."}</p>`;
 }
 
 function onToggle(e) {
@@ -335,9 +381,15 @@ function setUpForm(auth) {
         updateList(name, items);
       render();
       if (!saved) return;
-      const row = $("credits").querySelector(
-        `tr[data-transaction="${saved.id}"]`,
-      );
+      const savedRow = () =>
+        $("credits").querySelector(`tr[data-transaction="${saved.id}"]`);
+      // Show it even if the search leaves it out.
+      if (!savedRow()) {
+        $("q").value = "";
+        $("q").dispatchEvent(new Event("input"));
+        renderTransactions();
+      }
+      const row = savedRow();
       if (row.closest("tbody.collapsed"))
         row.closest("tbody").querySelector(".row-toggle").click();
       row.scrollIntoView({ block: "center" });
@@ -371,6 +423,7 @@ async function loadCredits(auth) {
       load("flights", getFlights),
     ]);
     data = { credits, transactions, flights };
+    bindQuery($("q"), onSearch);
     render();
     setUpForm(auth);
   } catch (e) {

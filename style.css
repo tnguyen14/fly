@@ -1243,14 +1243,6 @@ html:has(.editor:not(.entry-form):modal) {
     background: hsl(var(--hue) calc(45% * var(--sat)) 24%);
   }
 }
-/* A choice that is off by itself, not because the form is being saved. */
-.segments label:has(input[disabled]) {
-  color: var(--muted);
-  font-weight: 400;
-}
-.segments input[disabled] {
-  cursor: default;
-}
 .segments label:has(:focus-visible),
 .choices label:has(:focus-visible) {
   outline: 2px solid var(--accent);
@@ -1548,6 +1540,33 @@ html:has(.editor:not(.entry-form):modal) {
   .balance {
     grid-column: 1 / -1;
     grid-template-columns: subgrid;
+  }
+}
+/* The balances, with the search of the transactions to their right, or in
+   one-column, below them. 1rem text, since phones zoom in on inputs with
+   smaller text. */
+.overview {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin: 0.75rem 0;
+}
+.overview .balances {
+  margin: 0;
+}
+.overview input {
+  flex: 0 0 15rem;
+  padding: 0.5rem 0.75rem;
+  font: 1rem var(--sans);
+  letter-spacing: normal;
+}
+@media (--one-column) {
+  .overview {
+    display: block;
+  }
+  .overview input {
+    margin-top: 1rem;
   }
 }
 /* As wide as the longest account, so that the arrows line up. */
