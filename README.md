@@ -10,7 +10,8 @@ Flight tools, published with GitHub Pages at
 - [Credits](https://tridnguyen.com/fly/credits/) (`credits/`): for signed-in
   users only. Lists the transactions (`fly/transactions`) with their entries
   and the credits (`fly/credits`) they use and create, and what is left of the
-  credits. Fields are in `docs/flight-credit-proposal.md`. **Add transaction**
+  credits. The search finds transactions by ticket number, PNR or flight date.
+  Fields are in `docs/flight-credit-proposal.md`. **Add transaction**
   records the purchase of a listed flight, its refund, which also cancels the
   flight, or a transfer between accounts (`credits/transaction-form.js`).
 - [Airport codes](https://tridnguyen.com/fly/airports/) (`airports/`): search
