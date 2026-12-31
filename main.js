@@ -467,13 +467,11 @@ function setUpEditor(auth) {
   let opener = $add;
   const editor = createEditor($("editor"), {
     getToken: () => auth.getToken(),
-    findFlight: async (id) => {
-      const find = () => flights.find((f) => f.id === id);
-      if (!find()) {
-        flights = await getFlights(await auth.getToken());
-        renderFlights();
-      }
-      return find();
+    getFlights: () => flights,
+    reload: async () => {
+      flights = await getFlights(await auth.getToken());
+      renderFlights();
+      return flights;
     },
     onSaved: (flight) => {
       flights = [...flights.filter((f) => f.id !== flight.id), flight];
