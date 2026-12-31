@@ -2,6 +2,7 @@
 // store, and back (see docs/flight-credit-proposal.md). Entries in the form are
 // as entry-form.js gives them. Those of a stored transaction also have it as
 // `stored`: `{ entry, credit }`, with the credit it created, if any.
+import { canonical } from "../lib/canonical.js";
 import { CARD, CASH, FUNDING, creditBalances } from "../lib/credits.js";
 
 /** Whether its entries take money back from a flight, instead of paying it. */
@@ -9,19 +10,6 @@ export const isRefundType = (type) => type === "Cancel" || type === "Exchange";
 
 export const nextId = (prefix, items) =>
   Math.max(0, ...items.map((i) => Number(i.id.slice(prefix.length)) || 0)) + 1;
-
-// Text that is the same for the same content, whatever order its keys are in.
-// A field that is null was cleared, so it is the same as one that isn't there.
-export const canonical = (value) =>
-  JSON.stringify(value ?? null, (_, v) =>
-    v && typeof v === "object" && !Array.isArray(v)
-      ? Object.fromEntries(
-          Object.entries(v)
-            .filter(([, field]) => field != null)
-            .sort(([a], [b]) => (a < b ? -1 : 1)),
-        )
-      : v,
-  );
 
 function toStoredEntry(entryId, entry, type, purpose) {
   const { account, to, credit, amount } = entry;
