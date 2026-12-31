@@ -1,4 +1,4 @@
-import { $, esc } from "./lib/common.js";
+import { $, bindQuery, esc } from "./lib/common.js";
 import { handleAuthRedirect, initAuth, isAuthRedirect } from "./lib/auth.js";
 import {
   airlinePill,
@@ -25,6 +25,7 @@ import {
   yearOf,
 } from "./lib/flights.js";
 import { ONE_COLUMN, SIDEBAR } from "./lib/layouts.js";
+import { matchesSearch } from "./lib/search.js";
 
 // Shown only to signed-in users. This hides the section in the browser; any
 // data it shows later must come from an API that checks the sign-in token,
@@ -120,10 +121,12 @@ function formatTime12(hhmm) {
 
 const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 // The flight's day and date, e.g. Fri 01/01, as colored text, a different
-// color for each day (in style.css).
+// color for each day (in style.css). Cancelled flights aren't grouped by year,
+// so theirs has the year.
 function dayAndDate(f) {
   const day = dayOf(f);
-  return `<span class="day ${day.toLowerCase()}">${day} ${text(formatFlightDate(f.date))}</span>`;
+  const date = isCancelled(f) ? formatDate(f.date) : formatFlightDate(f.date);
+  return `<span class="day ${day.toLowerCase()}">${day} ${text(date)}</span>`;
 }
 
 // Cabin class shows as a short pill, with the full name on hover, after what
@@ -227,11 +230,23 @@ const editButton = (f) =>
 // Upcoming reservations that aren't simply booked have a look of their own
 // (in style.css), with the word on hover. An expanded row has the class
 // `open`, so an open reservation is `unbooked`.
-const MARKS = { intended: "Intended", unbooked: STATUSES.open };
+const MARKS = {
+  intended: "Intended",
+  unbooked: STATUSES.open,
+  cancelled: STATUSES.cancelled,
+};
+const isCancelled = (f) => f.status === "cancelled";
 const markOf = (f) =>
-  isIntended(f) ? "intended" : f.status === "open" ? "unbooked" : "";
+  isIntended(f)
+    ? "intended"
+    : f.status === "open"
+      ? "unbooked"
+      : isCancelled(f)
+        ? "cancelled"
+        : "";
 
-function flightsTable(groups) {
+// `isSearch` opens every group, so that no result is hidden.
+function flightsTable(groups, isSearch) {
   // Leave out optional columns that no flight has a value for (e.g. Credit
   // Expiry before any are filled in).
   const flights = groups.flatMap(([, list]) => list);
@@ -250,7 +265,7 @@ function flightsTable(groups) {
     .join("");
   const body = groups
     .map(([title, list]) => {
-      const open = yearStartsOpen(title);
+      const open = isSearch || yearStartsOpen(title);
       const label = `<tr class="group"><th colspan="${columns.length + 1}">${toggle(`${esc(title)} <span class="count">${list.length}</span>`, open)}</th></tr>`;
       // Alternate the background each time the week changes.
       let week;
@@ -266,7 +281,7 @@ function flightsTable(groups) {
         const details = columns.map((c) => `<td>${c.detail?.(f) ?? ""}</td>`);
         const detailsRow = `<tr class="details ${cls}" hidden>${details.join("")}<td></td></tr>`;
         return `
-          <tr class="${cls}${hasDetails(f) ? " expandable" : ""}${f.id === editing ? " editing" : ""}" data-id="${esc(f.id)}"${title}>${values.join("")}<td class="edit-cell">${editButton(f)}</td></tr>
+          <tr class="${cls}${hasDetails(f) ? " expandable" : ""}${f.id === editing ? " editing" : ""}" data-id="${esc(f.id)}"${title}>${values.join("")}<td class="edit-cell">${isCancelled(f) ? "" : editButton(f)}</td></tr>
           ${hasDetails(f) ? detailsRow : ""}`;
       });
       return `<tbody${open ? "" : ' class="collapsed"'}>${label}${rows.join("")}</tbody>`;
@@ -441,22 +456,46 @@ const UPCOMING = new Set(["open", "booked"]);
 let flights = [];
 let editing;
 
-// Those not flown yet show as Upcoming, flown ones by year. Cancelled ones
-// (kept for transactions to refer to) aren't shown.
+// The summary, which is of all the flights, and the table of those that match
+// the search.
 function renderFlights() {
-  const $flights = $("flights");
-  const sorted = [...flights].sort(byNewest);
+  const upcoming = flights.filter((f) => UPCOMING.has(f.status));
+  const flown = flights.filter((f) => f.status === "flown");
+  $("q").hidden = !flights.length;
+  $("flights").innerHTML =
+    summaries(upcoming, flown) + `<div id="flightsList"></div>`;
+  renderList();
+}
+
+// Wait for a pause in typing, since drawing all the years takes a moment.
+let searchTimer;
+function onSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(renderList, 150);
+}
+
+// Those not flown yet show as Upcoming, flown ones by year. Cancelled ones
+// (kept for transactions to refer to) show only in a search, after the others.
+function renderList() {
+  clearTimeout(searchTimer);
+  const $list = $("flightsList");
+  if (!$list) return; // Not loaded yet.
+  const query = $("q").value.trim();
+  const sorted = flights
+    .filter((f) => (query ? matchesSearch(query, [f]) : !isCancelled(f)))
+    .sort(byNewest);
   const upcoming = sorted.filter((f) => UPCOMING.has(f.status));
-  const flown = sorted.filter((f) => f.status === "flown");
+  const cancelled = sorted.filter(isCancelled);
   const groups = [];
   if (upcoming.length) groups.push(["Upcoming", upcoming]);
-  const years = byYear(flown);
+  const years = byYear(sorted.filter((f) => f.status === "flown"));
   Object.keys(years)
     .sort((a, b) => b - a)
     .forEach((year) => groups.push([year, years[year]]));
-  $flights.innerHTML = groups.length
-    ? summaries(upcoming, flown) + flightsTable(groups)
-    : `<p class="sub">No flights yet.</p>`;
+  if (cancelled.length) groups.push([STATUSES.cancelled, cancelled]);
+  $list.innerHTML = groups.length
+    ? flightsTable(groups, Boolean(query))
+    : `<p class="sub" role="status">${query ? "No flights found." : "No flights yet."}</p>`;
 }
 
 const flightRow = (id) =>
@@ -476,8 +515,15 @@ function setUpEditor(auth) {
     onSaved: (flight) => {
       flights = [...flights.filter((f) => f.id !== flight.id), flight];
       renderFlights();
+      // Show it even if the search leaves it out.
+      if (!flightRow(flight.id) && !isCancelled(flight)) {
+        $("q").value = "";
+        $("q").dispatchEvent(new Event("input"));
+        renderList();
+      }
       const row = flightRow(flight.id);
-      if (!row) return $add.focus(); // Cancelled, so it's no longer listed.
+      // Cancelled, so it's no longer listed, or has no button in a search.
+      if (!row || isCancelled(flight)) return $add.focus();
       if (row.closest("tbody.collapsed"))
         toggleRow(row.closest("tbody").querySelector("tr.group"));
       row.scrollIntoView({ block: "nearest" });
@@ -517,6 +563,7 @@ async function loadFlights(auth) {
   const $flights = $("flights");
   $flights.textContent = "Loading flights…";
   $flights.addEventListener("click", onGroupToggle);
+  bindQuery($("q"), onSearch);
   try {
     flights = await getFlights(await auth.getToken());
     renderFlights();

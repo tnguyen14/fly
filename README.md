@@ -5,7 +5,8 @@ Flight tools, published with GitHub Pages at
 
 - [Flights](https://tridnguyen.com/fly/) (the root page): for signed-in users
   only. Lists flight reservations from the lists API (`fly/trips`, fields in
-  `docs/flights-data.md`) with a summary of flown ones. **Add flight** adds a
+  `docs/flights-data.md`) with a summary of flown ones. The search finds
+  flights by PNR or flight date, including cancelled ones. **Add flight** adds a
   reservation, and clicking a row edits or cancels it (`lib/editor.js`).
 - [Credits](https://tridnguyen.com/fly/credits/) (`credits/`): for signed-in
   users only. Lists the transactions (`fly/transactions`) with their entries
