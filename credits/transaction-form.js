@@ -18,12 +18,12 @@ import {
   cancellation,
   updateFlight,
 } from "../lib/flights.js";
+import { canonical } from "../lib/canonical.js";
 import { ONE_COLUMN } from "../lib/layouts.js";
 import { createEntryForm } from "./entry-form.js";
 import {
   buildEdit,
   buildTransaction,
-  canonical,
   createdCredits,
   editBalances,
   isRefundType,

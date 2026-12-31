@@ -1,6 +1,6 @@
 import { $, esc } from "./lib/common.js";
 import { handleAuthRedirect, initAuth, isAuthRedirect } from "./lib/auth.js";
-import { loadList, updateList } from "./lib/cache.js";
+import { createLists } from "./lib/cache.js";
 import {
   airlinePill,
   dollars,
@@ -463,7 +463,7 @@ function renderFlights() {
 const flightRow = (id) =>
   id && $("flights").querySelector(`tr[data-id="${CSS.escape(id)}"]`);
 
-function setUpEditor(auth) {
+function setUpEditor(auth, updateFlights) {
   const $add = $("addFlight");
   let opener = $add;
   const editor = createEditor($("editor"), {
@@ -471,16 +471,12 @@ function setUpEditor(auth) {
     findFlight: async (id) => {
       const find = () => flights.find((f) => f.id === id);
       if (!find()) {
-        flights = await getFlights(await auth.getToken());
-        updateList("flights", flights);
-        renderFlights();
+        updateFlights(await getFlights(await auth.getToken()));
       }
       return find();
     },
     onSaved: (flight) => {
-      flights = [...flights.filter((f) => f.id !== flight.id), flight];
-      updateList("flights", flights);
-      renderFlights();
+      updateFlights([...flights.filter((f) => f.id !== flight.id), flight]);
       const row = flightRow(flight.id);
       if (!row) return $add.focus(); // Cancelled, so it's no longer listed.
       if (row.closest("tbody.collapsed"))
@@ -523,11 +519,26 @@ async function loadFlights(auth) {
   $flights.textContent = "Loading flights…";
   $flights.addEventListener("click", onGroupToggle);
   try {
-    flights = await loadList("flights", async () =>
-      getFlights(await auth.getToken()),
-    );
-    renderFlights();
-    setUpEditor(auth);
+    const lists = createLists({
+      getters: { flights: getFlights },
+      getToken: () => auth.getToken(),
+      $form: $("editor"),
+      onChange: (latest) => {
+        ({ flights } = latest);
+        renderFlights();
+      },
+      onError: (e) => {
+        console.error("Couldn't load the latest flights", e);
+        $status.textContent = `Couldn't load the latest flights, so these may be out of date: ${e.message || e}`;
+        $status.hidden = false;
+      },
+    });
+    await lists.load();
+    setUpEditor(auth, (changed) => {
+      flights = changed;
+      lists.update({ flights });
+      renderFlights();
+    });
   } catch (e) {
     console.error("Couldn't load flights", e);
     $flights.textContent = `Couldn't load flights: ${e.message || e}`;
