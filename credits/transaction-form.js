@@ -32,22 +32,19 @@ import {
 } from "./transaction-data.js";
 
 // The form to add or edit a transaction (see docs/flight-credit-proposal.md): the
-// Purchase of a flight that is already in the list, the refund of a Cancel, or
-// a Transfer, which has no flight.
+// Purchase of a flight that is already in the list, the refund of a Cancel or an
+// Exchange, or a Transfer, which has no flight. An Exchange is for a new ticket
+// on the same flight; a change to another one is a Cancel and a Purchase.
 // Its entries are added in a form of their own (entry-form.js). It opens in the
-// same panel as the flight form. Saving a Cancel also cancels a booked flight;
-// otherwise the flight stays as it is.
+// same panel as the flight form. Saving a Cancel also cancels a booked flight,
+// and the points of an Exchange become the flight's; otherwise the flight stays
+// as it is.
 
 // When editing, the type and flight stay, and so do entries that the entry form
 // can't show, such as those of a WriteOff.
 
-// Each type, and whether the form can record it yet.
-const TYPES = {
-  Purchase: true,
-  Cancel: true,
-  Exchange: false,
-  Transfer: true,
-};
+// The types that can be added.
+const TYPES = ["Purchase", "Cancel", "Exchange", "Transfer"];
 
 // The title when editing one of each type, and the label of its date.
 const EDIT_TITLES = {
@@ -74,14 +71,10 @@ const FORM = `
         <button class="btn primary narrow-only" type="submit">Save</button>
       </header>
       <fieldset data-part="body"><div class="editor-body">
-        <div class="segments" role="radiogroup" aria-label="Type" data-part="types">${Object.entries(
-          TYPES,
-        )
-          .map(
-            ([type, isReady]) =>
-              `<label${isReady ? "" : ' title="Not available yet"'}><input type="radio" name="type" value="${type}" ${isReady ? "" : "disabled"} /><span>${type}</span></label>`,
-          )
-          .join("")}</div>
+        <div class="segments" role="radiogroup" aria-label="Type" data-part="types">${TYPES.map(
+          (type) =>
+            `<label><input type="radio" name="type" value="${type}" /><span>${type}</span></label>`,
+        ).join("")}</div>
         <div class="field" data-part="find">
           ${input("Look up flight", "find", 'type="search" spellcheck="false" autocapitalize="characters"')}
           <p class="sub" role="status"></p>
@@ -212,7 +205,6 @@ export function createTransactionForm($dialog, options) {
     ({ entries } = draft);
     fields.type.value = type;
     showError("");
-    showFields();
     fields.find.value = "";
     part("find").querySelector("p").textContent = "";
     fields.flight.innerHTML = type === "Transfer" ? "" : flightOptions();
@@ -226,8 +218,10 @@ export function createTransactionForm($dialog, options) {
     const hasFlight = editing
       ? editing.flightRefs?.length > 0
       : type !== "Transfer";
+    // An exchange has points only if the flight was booked with them.
     const hasPoints =
-      type === "Purchase" || (editing !== null && type === "Exchange");
+      type === "Purchase" ||
+      (type === "Exchange" && (editing !== null || flight()?.points > 0));
     $("#transactionTitle").textContent = editing
       ? (EDIT_TITLES[type] ?? "Edit transaction")
       : "Add transaction";
@@ -244,9 +238,24 @@ export function createTransactionForm($dialog, options) {
       $field.disabled = isHidden;
     };
     setHidden(fields.points, part("points"), !hasPoints);
-    setHidden(fields.find, part("find"), type !== "Cancel" || editing !== null);
+    setHidden(
+      fields.find,
+      part("find"),
+      !isRefundType(type) || editing !== null,
+    );
     setHidden(fields.flight, part("flight"), !hasFlight);
     if (editing) fields.flight.disabled = true;
+    const setLabel = ($field, text) => {
+      $field.closest(".field").querySelector(".field-label").textContent = text;
+    };
+    setLabel(
+      fields.ticketNumber,
+      type === "Exchange" ? "New ticket number" : "Ticket number",
+    );
+    setLabel(
+      fields.points,
+      type === "Exchange" ? "New points total" : "Points",
+    );
     setHidden(
       fields.ticketNumber,
       fields.ticketNumber.closest(".field"),
@@ -295,12 +304,13 @@ export function createTransactionForm($dialog, options) {
     const f = flight();
     const isPurchase = type === "Purchase";
     fields.date.value = (isPurchase && f?.purchased_on) || today();
+    // An exchange issues a new ticket, for a new total of points.
     fields.points.value = isPurchase ? formatWhole(f?.points) : "";
-    fields.ticketNumber.value = isPurchase
-      ? ""
-      : (history.get(f?.id)?.ticketNumber ?? "");
+    fields.ticketNumber.value =
+      type === "Cancel" ? (history.get(f?.id)?.ticketNumber ?? "") : "";
+    showFields();
     // A refund's entries are for one flight: its airline and travel type.
-    if (type === "Cancel") {
+    if (isRefundType(type)) {
       if (refundOf !== fields.flight.value) entries = [];
       refundOf = fields.flight.value;
     }
@@ -453,7 +463,11 @@ export function createTransactionForm($dialog, options) {
       refund: isRefund
         ? {
             flight: trip(),
-            ticketNumber: fields.ticketNumber.value.replace(/\s/g, ""),
+            // The credit of an exchange has a number of its own.
+            ticketNumber:
+              type === "Cancel"
+                ? fields.ticketNumber.value.replace(/\s/g, "")
+                : "",
           }
         : null,
       canBeZero: type === "Exchange",
@@ -672,7 +686,11 @@ export function createTransactionForm($dialog, options) {
       );
       // One that was flown was booked again since, so it stays.
       if (type === "Cancel" && flight().status === "booked")
-        pending.cancelled = flight();
+        pending.flightChanges = cancellation(flight());
+      // The points of an exchange are the flight's new total.
+      const { points } = pending.transaction;
+      if (type === "Exchange" && points && points !== flight().points)
+        pending.flightChanges = { points };
     }
     $all.disabled = true;
     showError("");
@@ -725,9 +743,9 @@ export function createTransactionForm($dialog, options) {
         pending.removed = rest;
         onChange({ credits: getData().credits.filter((c) => c.id !== id) });
       }
-      if (pending.cancelled) {
-        const { id } = pending.cancelled;
-        const changes = cancellation(pending.cancelled);
+      if (pending.flightChanges) {
+        const { flightChanges: changes, transaction } = pending;
+        const [id] = transaction.flightRefs;
         await updateFlight(await getToken(), id, changes);
         onChange({
           flights: getData().flights.map((f) =>
@@ -777,7 +795,7 @@ export function createTransactionForm($dialog, options) {
           ? "The transaction was saved, but not all changes to its credits. Save again to finish."
           : pending.credits.length
             ? "The transaction was saved, but not its new credit. Save again to add it."
-            : "The transaction was saved, but the flight wasn't cancelled. Save again to cancel it.",
+            : `The transaction was saved, but the flight wasn't ${type === "Cancel" ? "cancelled" : "changed"}. Save again to finish.`,
       );
     else showError(`Couldn't save: ${e.message || e}`);
   }
