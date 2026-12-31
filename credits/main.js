@@ -326,7 +326,7 @@ function render() {
   $("balances").innerHTML = hasAny
     ? cardOwedBlock(transactions) + openCreditsBlock(credits, balances)
     : "";
-  $("balances").hidden = $("search").hidden = !hasAny;
+  $("overview").hidden = !hasAny;
   renderTransactions();
 }
 
@@ -344,16 +344,9 @@ function renderTransactions() {
   const found = data.transactions.filter((t) =>
     matches(shown.index.get(t.id), query),
   );
-  $("found").textContent = !query
-    ? ""
-    : !found.length
-      ? "No transactions found."
-      : `${whole.format(found.length)} transaction${found.length === 1 ? "" : "s"}`;
   $("credits").innerHTML = found.length
     ? transactionsTable(found, shown, Boolean(query))
-    : query
-      ? ""
-      : `<p class="sub">No transactions yet.</p>`;
+    : `<p class="sub" role="status">${query ? "No transactions found." : "No transactions yet."}</p>`;
 }
 
 function onToggle(e) {

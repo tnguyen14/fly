@@ -1542,28 +1542,31 @@ html:has(.editor:not(.entry-form):modal) {
     grid-template-columns: subgrid;
   }
 }
-/* The search of the transactions, with how many it found beside it. 1rem text,
-   since phones zoom in on inputs with smaller text. */
-.search {
+/* The balances, with the search of the transactions to their right, or in
+   one-column, below them. 1rem text, since phones zoom in on inputs with
+   smaller text. */
+.overview {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.375rem 0.75rem;
-  margin-top: 1rem;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin: 0.75rem 0;
 }
-.search input {
-  flex: 0 1 24rem;
-  min-width: 0;
+.overview .balances {
+  margin: 0;
+}
+.overview input {
+  flex: 0 0 15rem;
   padding: 0.5rem 0.75rem;
   font: 1rem var(--sans);
   letter-spacing: normal;
 }
-.search .sub {
-  margin: 0;
-}
 @media (--one-column) {
-  .search input {
-    flex-basis: 100%;
+  .overview {
+    display: block;
+  }
+  .overview input {
+    margin-top: 1rem;
   }
 }
 /* As wide as the longest account, so that the arrows line up. */
