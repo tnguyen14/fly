@@ -19,6 +19,7 @@ import {
   creditTotals,
 } from "../lib/credits.js";
 import { getFlights } from "../lib/flights.js";
+import { offerSplitFlights } from "./split-flights.js";
 import { createTransactionForm } from "./transaction-form.js";
 
 const $status = $("status");
@@ -435,6 +436,14 @@ async function loadCredits(auth) {
     bindQuery($("q"), onSearch);
     await lists.load();
     setUpForm(auth, lists);
+    offerSplitFlights({
+      auth,
+      onChange: (changes) => {
+        data = { ...data, ...changes };
+        lists.update(changes);
+        render();
+      },
+    });
   } catch (e) {
     console.error("Couldn't load credits", e);
     $credits.textContent = `Couldn't load credits: ${e.message || e}`;

@@ -1103,12 +1103,6 @@ html:has(.editor:not(.entry-form):modal) {
 .editor-id code {
   font: 500 0.75rem var(--mono);
 }
-.editor-note {
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.5rem;
-  font-size: 0.8125rem;
-  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
-}
 .field-set {
   display: grid;
   gap: 0.625rem;
