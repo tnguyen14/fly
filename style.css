@@ -954,15 +954,22 @@ html.auth-redirect body {
 }
 
 /* The page's heading, with its Add button. On Flights the search is between
-   them, or in one-column, below them. */
+   them, in the middle of the page, or in one-column, below them. */
 .title-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
 }
-.title-row .search {
-  margin-left: auto;
+@media (--two-column), (--sidebar) {
+  .title-row:has(.search) {
+    display: grid;
+    grid-template-columns: 1fr 15rem 1fr;
+  }
+  .title-row .search + .btn {
+    grid-column: 3;
+    justify-self: end;
+  }
 }
 /* The search of flights or transactions. 1rem text, since phones zoom in on
    inputs with smaller text. */
