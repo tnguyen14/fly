@@ -42,6 +42,11 @@ The id is set once, when the item is created. A schedule change updates
 `sched_dep` (or `date`) on the same item, so afterwards the id can show the
 original departure time.
 
+Booking a flight again after cancelling it adds a new item, since each item is
+one reservation. Its id ends in `-2`, then `-3` and so on, such as
+`2027-01-19-DL-BOS-JFK-0605-2`. The cancelled item stays as it is, with its own
+`pnr`, for the transactions that refer to it.
+
 ## Enums
 
 Fields typed with an enum take one of these values. The lists API stores
