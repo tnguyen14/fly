@@ -1,5 +1,6 @@
 import { $, bindQuery, esc } from "./lib/common.js";
 import { handleAuthRedirect, initAuth, isAuthRedirect } from "./lib/auth.js";
+import { createLists } from "./lib/cache.js";
 import {
   airlinePill,
   dollars,
@@ -501,20 +502,18 @@ function renderList() {
 const flightRow = (id) =>
   id && $("flights").querySelector(`tr[data-id="${CSS.escape(id)}"]`);
 
-function setUpEditor(auth) {
+function setUpEditor(auth, updateFlights) {
   const $add = $("addFlight");
   let opener = $add;
   const editor = createEditor($("editor"), {
     getToken: () => auth.getToken(),
     getFlights: () => flights,
     reload: async () => {
-      flights = await getFlights(await auth.getToken());
-      renderFlights();
+      updateFlights(await getFlights(await auth.getToken()));
       return flights;
     },
     onSaved: (flight) => {
-      flights = [...flights.filter((f) => f.id !== flight.id), flight];
-      renderFlights();
+      updateFlights([...flights.filter((f) => f.id !== flight.id), flight]);
       // Show it even if the search leaves it out.
       if (!flightRow(flight.id) && !isCancelled(flight)) {
         $("q").value = "";
@@ -565,9 +564,26 @@ async function loadFlights(auth) {
   $flights.addEventListener("click", onGroupToggle);
   bindQuery($("q"), onSearch);
   try {
-    flights = await getFlights(await auth.getToken());
-    renderFlights();
-    setUpEditor(auth);
+    const lists = createLists({
+      getters: { flights: getFlights },
+      getToken: () => auth.getToken(),
+      $form: $("editor"),
+      onChange: (latest) => {
+        ({ flights } = latest);
+        renderFlights();
+      },
+      onError: (e) => {
+        console.error("Couldn't load the latest flights", e);
+        $status.textContent = `Couldn't load the latest flights, so these may be out of date: ${e.message || e}`;
+        $status.hidden = false;
+      },
+    });
+    await lists.load();
+    setUpEditor(auth, (changed) => {
+      flights = changed;
+      lists.update({ flights });
+      renderFlights();
+    });
   } catch (e) {
     console.error("Couldn't load flights", e);
     $flights.textContent = `Couldn't load flights: ${e.message || e}`;

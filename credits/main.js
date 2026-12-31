@@ -1,5 +1,6 @@
 import { $, airlineColor, bindQuery, esc } from "../lib/common.js";
 import { initAuth } from "../lib/auth.js";
+import { createLists } from "../lib/cache.js";
 import {
   dollars,
   formatDate,
@@ -350,7 +351,7 @@ function onToggle(e) {
     .setAttribute("aria-expanded", String(!collapsed));
 }
 
-function setUpForm(auth) {
+function setUpForm(auth, lists) {
   const $add = $("addTransaction");
   const form = createTransactionForm($("transaction"), {
     getToken: () => auth.getToken(),
@@ -364,6 +365,7 @@ function setUpForm(auth) {
     },
     onChange: ({ saved, ...changes }) => {
       data = { ...data, ...changes };
+      lists.update(changes);
       render();
       if (!saved) return;
       const savedRow = () =>
@@ -400,16 +402,27 @@ async function loadCredits(auth) {
   const $credits = $("credits");
   $credits.textContent = "Loading credits…";
   try {
-    const token = await auth.getToken();
-    const [credits, transactions, flights] = await Promise.all([
-      getCredits(token),
-      getTransactions(token),
-      getFlights(token),
-    ]);
-    data = { credits, transactions, flights };
+    const lists = createLists({
+      getters: {
+        credits: getCredits,
+        transactions: getTransactions,
+        flights: getFlights,
+      },
+      getToken: () => auth.getToken(),
+      $form: $("transaction"),
+      onChange: (latest) => {
+        data = latest;
+        render();
+      },
+      onError: (e) => {
+        console.error("Couldn't load the latest credits", e);
+        $status.textContent = `Couldn't load the latest credits, so these may be out of date: ${e.message || e}`;
+        $status.hidden = false;
+      },
+    });
     bindQuery($("q"), onSearch);
-    render();
-    setUpForm(auth);
+    await lists.load();
+    setUpForm(auth, lists);
   } catch (e) {
     console.error("Couldn't load credits", e);
     $credits.textContent = `Couldn't load credits: ${e.message || e}`;
