@@ -53,7 +53,8 @@ const group = (label, list) =>
  * - entry: the entry to edit, or null for a new one
  * - isTransfer: whether it is of a Transfer
  * - refund: null unless it is of a Cancel or an Exchange. Then, what is refunded:
- *   `{ flight, ticketNumber }`
+ *   `{ flight, ticketNumber, amount }`, with the cents to start a new entry
+ *   with, if that is above zero
  * - credits: those that can be used, as `{ own, other }`: of the flight's
  *   airline, and of others
  * - remaining: what is left of each credit, by id
@@ -203,12 +204,16 @@ export function createEntryForm($dialog, { accountName }) {
         fields.expirationDate.value = entry.issued.expirationDate;
       }
     }
+    if (!entry && refund?.amount > 0)
+      fields.amount.value = formatCents(refund.amount);
     $("#entryTitle").textContent = entry ? "Edit entry" : "Add entry";
     $('[type="submit"]').textContent = entry ? "Done" : "Add";
     $('[data-action="remove"]').hidden = !entry;
     refresh();
     $dialog.showModal();
     (refund ? fields.amount : fields.method).focus();
+    // So that typing replaces the amount it starts with.
+    if (!entry && refund) fields.amount.select();
   }
 
   $form.addEventListener("submit", (e) => {

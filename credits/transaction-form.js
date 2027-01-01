@@ -113,20 +113,31 @@ const FORM = `
 /**
  * What the transactions say about each flight, by its id: whether it was
  * purchased, or moved to by an Exchange, and not cancelled since (`isBought`),
- * and its last `ticketNumber`.
+ * its last `ticketNumber`, and the cents `paid` for it less what exchanges gave
+ * back. That is NaN if it isn't known, such as for a round trip, whose
+ * transactions don't say how much is for each flight.
  */
 function flightHistory(transactions) {
   const history = new Map();
-  for (const t of [...transactions].sort(byOldest))
+  for (const t of [...transactions].sort(byOldest)) {
+    const total = t.entries.reduce((n, e) => n + e.amount, 0);
     for (const id of t.flightRefs ?? []) {
-      const { isBought, ticketNumber } = history.get(id) ?? {};
+      const { isBought, ticketNumber, paid = 0 } = history.get(id) ?? {};
+      const change = t.type === "Purchase" ? total : -total;
       history.set(id, {
         isBought:
           ["Purchase", "Exchange"].includes(t.type) ||
           (isBought && t.type !== "Cancel"),
         ticketNumber: t.ticketNumber ?? ticketNumber,
+        paid:
+          t.type === "Cancel"
+            ? 0
+            : t.flightRefs.length > 1
+              ? NaN
+              : paid + change,
       });
     }
+  }
   return history;
 }
 
@@ -468,6 +479,14 @@ export function createTransactionForm($dialog, options) {
               type === "Cancel"
                 ? fields.ticketNumber.value.replace(/\s/g, "")
                 : "",
+            // What was paid and isn't refunded by the other entries.
+            amount:
+              type === "Cancel"
+                ? entries.reduce(
+                    (n, e) => n - e.amount,
+                    history.get(fields.flight.value)?.paid,
+                  )
+                : NaN,
           }
         : null,
       canBeZero: type === "Exchange",
@@ -516,6 +535,9 @@ export function createTransactionForm($dialog, options) {
     const { credits, transactions } = getData();
     if (editing) {
       ({ remaining, used } = editBalances(editing, getData()));
+      history = flightHistory(
+        transactions.filter((t) => byOldest(t, editing) < 0),
+      );
       return;
     }
     const createdBy = Map.groupBy(credits, (c) => c.createdFrom);
