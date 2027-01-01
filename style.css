@@ -645,7 +645,8 @@ html.auth-redirect body {
 .trips tr.unbooked td:first-child {
   box-shadow: inset 0.25rem 0 0 var(--muted);
 }
-.trips tr.unbooked :is(td, .day) {
+/* Cancelled flights, which only a search shows, are gray too. */
+.trips tr:is(.unbooked, .cancelled) :is(td, .day) {
   color: var(--muted);
 }
 /* Group label rows (Upcoming, each year) get a soft warm tint, distinct
@@ -952,12 +953,40 @@ html.auth-redirect body {
   outline-offset: 2px;
 }
 
-/* The flights heading, with the Add flight button. */
+/* The page's heading, with its Add button. On Flights the search is between
+   them, in the middle of the page, or in one-column, below them. */
 .title-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+}
+@media (--two-column), (--sidebar) {
+  .title-row:has(.search) {
+    display: grid;
+    grid-template-columns: 1fr 15rem 1fr;
+  }
+  .title-row .search + .btn {
+    grid-column: 3;
+    justify-self: end;
+  }
+}
+/* The search of flights or transactions. 1rem text, since phones zoom in on
+   inputs with smaller text. */
+.search {
+  flex: 0 0 15rem;
+  padding: 0.5rem 0.75rem;
+  font: 1rem var(--sans);
+  letter-spacing: normal;
+}
+@media (--one-column) {
+  .title-row {
+    flex-wrap: wrap;
+  }
+  .title-row .search {
+    order: 1;
+    flex-basis: 100%;
+  }
 }
 
 /* Pressing a flight's row shows its details (if any) under it, and the
@@ -1537,8 +1566,7 @@ html:has(.editor:not(.entry-form):modal) {
   }
 }
 /* The balances, with the search of the transactions to their right, or in
-   one-column, below them. 1rem text, since phones zoom in on inputs with
-   smaller text. */
+   one-column, below them. */
 .overview {
   display: flex;
   align-items: start;
@@ -1549,17 +1577,11 @@ html:has(.editor:not(.entry-form):modal) {
 .overview .balances {
   margin: 0;
 }
-.overview input {
-  flex: 0 0 15rem;
-  padding: 0.5rem 0.75rem;
-  font: 1rem var(--sans);
-  letter-spacing: normal;
-}
 @media (--one-column) {
   .overview {
     display: block;
   }
-  .overview input {
+  .overview .search {
     margin-top: 1rem;
   }
 }

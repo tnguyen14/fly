@@ -19,6 +19,7 @@ import {
   creditTotals,
 } from "../lib/credits.js";
 import { getFlights } from "../lib/flights.js";
+import { matchesSearch } from "../lib/search.js";
 import { createTransactionForm } from "./transaction-form.js";
 
 const $status = $("status");
@@ -314,26 +315,13 @@ function render() {
   renderTransactions();
 }
 
-// Whether part of its ticket number or of a PNR of its flights is the query, or
-// the date of a flight starts with it: 12/02/26, 12/2 or 12/02/2026.
-function matches(t, query) {
-  const flights = (t.flightRefs ?? [])
-    .map((id) => shown.flights.get(id))
-    .filter(Boolean);
-  if (query.includes("/")) {
-    const date = query.replace(/\/20(\d\d)$/, "/$1");
-    return flights.some((f) => {
-      const padded = formatDate(f.date);
-      return [padded, padded.replace(/\b0/g, "")].some((d) =>
-        d.startsWith(date),
-      );
-    });
-  }
-  const plain = (s) => (s ?? "").replace(/[\s-]/g, "").toUpperCase();
-  return [t.ticketNumber, ...flights.map((f) => f.pnr)].some((number) =>
-    plain(number).includes(plain(query)),
+// Whether its ticket number, or the PNR or date of one of its flights, matches.
+const matches = (t, query) =>
+  matchesSearch(
+    query,
+    (t.flightRefs ?? []).map((id) => shown.flights.get(id)).filter(Boolean),
+    [t.ticketNumber],
   );
-}
 
 // Wait for a pause in typing, since drawing all the years takes a moment.
 let searchTimer;
