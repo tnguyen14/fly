@@ -6,13 +6,13 @@ Flight tools, published with GitHub Pages at
 - [Flights](https://tridnguyen.com/fly/) (the root page): for signed-in users
   only. Lists flight reservations from the lists API (`fly/trips`, fields in
   `docs/flights-data.md`) with a summary of flown ones. The search finds
-  flights by PNR or flight date, including cancelled ones. **Add flight** adds a
-  reservation, and clicking a row edits or cancels it (`lib/editor.js`).
+  flights by PNR, airport or flight date, including cancelled ones. **Add
+  flight** adds a reservation, and clicking a row edits or cancels it (`lib/editor.js`).
 - [Credits](https://tridnguyen.com/fly/credits/) (`credits/`): for signed-in
   users only. Lists the transactions (`fly/transactions`) with their entries
   and the credits (`fly/credits`) they use and create, and what is left of the
-  credits. The search finds transactions by ticket number, PNR or flight date.
-  Fields are in `docs/flight-credit-proposal.md`. **Add transaction**
+  credits. The search finds transactions by ticket number, PNR, airport or
+  flight date. Fields are in `docs/flight-credit-proposal.md`. **Add transaction**
   records the purchase of a listed flight, its refund, which also cancels the
   flight, or a transfer between accounts (`credits/transaction-form.js`).
 - [Airport codes](https://tridnguyen.com/fly/airports/) (`airports/`): search
