@@ -1000,6 +1000,7 @@ html.auth-redirect body {
   border: 0;
   border-radius: 0.625rem;
   background: none;
+  font: 1rem var(--sans);
   color: var(--muted);
   cursor: pointer;
 }
@@ -1009,13 +1010,6 @@ html.auth-redirect body {
 .search-clear:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
-}
-.search-clear svg {
-  width: 1rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linecap: round;
 }
 @media (--one-column) {
   .title-row {
