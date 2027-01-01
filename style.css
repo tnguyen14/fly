@@ -11,6 +11,8 @@
 @custom-media --one-column (width < 50em);
 @custom-media --two-column (50em <= width < 80em);
 @custom-media --sidebar (width >= 80em);
+/* Part of one-column: a phone, too narrow for two blocks beside each other. */
+@custom-media --phone (width < 32em);
 
 :root {
   --bg: #f5f7fa;
@@ -1529,8 +1531,8 @@ html:has(.editor:not(.entry-form):modal) {
   }
 }
 /* Above the transactions: what PNC and Travel owe on the card, and what is left
-   on open credits. Beside each other, or in one-column, below each other with
-   their amounts in one column. */
+   on open credits. Beside each other, or on a screen too narrow for both, such
+   as a phone's, below each other with their amounts in one column. */
 .balances {
   display: flex;
   flex-wrap: wrap;
@@ -1553,7 +1555,7 @@ html:has(.editor:not(.entry-form):modal) {
   text-align: right;
   color: var(--fg);
 }
-@media (--one-column) {
+@media (--phone) {
   .balances {
     display: grid;
     grid-template-columns: auto auto;
