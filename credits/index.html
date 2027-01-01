@@ -58,16 +58,26 @@
       <div id="signedIn" hidden>
         <div class="overview" id="overview" hidden>
           <div class="balances" id="balances"></div>
-          <input
-            class="search"
-            id="q"
-            type="search"
-            placeholder="Ticket, PNR or flight date"
-            autocomplete="off"
-            autocapitalize="none"
-            spellcheck="false"
-            aria-label="Search transactions"
-          />
+          <div class="search">
+            <input
+              id="q"
+              type="search"
+              placeholder="Ticket, PNR or flight date"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              aria-label="Search transactions"
+            />
+            <button
+              class="search-clear"
+              type="button"
+              aria-label="Clear search"
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M4 4l8 8M12 4l-8 8" />
+              </svg>
+            </button>
+          </div>
         </div>
         <div id="credits"></div>
       </div>

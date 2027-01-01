@@ -462,7 +462,7 @@ let editing;
 function renderFlights() {
   const upcoming = flights.filter((f) => UPCOMING.has(f.status));
   const flown = flights.filter((f) => f.status === "flown");
-  $("q").hidden = !flights.length;
+  $("search").hidden = !flights.length;
   $("flights").innerHTML =
     summaries(upcoming, flown) + `<div id="flightsList"></div>`;
   renderList();

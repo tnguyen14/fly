@@ -974,10 +974,48 @@ html.auth-redirect body {
 /* The search of flights or transactions. 1rem text, since phones zoom in on
    inputs with smaller text. */
 .search {
+  position: relative;
   flex: 0 0 15rem;
-  padding: 0.5rem 0.75rem;
+}
+.search input {
+  padding: 0.5rem 2.5rem 0.5rem 0.75rem;
   font: 1rem var(--sans);
   letter-spacing: normal;
+}
+/* Our own button clears it, since not all browsers have one. It shows only when
+   there is text. */
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+.search input:placeholder-shown + .search-clear {
+  display: none;
+}
+.search-clear {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.625rem;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.search-clear:hover {
+  color: var(--fg);
+}
+.search-clear:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.search-clear svg {
+  width: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
 }
 @media (--one-column) {
   .title-row {
