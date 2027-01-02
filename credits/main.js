@@ -20,7 +20,7 @@ import {
 } from "../lib/credits.js";
 import { getFlights } from "../lib/flights.js";
 import { matchesSearch } from "../lib/search.js";
-import { offerSplitEntries } from "./split-entries.js";
+import { offerFixes } from "./fix-entries.js";
 import { createTransactionForm } from "./transaction-form.js";
 
 const $status = $("status");
@@ -424,12 +424,12 @@ async function loadCredits(auth) {
     bindQuery($("q"), onSearch);
     await lists.load();
     setUpForm(auth, lists);
-    offerSplitEntries({
+    offerFixes({
       getToken: () => auth.getToken(),
-      transactions: data.transactions,
-      onChange: (transactions) => {
-        data = { ...data, transactions };
-        lists.update({ transactions });
+      data: { transactions: data.transactions, flights: data.flights },
+      onChange: (latest) => {
+        data = { ...data, ...latest };
+        lists.update(latest);
         render();
       },
     });
