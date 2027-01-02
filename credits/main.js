@@ -315,7 +315,8 @@ function render() {
   renderTransactions();
 }
 
-// Whether its ticket number, or the PNR or date of one of its flights, matches.
+// Whether its ticket number, or the PNR, airports or date of one of its flights,
+// matches.
 const matches = (t, query) =>
   matchesSearch(
     query,
