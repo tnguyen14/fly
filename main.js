@@ -11,6 +11,7 @@ import {
   usd,
   yearStartsOpen,
 } from "./lib/cells.js";
+import { flightPrices, getTransactions } from "./lib/credits.js";
 import { createEditor } from "./lib/editor.js";
 import {
   CABINS,
@@ -174,7 +175,9 @@ const shortPoints = (points) =>
 // What was paid, in cash, points or both: $147.40, 44.2k, or $5.60 · 44.2k,
 // with the exact points on hover. Cash paid along with points (usually fees)
 // is gray, and left out if zero.
-function cost({ usd_cents: cents, points }) {
+function cost(f) {
+  const { points } = f;
+  const cents = priceOf(f);
   const cash = cents == null ? "" : esc(usd.format(dollars(cents)));
   if (!points) return cash;
   const fees = cents ? `<span class="cost-fees">${cash} ·</span> ` : "";
@@ -303,7 +306,7 @@ function flightsTable(groups, isSearch) {
 // totals for the rows under them, except for Points and Accruals: miles of
 // different airlines don't add up.
 const SUMS = [
-  { label: "USD", value: (f) => dollars(f.usd_cents), format: usd.format },
+  { label: "USD", value: (f) => dollars(priceOf(f)), format: usd.format },
   {
     label: "Points",
     value: (f) => f.points ?? 0,
@@ -457,6 +460,11 @@ const UPCOMING = new Set(["open", "booked"]);
 let flights = [];
 let editing;
 
+// What each flight cost, from its transactions. One that has none yet has the
+// price entered in its form.
+let prices = new Map();
+const priceOf = (f) => prices.get(f.id) ?? f.usd_cents;
+
 // The summary, which is of all the flights, and the table of those that match
 // the search.
 function renderFlights() {
@@ -508,6 +516,7 @@ function setUpEditor(auth, updateFlights) {
   const editor = createEditor($("editor"), {
     getToken: () => auth.getToken(),
     getFlights: () => flights,
+    getPrice: (id) => prices.get(id),
     reload: async () => {
       updateFlights(await getFlights(await auth.getToken()));
       return flights;
@@ -565,11 +574,12 @@ async function loadFlights(auth) {
   bindQuery($("q"), onSearch);
   try {
     const lists = createLists({
-      getters: { flights: getFlights },
+      getters: { flights: getFlights, transactions: getTransactions },
       getToken: () => auth.getToken(),
       $form: $("editor"),
       onChange: (latest) => {
         ({ flights } = latest);
+        prices = flightPrices(latest.transactions);
         renderFlights();
       },
       onError: (e) => {
