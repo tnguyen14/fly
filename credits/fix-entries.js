@@ -10,6 +10,7 @@ import {
   getTransactions,
   updateTransaction,
 } from "../lib/credits.js";
+import { getFlights, request, updateFlight } from "../lib/flights.js";
 import { nextId } from "./transaction-data.js";
 
 const BOS_PUJ = "2025-10-24-B6-BOS-PUJ-0700";
@@ -68,10 +69,11 @@ const has = (transaction, fields) =>
 const routeOf = (id) => id.split("-").slice(4, 6).join("-");
 
 /**
- * What is left to do, as `{ label, edit }` or `{ label, purchase }`, and the
- * ids of the transactions that aren't as expected, which stay as they are.
+ * What is left to do, as `{ label }` with an `edit`, a `purchase`, a
+ * `flightEdit` or a `flightDelete`, and the ids of the transactions that aren't
+ * as expected, which stay as they are.
  */
-export function planFixes(transactions) {
+export function planFixes({ transactions, flights }) {
   const byId = new Map(transactions.map((t) => [t.id, t]));
   const fixes = [];
   const unexpected = [];
@@ -82,6 +84,19 @@ export function planFixes(transactions) {
       fixes.push({ label: `${id}: ${label}`, edit: { id, changes: to } });
     else unexpected.push(id);
   }
+  // The flight of the typo was never booked. Its confirmation code is that of
+  // the real one.
+  const real = flights.find((f) => f.id === LGA_BOS);
+  if (real && !real.pnr)
+    fixes.push({
+      label: "LGA-BOS on 01/21/27: confirmation code JDVBFG",
+      flightEdit: { id: LGA_BOS, changes: { pnr: "JDVBFG" } },
+    });
+  if (flights.some((f) => f.id === TYPO && f.status === "cancelled"))
+    fixes.push({
+      label: "Delete the cancelled LGA-BOS on 11/21/27",
+      flightDelete: TYPO,
+    });
   const recorded = new Set(transactions.flatMap((t) => t.flightRefs ?? []));
   for (const [flight, date, amount] of PURCHASES)
     if (!recorded.has(flight))
@@ -105,31 +120,44 @@ export function planFixes(transactions) {
   return { fixes, unexpected };
 }
 
-/** Saves one fix, and returns the transactions with it. */
-async function saveFix({ edit, purchase }, transactions, token) {
+/** Saves one fix, and returns the lists with it. */
+async function saveFix(fix, { transactions, flights }, token) {
+  const { edit, purchase, flightEdit, flightDelete } = fix;
+  const merge = (items, { id, changes }) =>
+    items.map((item) => (item.id === id ? { ...item, ...changes } : item));
   if (edit) {
     await updateTransaction(token, edit.id, edit.changes);
-    return transactions.map((t) =>
-      t.id === edit.id ? { ...t, ...edit.changes } : t,
-    );
+    transactions = merge(transactions, edit);
+  } else if (purchase) {
+    const id = `tr-${nextId("tr-", transactions)}`;
+    const transaction = { id, transactionId: id, ...purchase };
+    await createTransaction(token, transaction);
+    transactions = [...transactions, transaction];
+  } else if (flightEdit) {
+    await updateFlight(token, flightEdit.id, flightEdit.changes);
+    flights = merge(flights, flightEdit);
+  } else {
+    if (transactions.some((t) => t.flightRefs?.includes(flightDelete)))
+      throw Error(`${flightDelete} still has transactions`);
+    await request(token, `/fly/trips/items/${flightDelete}`, {
+      method: "DELETE",
+    });
+    flights = flights.filter((f) => f.id !== flightDelete);
   }
-  const id = `tr-${nextId("tr-", transactions)}`;
-  const transaction = { id, transactionId: id, ...purchase };
-  await createTransaction(token, transaction);
-  return [...transactions, transaction];
+  return { transactions, flights };
 }
 
 /**
  * Shows what will change, and a button to save it, if anything is left.
  * - getToken(): an access token for the lists API
- * - transactions: those on the page
- * - onChange(transactions): called with the latest ones, as they are saved
+ * - data: the `{ transactions, flights }` on the page
+ * - onChange(data): called with the latest ones, as they are saved
  */
-export function offerFixes({ getToken, transactions, onChange }) {
+export function offerFixes({ getToken, data, onChange }) {
   const $box = $("fixEntries");
 
   function show(message = "") {
-    const { fixes, unexpected } = planFixes(transactions);
+    const { fixes, unexpected } = planFixes(data);
     $box.hidden = !fixes.length && !message;
     $box.innerHTML = `
       ${fixes.length ? `<p>Fix what flights cost:</p>${fixes.map((f) => `<div>${esc(f.label)}</div>`).join("")}` : ""}
@@ -142,20 +170,25 @@ export function offerFixes({ getToken, transactions, onChange }) {
 
   async function save($button) {
     $button.disabled = true;
-    const offered = canonical(planFixes(transactions).fixes);
+    const offered = canonical(planFixes(data).fixes);
     let message;
     try {
       // The page may show an older version of the list.
-      transactions = await getTransactions(await getToken());
-      onChange(transactions);
-      const { fixes } = planFixes(transactions);
+      const token = await getToken();
+      const [transactions, flights] = await Promise.all([
+        getTransactions(token),
+        getFlights(token),
+      ]);
+      data = { transactions, flights };
+      onChange(data);
+      const { fixes } = planFixes(data);
       if (canonical(fixes) !== offered) {
-        show("The transactions changed in the meantime. Check the list again.");
+        show("The lists changed in the meantime. Check the list again.");
         return;
       }
       for (const fix of fixes) {
-        transactions = await saveFix(fix, transactions, await getToken());
-        onChange(transactions);
+        data = await saveFix(fix, data, await getToken());
+        onChange(data);
       }
       message = "Done.";
     } catch (e) {

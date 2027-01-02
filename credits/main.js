@@ -426,10 +426,10 @@ async function loadCredits(auth) {
     setUpForm(auth, lists);
     offerFixes({
       getToken: () => auth.getToken(),
-      transactions: data.transactions,
-      onChange: (transactions) => {
-        data = { ...data, transactions };
-        lists.update({ transactions });
+      data: { transactions: data.transactions, flights: data.flights },
+      onChange: (latest) => {
+        data = { ...data, ...latest };
+        lists.update(latest);
         render();
       },
     });
