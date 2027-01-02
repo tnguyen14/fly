@@ -24,7 +24,7 @@ trip, which can include connecting flights.
 | `class_purchased`     | `Cabin`      | yes      | `economy`                    | Cabin booked                                                    |
 | `class_flown`         | `Cabin`      | no       | `premium_economy`            | Cabin flown, only when it differs from `class_purchased`        |
 | `upgrade`             | `Upgrade`    | no       | `GUC`                        | How the flight was upgraded, left out when it wasn't            |
-| `usd_cents`           | integer      | no       | `14740`                      | Cash paid for the reservation, in cents                         |
+| `usd_cents`           | integer      | no       | `14740`                      | Cash paid, in cents, until the flight has transactions          |
 | `reference_usd_cents` | integer      | no       | `14740`                      | Price to compare current fares with, in cents                   |
 | `points`              | integer      | no       | `44200`                      | Miles or points paid for the reservation                        |
 | `accruals`            | integer      | no       | `700`                        | Miles earned for the reservation                                |

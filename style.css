@@ -1083,7 +1083,8 @@ html:has(.editor:not(.entry-form):modal) {
   padding: 0;
   border: 0;
 }
-.editor fieldset:disabled {
+.editor fieldset:disabled,
+.editor fieldset:enabled input:disabled {
   opacity: 0.6;
 }
 .editor-head {
