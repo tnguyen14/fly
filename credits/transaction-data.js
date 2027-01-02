@@ -12,7 +12,7 @@ export const nextId = (prefix, items) =>
   Math.max(0, ...items.map((i) => Number(i.id.slice(prefix.length)) || 0)) + 1;
 
 function toStoredEntry(entryId, entry, type, purpose) {
-  const { account, to, credit, amount } = entry;
+  const { account, to, credit, amount, stored } = entry;
   const expense = `expenses:flight:${purpose}`;
   return {
     entryId,
@@ -21,6 +21,8 @@ function toStoredEntry(entryId, entry, type, purpose) {
       : { credit: account, debit: to ?? expense }),
     amount,
     ...(credit && { usedCreditId: credit.id }),
+    // The flight it is for, if the transaction has several.
+    ...(stored?.entry.flightRef && { flightRef: stored.entry.flightRef }),
   };
 }
 
@@ -131,13 +133,18 @@ export function readEntries(transaction, { credits }, remaining) {
     );
     const [credit] = created;
     const used = credits.find((c) => c.id === entry.usedCreditId);
+    // A credit that paid for two flights is in an entry of each. The form has
+    // what is left of a credit for one entry only.
+    const isShared =
+      used &&
+      transaction.entries.filter((e) => e.usedCreditId === used.id).length > 1;
     const left = used
       ? remaining.get(used.id) - entry.amount - (credit?.originalAmount ?? 0)
       : 0;
     const common = {
       stored: { entry, credit },
       amount: entry.amount,
-      ...(used && { credit: used, keepsRest: left > 0 }),
+      ...(used && !isShared && { credit: used, keepsRest: left > 0 }),
       ...(credit && {
         issued: {
           airline: credit.airline,
@@ -148,7 +155,7 @@ export function readEntries(transaction, { credits }, remaining) {
         },
       }),
     };
-    if (!canEdit(transaction, entry, created, used, left))
+    if (isShared || !canEdit(transaction, entry, created, used, left))
       return {
         ...common,
         account: entry.credit,
