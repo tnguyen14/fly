@@ -20,6 +20,7 @@ import {
 } from "../lib/credits.js";
 import { getFlights } from "../lib/flights.js";
 import { matchesSearch } from "../lib/search.js";
+import { offerSplitEntries } from "./split-entries.js";
 import { createTransactionForm } from "./transaction-form.js";
 
 const $status = $("status");
@@ -423,6 +424,15 @@ async function loadCredits(auth) {
     bindQuery($("q"), onSearch);
     await lists.load();
     setUpForm(auth, lists);
+    offerSplitEntries({
+      getToken: () => auth.getToken(),
+      transactions: data.transactions,
+      onChange: (transactions) => {
+        data = { ...data, transactions };
+        lists.update({ transactions });
+        render();
+      },
+    });
   } catch (e) {
     console.error("Couldn't load credits", e);
     $credits.textContent = `Couldn't load credits: ${e.message || e}`;
